@@ -63,6 +63,12 @@ class Store:
                                'SELECT payload FROM instruments WHERE id=?', (instrument['id'],), instrument)
 
     def put_snapshot(self, snapshot, instrument_ids):
+        instrument_ids = list(instrument_ids)
+        existing = self.db.execute('SELECT 1 FROM snapshots WHERE id=?', (snapshot['id'],)).fetchone()
+        if existing:
+            members = {r[0] for r in self.db.execute('SELECT instrument_id FROM memberships WHERE snapshot_id=?', (snapshot['id'],))}
+            if members != set(instrument_ids):
+                raise ValueError('snapshot membership cannot be changed; create a new snapshot')
         self._immutable('INSERT INTO snapshots VALUES (?,?,?)', (snapshot['id'], snapshot['observed_at']),
                         'SELECT payload FROM snapshots WHERE id=?', (snapshot['id'],), snapshot)
         for instrument_id in instrument_ids:

@@ -1,0 +1,20 @@
+# M1 implementation and architecture delta
+
+M0 proposed a modular local Python monolith. M1 adds executable foundations under `src/argus` and retains the M0 reports and `prototypes` as evidence. No production readiness, authenticated integration or client acceptance is implied. See [test and performance evidence](05_TEST_AND_PERFORMANCE_EVIDENCE.md) for actual runs rather than inferring success from this list.
+
+| Component | Actual foundation | Important limitation |
+|---|---|---|
+| `domain.py`, `config.py`, `sessions.py` | Pydantic records, explicit data states and provenance, validated provisional settings and fingerprint; session-phase utilities. | Fixture calendar/session policy is not an authoritative market calendar or certified candle-finalization rule. |
+| `registry.py` | Local constituent CSV and Upstox master parser, hashes, reconciliation with unmatched/ambiguous/invalid states, CLI. | Actual official-to-provider snapshot reconciliation is not established. A current snapshot is not historical membership. |
+| `providers.py` | Separate capability interfaces, deterministic fixture and clock-driven replay, Upstox read-only historical/income request and normalization paths, Zerodha profile, typed errors and throttling. | Contract-shaped fixtures are not captured live evidence; Upstox authentication is account-holder managed. No live WebSocket, full broker integration, comprehensive fundamental endpoints or orders. |
+| `tools/provider_preflight.py` | Offline contract checks and explicitly authorized minimal sample path. | Full-universe audit returns unavailable without network; sample success would not verify universal coverage or usage rights. |
+| `historical.py`, `storage.py` | Date-window, candle validation, count-based warm-up planning, retry primitives and SQLite persistence/revisions. | Session-valid contiguous warm-up and equivalence with provider/live bars require a verified calendar and additional implementation. Persistence is a local starting design, not a measured production capacity guarantee. |
+| `coverage.py` | Per-instrument source-field coverage, sector and depth summaries for synthetic observations. | Field coverage does not establish valid ratios, complete restatements, publication-time access or real NIFTY 500 coverage; screening is not implemented. |
+| `api.py` | Local read-only FastAPI operational endpoints. | No frontend, live data, full screening or operational production certification; several coverage/quality views are explicitly unaudited. |
+| `scripts/synthetic_integration.py` | Repeatable offline integration workload and local API query, plus report generation. | Synthetic only; no exchange latency, realistic provider bursts, live reliability or complete application capacity claims. |
+
+**Narrow implementation decision:** SQLite is the sole local persistence dependency for this stage; DuckDB, Parquet, distributed infrastructure and a GPU are not required. Provider response dictionaries and canonical Pydantic models are currently separate boundary representations; translating/validating every ingestion and persistence path against one canonical contract is outstanding. Calendar phases are explicit, but session compatibility and gap checks are not universally enforced. These are M2 integration tasks, not evidence that the proposed M0 architecture has been fully realized.
+
+**Execution limitation:** API testing encountered a restricted-environment `socketpair` permission failure, and the full synthetic integration run is incomplete. The existence of API routes or integration code is not evidence that API startup, query, restart recovery or the complete workload passed; consult report 05 for the current observed results and exact limitations.
+
+**Security boundary:** read-only API defaults to loopback in documented startup; secrets are supplied externally and must not enter evidence or URLs. The provider adapter does not grant a license or verify the account holder's authorization. No order-placement interface is present.

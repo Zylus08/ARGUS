@@ -11,13 +11,14 @@ from copy import deepcopy
 from datetime import date, datetime, timedelta, timezone
 import json
 import math
+from pathlib import Path
 import random
 import threading
 import time
 from typing import Any, Callable, Iterable
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 UTC = timezone.utc
 _HISTORICAL_DOC = 'https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/'
@@ -185,6 +186,13 @@ class HistoricalReplayProvider(Provider):
         self._clock: datetime | None = None
         self._paused = False
 
+    @classmethod
+    def from_jsonl(cls, path: str | Path) -> 'HistoricalReplayProvider':
+        """Read locally stored canonical replay records, preserving provenance."""
+        with Path(path).open('r', encoding='utf-8') as stream:
+            records = [json.loads(line) for line in stream if line.strip()]
+        return cls(records)
+
     def capability_profile(self) -> dict[str, Any]:
         return {'provider': 'historical_replay', 'data_mode': 'HISTORICAL_REPLAY', 'verified_live': False,
                 'capabilities': ['replay']}
@@ -214,7 +222,7 @@ class HistoricalReplayProvider(Provider):
         return out
 
 
-def normalize_upstox_candles(payload: dict[str, Any], instrument_key: str, timeframe: str) -> list[dict[str, Any]]:
+def normalize_upstox_candles(payload: dict[str, Any], instrument_key: str, timeframe: str, *, data_mode: str = 'UNVERIFIED') -> list[dict[str, Any]]:
     """Normalize V3 documented OHLCV arrays without asserting adjustment policy."""
     try:
         if payload['status'] != 'success' or not isinstance(payload['data']['candles'], list):
@@ -236,13 +244,13 @@ def normalize_upstox_candles(payload: dict[str, Any], instrument_key: str, timef
                            'open': o, 'high': h, 'low': low, 'close': close, 'volume': vol,
                            'adjustment_basis': 'UNVERIFIED',
                            'provenance': {'provider': 'upstox', 'endpoint': 'historical-candle-v3',
-                                          'data_mode': 'AUTHORIZED_HISTORICAL', 'source_document': _HISTORICAL_DOC}})
+                                          'data_mode': data_mode, 'source_document': _HISTORICAL_DOC}})
         return sorted(output, key=lambda x: x['timestamp'])
     except (KeyError, TypeError, ValueError, OverflowError):
         raise ProviderError('INVALID_RESPONSE', 'Invalid historical candle response') from None
 
 
-def normalize_upstox_income(payload: dict[str, Any], isin: str) -> list[dict[str, Any]]:
+def normalize_upstox_income(payload: dict[str, Any], isin: str, *, data_mode: str = 'UNVERIFIED') -> list[dict[str, Any]]:
     """Map documented category histories; publication and restatement remain unknown."""
     try:
         data = payload['data']
@@ -259,16 +267,20 @@ def normalize_upstox_income(payload: dict[str, Any], isin: str) -> list[dict[str
                                'currency': 'INR', 'unit': 'crore', 'available_at': None, 'revision_id': None,
                                'availability_status': 'UNVERIFIED',
                                'provenance': {'provider': 'upstox', 'endpoint': 'income-statement',
-                                              'data_mode': 'AUTHORIZED_HISTORICAL', 'source_document': _FUNDAMENTALS_DOC}})
+                                              'data_mode': data_mode, 'source_document': _FUNDAMENTALS_DOC}})
         return output
     except (KeyError, TypeError, ValueError):
         raise ProviderError('INVALID_RESPONSE', 'Invalid income statement response') from None
 
 
 def _url_transport(url: str, token: str) -> tuple[int, dict[str, str], bytes]:
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None  # Never forward a bearer credential to a redirect target.
+
     request = Request(url, headers={'Accept': 'application/json', 'Authorization': 'Bearer ' + token})
     try:
-        with urlopen(request, timeout=15) as response:
+        with build_opener(NoRedirect()).open(request, timeout=15) as response:
             return response.status, dict(response.headers), response.read(5_000_001)
     except HTTPError as exc:
         return exc.code, dict(exc.headers), b''
@@ -290,6 +302,8 @@ class UpstoxProvider(Provider):
         if max_retries < 0 or max_retries > 5:
             raise ValueError('max_retries outside supported range')
         self._token, self._transport = token, transport or _url_transport
+        # Injected transports may be fixtures; they cannot establish live evidence.
+        self._data_mode = 'AUTHORIZED_HISTORICAL' if transport is None else 'UNVERIFIED'
         self._limiter, self._max_retries = limiter or RateLimiter(), max_retries
 
     def capability_profile(self) -> dict[str, Any]:
@@ -354,22 +368,33 @@ class UpstoxProvider(Provider):
         if timeframe not in mapping or start > end or not instrument_key:
             raise ValueError('invalid historical request')
         # Caller must partition requests before invoking; conservative calendar-day bounds.
-        max_days = {'5m': 28, '15m': 28, '60m': 90, '1d': 3652}[timeframe]
+        max_days = {'5m': 27, '15m': 27, '60m': 88, '1d': 3650}[timeframe]
         if (end-start).days > max_days:
             raise ValueError('historical request exceeds conservative single-window bound')
         unit, interval = mapping[timeframe]
         path = f'/v3/historical-candle/{quote(instrument_key, safe="")}/{unit}/{interval}/{end.isoformat()}/{start.isoformat()}'
-        return normalize_upstox_candles(self._get(path), instrument_key, timeframe)
+        rows = normalize_upstox_candles(self._get(path), instrument_key, timeframe, data_mode=self._data_mode)
+        retrieved_at = datetime.now(UTC).isoformat()
+        for row in rows:
+            row['provenance']['retrieved_at'] = retrieved_at
+        return rows
 
     def get_fundamental(self, isin: str, endpoint: str = 'income-statement', *, basis: str = 'consolidated', frequency: str = 'yearly') -> Any:
         if endpoint not in self._FUNDAMENTAL_ENDPOINTS:
             raise ProviderError('UNSUPPORTED', 'Fundamental endpoint not supported')
         if not isin or basis not in {'consolidated', 'standalone'} or frequency not in {'yearly', 'quarterly'}:
             raise ValueError('invalid fundamental request')
-        query = {'type': basis, 'time_period': frequency} if endpoint in {'income-statement', 'balance-sheet', 'cash-flow'} else None
+        if endpoint in {'balance-sheet', 'cash-flow'} and frequency != 'yearly':
+            raise ProviderError('UNSUPPORTED', 'Documented endpoint does not provide a frequency request parameter')
+        query = ({'type': basis, 'time_period': frequency} if endpoint == 'income-statement'
+                 else {'type': basis} if endpoint in {'balance-sheet', 'cash-flow'} else None)
         payload = self._get(f'/v2/fundamentals/{quote(isin, safe="")}/{endpoint}', query)
         if endpoint == 'income-statement':
-            return normalize_upstox_income(payload, isin)
+            rows = normalize_upstox_income(payload, isin, data_mode=self._data_mode)
+            retrieved_at = datetime.now(UTC).isoformat()
+            for row in rows:
+                row['provenance']['retrieved_at'] = retrieved_at
+            return rows
         # Other documented endpoints are exposed as raw read-only contracts; their
         # shape and coverage remain unverified and must not be treated as canonical.
         return {'status': 'UNVERIFIED_RAW_RESPONSE', 'endpoint': endpoint, 'data': payload}

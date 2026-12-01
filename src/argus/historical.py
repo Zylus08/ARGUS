@@ -50,7 +50,7 @@ def partition_range(start, end, maximum_days):
 def warmup_status(count, rvol_lookback=20):
     if count < 0 or rvol_lookback < 1:
         raise ValueError('invalid history')
-    return {'counts': count, 'sma': {str(n): count >= n for n in (5, 20, 50, 200)},
+    return {'counts': count, 'qualification': 'COUNT_ONLY_UNVERIFIED_CONTIGUITY_AND_FINALITY', 'sma': {str(n): count >= n for n in (5, 20, 50, 200)},
             'first_5_20_cross': count >= 21, 'first_50_200_cross': count >= 201,
             'rvol': count >= rvol_lookback + 1}
 

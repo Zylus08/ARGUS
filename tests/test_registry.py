@@ -57,6 +57,15 @@ class RegistryTests(unittest.TestCase):
         c, p = self.snapshots(rows, master)
         self.assertEqual(reconcile(c, p)['counts']['INELIGIBLE'], 1)
 
+    def test_duplicate_symbols_do_not_merge_distinct_isins(self):
+        rows = 'Alpha,X,DUP,EQ,IN0000000001\nBeta,X,DUP,EQ,IN0000000002\n'
+        master = [dict(isin=f'IN000000000{i}', instrument_key=f'NSE_EQ|{i}', exchange='NSE',
+                       segment='NSE_EQ', instrument_type='EQ', trading_symbol='DUP') for i in (1, 2)]
+        c, p = self.snapshots(rows, master)
+        result = reconcile(c, p)
+        self.assertEqual(result['counts']['MATCHED'], 2)
+        self.assertEqual([r['provider_instrument_key'] for r in result['records']], ['NSE_EQ|1', 'NSE_EQ|2'])
+
     def test_invalid_headers_time_and_source(self):
         f = self.path / 'bad.csv'
         f.write_text('Symbol\nA\n')

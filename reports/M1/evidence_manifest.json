@@ -1,0 +1,7 @@
+{
+  "m0_test": "3 passed",
+  "m1_test": "21 passed, 1 deselected, 3 subtests passed",
+  "full_suite": "interrupted at asyncio socketpair",
+  "integration": "failed; see 05",
+  "git": "no repository, branch or commit"
+}

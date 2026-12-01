@@ -1,0 +1,131 @@
+{
+  "engineering_verdict": "ENGINEERING FOUNDATION INCOMPLETE",
+  "data_verdict": "BLOCKED BY DATA ACCESS",
+  "gates": [
+    {
+      "id": "M1-G01",
+      "name": "M0 evidence",
+      "status": "PASS"
+    },
+    {
+      "id": "M1-G02",
+      "name": "environment",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G03",
+      "name": "domain",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G04",
+      "name": "configuration",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G05",
+      "name": "constituent parser",
+      "status": "PASS"
+    },
+    {
+      "id": "M1-G06",
+      "name": "provider parser",
+      "status": "PASS"
+    },
+    {
+      "id": "M1-G07",
+      "name": "reconciliation",
+      "status": "PASS"
+    },
+    {
+      "id": "M1-G08",
+      "name": "fixture provider",
+      "status": "PASS"
+    },
+    {
+      "id": "M1-G09",
+      "name": "replay",
+      "status": "PASS"
+    },
+    {
+      "id": "M1-G10",
+      "name": "Upstox contracts",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G11",
+      "name": "preflight",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G12",
+      "name": "coverage audit",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G13",
+      "name": "historical ingestion",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G14",
+      "name": "sessions",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G15",
+      "name": "persistence",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G16",
+      "name": "API",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "M1-G17",
+      "name": "mathematical reference",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G18",
+      "name": "synthetic integration",
+      "status": "FAIL"
+    },
+    {
+      "id": "M1-G19",
+      "name": "security",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G20",
+      "name": "evidence",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "M1-G21",
+      "name": "authentic reconciliation",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "M1-G22",
+      "name": "authorized sample",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "M1-G23",
+      "name": "authentic historical",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "M1-G24",
+      "name": "authentic fundamental",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "M1-G25",
+      "name": "usage rights",
+      "status": "BLOCKED"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "status": "FAILED_INCOMPLETE",
+  "mode": "SYNTHETIC",
+  "reason": "OSError 22 writing financial coverage; cleanup failed with open SQLite connection",
+  "throughput": null,
+  "peak_rss": null,
+  "api_latency": null
+}

@@ -21,8 +21,8 @@ def offline_contract() -> dict[str, Any]:
     income = {'status': 'success', 'data': {'type': 'consolidated', 'time_period': 'yearly', 'units_in': 'crore',
                                             'income_statement': [{'category': 'revenue', 'history': [{'value': 100, 'period': 'Mar 2024'}]}]}}
     return {'status': 'READY_FOR_AUTHORIZED_PROBE', 'data_mode': 'SYNTHETIC',
-            'contract_checks': {'historical_rows': len(normalize_upstox_candles(candles, 'SYNTHETIC', '5m')),
-                                'income_observations': len(normalize_upstox_income(income, 'SYNTHETIC'))},
+            'contract_checks': {'historical_rows': len(normalize_upstox_candles(candles, 'SYNTHETIC', '5m', data_mode='SYNTHETIC')),
+                                'income_observations': len(normalize_upstox_income(income, 'SYNTHETIC', data_mode='SYNTHETIC'))},
             'provider_verification': 'UNVERIFIED',
             'limitation': 'Documentation-shaped synthetic fixtures only; no authentication or entitlement tested.'}
 
@@ -52,9 +52,12 @@ def run(args: argparse.Namespace, environ: dict[str, str] | None = None, provide
         provider = provider_factory(token)
         candles = provider.get_historical(args.instrument_key, '1d', start, end)
         statements = provider.get_fundamental(args.isin)
-        verified = bool(candles) and bool(statements)
+        verified = (bool(candles) and bool(statements)
+                    and all(row.get('provenance', {}).get('data_mode') == 'AUTHORIZED_HISTORICAL'
+                            for row in [*candles, *statements]))
         return {'status': 'VERIFIED_SAMPLE_ACCESS' if verified else 'PARTIAL_COVERAGE',
-                'provider_verification': 'SAMPLE_ENDPOINTS_OBSERVED', 'data_mode': 'AUTHORIZED_HISTORICAL',
+                'provider_verification': 'SAMPLE_ENDPOINTS_OBSERVED' if verified else 'UNVERIFIED',
+                'data_mode': 'AUTHORIZED_HISTORICAL' if verified else 'UNVERIFIED',
                 'historical_candle_count': len(candles), 'income_observation_count': len(statements),
                 'limitation': 'One sample only; no full-universe coverage, licensing, live access or point-in-time history established.'}
     except ProviderError as error:

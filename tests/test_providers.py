@@ -2,6 +2,8 @@
 from argparse import Namespace
 from datetime import date, datetime, timezone
 import json
+from pathlib import Path
+import tempfile
 import unittest
 
 from argus.providers import (FixtureProvider, HistoricalReplayProvider, ProviderError, UpstoxProvider,
@@ -44,9 +46,17 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(first, replay.next_until(datetime(2024, 1, 4, tzinfo=timezone.utc)))
         with self.assertRaises(ValueError): replay.next_until(datetime(2024, 1, 3, tzinfo=timezone.utc))
         with self.assertRaises((KeyError, ValueError)): HistoricalReplayProvider([{'event_time': event['event_time']}])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'replay.jsonl'
+            path.write_text(json.dumps(event) + '\n', encoding='utf-8')
+            stored = HistoricalReplayProvider.from_jsonl(path)
+            self.assertEqual(first, stored.next_until(datetime(2024, 1, 4, tzinfo=timezone.utc)))
 
     def test_documented_shapes_and_malformed(self):
         self.assertEqual(offline_contract()['contract_checks'], {'historical_rows': 1, 'income_observations': 1})
+        fixture = {'status': 'success', 'data': {'candles': [['2024-01-01T00:00:00Z', 1, 1, 1, 1, 1]]}}
+        self.assertEqual(normalize_upstox_candles(fixture, 'x', '1d')[0]['provenance']['data_mode'], 'UNVERIFIED')
+        self.assertEqual(normalize_upstox_candles(fixture, 'x', '1d', data_mode='SYNTHETIC')[0]['provenance']['data_mode'], 'SYNTHETIC')
         with self.assertRaises(ProviderError):
             normalize_upstox_candles({'status':'success', 'data':{'candles':[['2024-01-01T00:00:00Z', 1, 0, 1, 1, 1]]}}, 'x', '1d')
         with self.assertRaises(ProviderError): normalize_upstox_income({'status': 'success', 'data': {}}, 'x')
@@ -74,6 +84,7 @@ class ProviderTests(unittest.TestCase):
         self.assertIn('NSE_EQ%7Cx/minutes/5/2024-01-02/2024-01-01', seen[0][0])
         self.assertEqual(rows[0]['timestamp'], '2024-01-02T03:45:00+00:00')
         self.assertEqual(rows[0]['adjustment_basis'], 'UNVERIFIED')
+        self.assertEqual(rows[0]['provenance']['data_mode'], 'UNVERIFIED')
         with self.assertRaises(ValueError): p.get_historical('x', '5m', date(2024,1,1), date(2024,4,1))
 
     def test_preflight_no_token_and_explicit_full_flag(self):

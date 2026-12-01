@@ -1,0 +1,7 @@
+# Test and performance evidence
+
+M0 baseline: `python -m unittest discover -s prototypes -p 'test_*.py' -v`: 3 passed. M1: `python -m pytest -q -k 'not test_api_fixture_and_routes'`: 21 passed, 1 deselected, 3 subtests passed in 0.65 s. Full `python -m pytest -q` stalled at API test and was interrupted; diagnostic `faulthandler.dump_traceback_later` locates the stall in Windows asyncio `socket._fallback_socketpair` / `accept` during event-loop creation. This is an environment-level socket restriction symptom; a successful API request/start is not established.
+
+The 500-instrument workflow `PYTHONPATH=src python scripts/synthetic_integration.py` did not finish. After API skipping was added, it failed writing `reports/M1/financial_coverage.json` with Windows OSError 22, then temporary database cleanup failed because its connection remained open. No throughput, RSS, final database size or API latency is claimed. Earlier generated reconciliation and coverage files are synthetic partial artifacts and are not evidence of a completed end-to-end run. The script's fixture dates are not validated trading sessions; warmup_status is count-only, not a continuity audit. The original M0 SMA microbenchmark remains in M0/18 and does not substitute for this test.
+
+Environment: Windows, Python 3.12.8, FastAPI 0.135.2, Pydantic 2.12.5, pytest 9.0.3, Node v24.12.0; exact CPU/RAM CIM was unavailable in M0. No credentials or real API calls were used.
