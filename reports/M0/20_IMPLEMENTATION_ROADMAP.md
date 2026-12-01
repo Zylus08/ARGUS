@@ -1,0 +1,16 @@
+# Implementation roadmap
+
+Effort below is provisional **person-days of engineering**, not elapsed days, prices, a quote or a delivery commitment. Ranges total 56–93 person-days, exceeding the ₹20,000 budget unless scope, staffing or commercial terms change. Calendar and access delays are additional; overlapping work assumes stable interfaces and dedicated qualified people. Client participation includes timely account, data, decision and review availability. M1 is gated by the handoff, not authorized by M0 completion.
+
+| Milestone | Scope / deliverables | Depends on | Automated tests and acceptance gate | Risk; human involvement; effort |
+|---|---|---|---|
+| M1 | Registry, mappings, historical adapters, calendar, storage and provenance | Licensed access, provider sample and schema | Mapping, duplicates, sessions, rate-limit fixtures; 500 constituent mapping reconciled and authorized historical coverage accepted | identifiers/history; client supplies credentials and mapping review; 8–13 days |
+| M2 | Feed, recovery, candle and incremental technical engines | M1, verified feed and bar semantics | Numerical references, temporal boundaries, outage/replay, 500-instrument authorized trial | latency, corrections, sessions; operator monitors live sessions; 9–15 days |
+| M3 | Statements, point-in-time observations, metrics and sector-aware screens | Data license, sample/coverage, 09 conventions | Independent ratio references, denominators, restatements, missing and sector cases; coverage signed off | financial coverage and accounting interpretation; financial expert/client review; 10–16 days |
+| M4 | Fusion, explanation, in-app alerts, configuration | M2/M3 interfaces and approved rules | Cross-timeframe, idempotence, stale and explanation cases; all decisions traceable | misleading output; client signs rule examples; 6–9 days |
+| M5 | Local REST/live API, responsive screeners, health, settings and watchlists if agreed | Stable M1–M4 contracts | API, accessibility, filters, stale/error/reconnect and browser tests; client workflow demonstration | scope growth; user review of screens; 8–13 days |
+| M6 | Deterministic replay, basic backtesting if agreed | M1–M4, historical rights and execution policy | Point-in-time and no-look-ahead cases; costs, benchmark and reproducible logs; limitations explicit | survivorship and unavailable publication dates; quant/client validation; 6–10 days |
+| M7 | Full integration, security, measured load, live-session and recovery validation | M1–M6 as scoped; authorized full universe | Gate suite in 16, license and performance evidence, dependency review, recovery drill | real-time/entitlement unknown; client participates in live testing; 6–11 days |
+| M8 | Release candidate, documentation, operator training and handover | M7 gates and agreed scope | Reproducible install/restore, sign-off against criteria and open risk register | unresolved defects and licensing; client acceptance and training; 3–6 days |
+
+Parallelize UI prototypes against versioned mock contracts, mathematical test fixtures, and data licensing investigation; integrate only after schemas stabilize. If budget cannot change, negotiate a smaller fixed-price discovery or technical-only offline demonstration; it does not meet the full baseline. Neither a reduced scope nor M1 has been approved.

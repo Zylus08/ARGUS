@@ -1,0 +1,14 @@
+# Data cost and licensing assessment
+
+Evidence date 2026-12-02. These are published prices/policies, not quotes or legal advice. Taxes, account eligibility, commercial permissions, data subscriptions and terms can change. Record a dated written quote before financial commitment.
+
+| Source / scenario | Published recurring amount | Scope / limitations |
+|---|---:|---|
+| Upstox standard API | ₹0 API plan as documented | [Rate limits](https://upstox.com/developer/api-documentation/rate-limiting/) call the standard plan free; account and access requirements apply. Does not establish free commercial redistribution or prove all fundamental endpoints/depth included for this account. Upstox Plus is paid; exact amount not established. |
+| Kite Connect market-data API | ₹500/month per app as described by provider | [Zerodha announcement](https://kite.trade/forum/discussion/15015/revising-kite-connect-fees-from-2000-to-500-per-month); verify current billing, taxes, eligibility and plan. Free Personal excludes live and historical market data according to [provider clarification](https://kite.trade/forum/discussion/16008/kite-developer-new-app). |
+| Official constituent snapshot | No price verified | Web page offers download; permissions for automated use, storage, redistribution and historic snapshots remain to be confirmed. |
+| Licensed commercial market/fundamentals vendor | Quote required | Separate live display, user counts, retention, historical redistribution, derived data and export rights; cannot assume ₹0. Obtain enterprise pricing and history/coverage commitments. |
+
+For private personal use, [Upstox policy](https://upstox.com/developer/api-documentation/api-usage-policy/) permits local storage, long-term retention and backtesting of its market data within its rules, without a separate exchange licence according to that policy. It explicitly disallows displaying market data to others or redistributing it and directs market-data-only end-user services to an exchange-authorised vendor. It also states that new Business API onboarding is on hold. The policy does not settle whether a contractor delivering locally installed software to one end client, powered by the client's account, qualifies as private personal usage. Obtain written provider confirmation; do not transfer or share credentials.
+
+CSV export may expose licensed data and must be disabled until its exact intended destination, content and permitted rights are confirmed. Whether derived metrics, alerts and financial statement data have different rights cannot be inferred from market-data language alone; obtain explicit written terms for each. The ₹20,000 development budget excludes unquoted recurring data, taxes, hosting and redistribution rights unless the parties explicitly agree otherwise. There is no evidence these costs fit that budget, and the project should not promise a free commercial feed.

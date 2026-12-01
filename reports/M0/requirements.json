@@ -1,0 +1,182 @@
+{
+  "counting_note": "12 grouped baseline capability groups; 19 overlapping proposed FR groups; see 02 and 04 for detailed acceptance criteria",
+  "baseline": [
+    {
+      "id": "B01",
+      "description": "NIFTY 500 universe",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B02",
+      "description": "Authorized Indian data source",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B03",
+      "description": "Continuous chart-free screening",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B04",
+      "description": "5m, 15m, 1h and daily candles",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B05",
+      "description": "SMA 5/20 and short-term states",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B06",
+      "description": "Bullish and bearish 5/20 crosses",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B07",
+      "description": "SMA 50/200 and long-term states",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B08",
+      "description": "Bullish and bearish 50/200 crosses",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B09",
+      "description": "Volume confirmation",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B10",
+      "description": "Profitability and growth fundamentals",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B11",
+      "description": "Strength, cash flow, valuation and ownership",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    },
+    {
+      "id": "B12",
+      "description": "Fundamental eligibility and technical opportunity display",
+      "acceptance_reference": "02_CLIENT_REQUIREMENTS_SPECIFICATION.md"
+    }
+  ],
+  "expansions": [
+    {
+      "id": "FR-01",
+      "description": "Instrument universe management",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-02",
+      "description": "Historical market data",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-03",
+      "description": "Live market data",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-04",
+      "description": "Candle construction",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-05",
+      "description": "Technical indicators",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-06",
+      "description": "Volume confirmation",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-07",
+      "description": "Fundamental acquisition",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-08",
+      "description": "Fundamental metrics",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-09",
+      "description": "Sector-aware screening",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-10",
+      "description": "Fundamental scoring",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-11",
+      "description": "Fundamental trends",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-12",
+      "description": "Opportunity fusion",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-13",
+      "description": "Multi-timeframe strategy profiles",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-14",
+      "description": "Explainability",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-15",
+      "description": "Alerting",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-16",
+      "description": "Dashboard",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-17",
+      "description": "Search filtering and ranking",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-18",
+      "description": "Backtesting and replay",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    },
+    {
+      "id": "FR-19",
+      "description": "Observability",
+      "status": "proposed except baseline overlap",
+      "trace_reference": "04_REQUIREMENTS_TRACEABILITY_MATRIX.md"
+    }
+  ],
+  "client_questions": 20
+}

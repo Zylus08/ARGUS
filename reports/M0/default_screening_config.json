@@ -1,0 +1,36 @@
+{
+  "schema_version": "0.1",
+  "status": "proposed_not_client_approved",
+  "mode": "strict",
+  "default_statement_basis": "consolidated",
+  "standalone_fallback": false,
+  "strict_missing": "insufficient",
+  "unsupported_financial_sectors": "unsupported",
+  "thresholds": {
+    "roe_percent_gt": 15,
+    "roce_percent_gt": 15,
+    "revenue_cagr_percent_gt": 10,
+    "debt_equity_lt": 1.0,
+    "interest_coverage_gt": 3,
+    "free_cash_flow_gt": 0,
+    "pe_max": null,
+    "peg_max": null
+  },
+  "valuation_policy": "report_only_pending_approval",
+  "score": {
+    "enabled": false,
+    "category_weights": {
+      "profitability": 0.25,
+      "growth": 0.25,
+      "financial_strength": 0.25,
+      "valuation": 0.15,
+      "ownership": 0.1
+    },
+    "minimum_coverage": null,
+    "criterion_weights": "approval_required"
+  },
+  "notes": [
+    "Threshold endpoints are provisional conservative scope assumptions, not investment recommendations.",
+    "Other required client criteria and mandatory applicability need approval before screening can yield PASS."
+  ]
+}

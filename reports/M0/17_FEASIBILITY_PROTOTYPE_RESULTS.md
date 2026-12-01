@@ -1,0 +1,5 @@
+# Feasibility prototype results
+
+**Observed:** `python -m unittest discover -s prototypes -p 'test_*.py' -v` on Python 3.12.8: 3 tests passed, reported 0.001 seconds. Tests compare rolling SMA with independent direct sums across four window lengths including insufficient history; exercise equality, no-repeat and both crossover directions; and cover confirmed/unconfirmed/unavailable volume including zero denominator. See `prototypes/technical.py` and `test_technical.py`. The implementation demonstrates incremental O(1) updates but uses floating point and is not production hardened for rounding, input validation, correction/replay or persistence.
+
+`python prototypes/benchmark.py` supplies the explicitly synthetic test described in 18. No provider authentication, instrument parser or data acquisition was implemented: current credential, licensing, field format and coverage uncertainties cannot be resolved by an unauthenticated mock. No claim of provider, candle, full-stack or exchange correctness follows from these tests. Broader integration, session and financial tests are acceptance requirements in 16, not completed work.

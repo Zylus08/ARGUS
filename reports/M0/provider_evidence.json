@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "retrieved_date": "2026-12-02",
+  "timezone": "Asia/Kolkata",
+  "method": "Official provider and exchange documentation accessed via web research; no authenticated runtime tests.",
+  "sources": [
+    {"id":"P01", "url":"https://www.niftyindices.com/indices/equity/broad-based-indices/NIFTY-500", "supports":"current constituent download"},
+    {"id":"P02", "url":"https://niftyindices.com/Factsheet/ind_nifty_500.pdf", "supports":"April 2026 factsheet lists 504 constituent securities"},
+    {"id":"P03", "url":"https://upstox.com/developer/api-documentation/api-usage-policy/", "supports":"private use, third-party display prohibition and onboarding policy"},
+    {"id":"P04", "url":"https://upstox.com/developer/api-documentation/rate-limiting/", "supports":"API and feed rate limits, standard plan"},
+    {"id":"P05", "url":"https://upstox.com/developer/api-documentation/v3/get-market-data-feed/", "supports":"feed subscription modes, limits and volume fields"},
+    {"id":"P06", "url":"https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/", "supports":"historical ranges and retention by interval"},
+    {"id":"P07", "url":"https://upstox.com/developer/api-documentation/authentication/", "supports":"authorization code workflow"},
+    {"id":"P08", "url":"https://upstox.com/developer/api-documentation/get-token/", "supports":"token expiry"},
+    {"id":"P09", "url":"https://upstox.com/developer/api-documentation/instruments/", "supports":"instrument identifiers and exchange segments"},
+    {"id":"P10", "url":"https://upstox.com/developer/api-documentation/get-income-statement/", "supports":"income endpoint and reporting-basis options"},
+    {"id":"P11", "url":"https://upstox.com/developer/api-documentation/get-balance-sheet/", "supports":"balance endpoint, annual full statements and units"},
+    {"id":"P12", "url":"https://upstox.com/developer/api-documentation/get-cash-flow/", "supports":"cash-flow endpoint and units"},
+    {"id":"P13", "url":"https://upstox.com/developer/api-documentation/get-share-holdings/", "supports":"quarterly ownership categories"},
+    {"id":"P14", "url":"https://upstox.com/developer/api-documentation/get-key-ratios/", "supports":"key ratio endpoint"},
+    {"id":"P15", "url":"https://upstox.com/developer/api-documentation/get-corporate-actions/", "supports":"corporate-action endpoint"},
+    {"id":"P16", "url":"https://kite.trade/docs/connect/v3/websocket/", "supports":"Kite feed modes and nominal limits"},
+    {"id":"P17", "url":"https://kite.trade/docs/connect/v3/historical/", "supports":"Kite documented historical intervals"},
+    {"id":"P18", "url":"https://kite.trade/docs/connect/v3/exceptions/", "supports":"Kite rate limits and errors"},
+    {"id":"P19", "url":"https://kite.trade/forum/discussion/15015/revising-kite-connect-fees-from-2000-to-500-per-month", "supports":"Kite published ₹500 market-data plan"},
+    {"id":"P20", "url":"https://betanseapi.nseindia.com/static/products-services/closing-auction-session", "supports":"instrument-specific current session and closing auction timing"}
+  ]
+}

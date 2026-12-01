@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "evidence_date": "2026-12-02",
+  "status_definitions": {"VERIFIED":"official documentation and successful authorized runtime evidence", "DOCUMENTED":"official documentation inspected; runtime untested", "PARTIAL":"documented with material limitations", "UNSUPPORTED":"confirmed unavailable", "UNKNOWN":"insufficient evidence"},
+  "runtime_verified": false,
+  "providers": [
+    {"name":"NSE Indices", "capabilities": [
+      {"requirement":"current_nifty_500_constituents", "status":"DOCUMENTED", "source":"https://www.niftyindices.com/indices/equity/broad-based-indices/NIFTY-500", "qualification":"Download offered; no full-universe mapping test."},
+      {"requirement":"historical_membership", "status":"UNKNOWN", "qualification":"Archive and rights not established."}
+    ]},
+    {"name":"Upstox", "capabilities": [
+      {"requirement":"authentication", "status":"DOCUMENTED", "source":"https://upstox.com/developer/api-documentation/authentication/", "qualification":"OAuth authorization code, account, developer app and interactive login; token lifetime documented separately."},
+      {"requirement":"live_market_data_500", "status":"DOCUMENTED", "source":"https://upstox.com/developer/api-documentation/v3/get-market-data-feed/", "qualification":"Standard full mode individual cap 2000 keys; mixed subscription limits differ; operational verification and licensing remain open."},
+      {"requirement":"volume_semantics", "status":"PARTIAL", "source":"https://upstox.com/developer/api-documentation/v3/get-market-data-feed/", "qualification":"vtt volume traded today, ltq last trade quantity; equity units, correction and bar equivalence not tested."},
+      {"requirement":"historical_intraday_daily", "status":"PARTIAL", "source":"https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/", "qualification":"Intraday from January 2022 and daily from January 2000 documented, subject to actual instrument history and request window limits."},
+      {"requirement":"income_statement", "status":"DOCUMENTED", "source":"https://upstox.com/developer/api-documentation/get-income-statement/", "qualification":"Annual and quarterly, standalone and consolidated; five/six-year and universe coverage unverified."},
+      {"requirement":"balance_sheet", "status":"DOCUMENTED", "source":"https://upstox.com/developer/api-documentation/get-balance-sheet/", "qualification":"Full statement annual; coverage unverified."},
+      {"requirement":"cash_flow", "status":"DOCUMENTED", "source":"https://upstox.com/developer/api-documentation/get-cash-flow/", "qualification":"Capex definitions and coverage require testing."},
+      {"requirement":"shareholdings", "status":"DOCUMENTED", "source":"https://upstox.com/developer/api-documentation/get-share-holdings/", "qualification":"Quarterly promoter, FII, other DII and mutual fund categories; coverage and pledge unknown."},
+      {"requirement":"current_key_ratios", "status":"DOCUMENTED", "source":"https://upstox.com/developer/api-documentation/get-key-ratios/", "qualification":"Historical ratios and definitions are unverified."},
+      {"requirement":"corporate_actions", "status":"DOCUMENTED", "source":"https://upstox.com/developer/api-documentation/get-corporate-actions/", "qualification":"Coverage and price adjustment treatment unverified."},
+      {"requirement":"five_year_financial_statement_coverage", "status":"UNKNOWN"},
+      {"requirement":"historical_roe_roce_eps_peg_pledging", "status":"UNKNOWN"},
+      {"requirement":"publication_time_and_restated_point_in_time", "status":"UNKNOWN"},
+      {"requirement":"other_user_market_data_display", "status":"UNSUPPORTED", "source":"https://upstox.com/developer/api-documentation/api-usage-policy/", "qualification":"Policy disallows showing to other platform users; private local-client use must be clarified directly."},
+      {"requirement":"private_use_market_data", "status":"DOCUMENTED", "source":"https://upstox.com/developer/api-documentation/api-usage-policy/", "qualification":"Within stated terms; specific contractor/client scenario requires confirmation."}
+    ]},
+    {"name":"Zerodha Kite Connect", "capabilities": [
+      {"requirement":"live_market_data_500", "status":"DOCUMENTED", "source":"https://kite.trade/docs/connect/v3/websocket/", "qualification":"3000 instruments per connection and three connections per API key; runtime and rights untested."},
+      {"requirement":"historical_intraday_daily", "status":"DOCUMENTED", "source":"https://kite.trade/docs/connect/v3/historical/", "qualification":"Minute, 5, 15, 60 and daily listed; range and complete depth unknown."},
+      {"requirement":"historical_rate_limits", "status":"DOCUMENTED", "source":"https://kite.trade/docs/connect/v3/exceptions/", "qualification":"Historical 3 requests/second, quote 1 request/second."},
+      {"requirement":"financial_statements_and_ownership", "status":"UNKNOWN"},
+      {"requirement":"redistribution_and_export", "status":"UNKNOWN"}
+    ]}
+  ]
+}

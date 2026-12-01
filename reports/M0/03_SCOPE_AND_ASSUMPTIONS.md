@@ -1,0 +1,11 @@
+# Scope, assumptions and commercial boundary
+
+**Contract baseline:** simultaneous NIFTY 500 screening, four stated timeframes, SMA 5/20/50/200, bullish/bearish crossover identification, volume participation, listed fundamental conditions, eligibility and real-time opportunity display. These are requirements to validate, not claims of implementation. The ₹20,000 / approximately 30-day constraint is a significant feasibility risk, not a promise of delivery.
+
+**Proposed additions requiring client agreement:** historical constituent snapshots, weighted ranking, trend classifications, detailed sector models, multi-timeframe profiles, alert history, watchlists, CSV export, backtesting, observability dashboard, optional charts, and other FR-01–19 expansions. Basic replay/backtesting and in-app alerts are in the proposed core but were not stated in the original baseline. Prioritize core ahead of all additions. See 02 and 04 for detailed mapping.
+
+**Exclusions unless approved:** brokerage orders, predictions/guaranteed returns, mobile, multi-tenant SaaS, HFT, tick backtests, paid subscriptions and cloud hosting, redistribution rights, advanced optimization, indefinite maintenance, ML forecasting and paid notification services. No paid services are authorized by this document.
+
+**Working assumptions:** single-user local installation, prices in INR, timestamps stored UTC and presented Asia/Kolkata, completed candles only, 50/200 periods on each timeframe, default crossover definition and 20-period RVOL 1.5, configurable thresholds. These are provisional decisions, not client approvals or validated trading rules. Calendar, data completeness, licensing and provider bar equivalence require evidence. Screens must expose unknown/stale data rather than treat it as zero or as passing. The six-observation CAGR convention is specified in 08.
+
+**Commercial assessment:** full requirements plus reliable live integration, licensed deep fundamentals, testing and handover are not responsibly estimable as deliverable for ₹20,000 without a substantially reduced scope and explicit resource commitments. The proposed estimate in 20 exceeds that budget; schedule and budget need renegotiation or a separately agreed thin vertical slice. Neither a provider subscription nor client-facing redistribution is included in the budget.

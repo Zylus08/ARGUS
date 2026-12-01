@@ -1,0 +1,176 @@
+{
+  "verdict": "BLOCKED BY DATA ACCESS",
+  "gates": [
+    {
+      "id": "G01",
+      "status": "PASS",
+      "description": "Workspace audited",
+      "report_numbers": [
+        "01"
+      ]
+    },
+    {
+      "id": "G02",
+      "status": "PASS",
+      "description": "Baseline requirements mapped",
+      "report_numbers": [
+        "02",
+        "04"
+      ]
+    },
+    {
+      "id": "G03",
+      "status": "PASS",
+      "description": "Enhancements distinguished",
+      "report_numbers": [
+        "03",
+        "04"
+      ]
+    },
+    {
+      "id": "G04",
+      "status": "PARTIAL",
+      "description": "Instrument mapping",
+      "report_numbers": [
+        "05",
+        "06"
+      ]
+    },
+    {
+      "id": "G05",
+      "status": "PARTIAL",
+      "description": "Live capacity",
+      "report_numbers": [
+        "05",
+        "06"
+      ]
+    },
+    {
+      "id": "G06",
+      "status": "PARTIAL",
+      "description": "Historical coverage",
+      "report_numbers": [
+        "05",
+        "06"
+      ]
+    },
+    {
+      "id": "G07",
+      "status": "BLOCKED",
+      "description": "Fundamental coverage",
+      "report_numbers": [
+        "05",
+        "06",
+        "07"
+      ]
+    },
+    {
+      "id": "G08",
+      "status": "PASS",
+      "description": "Cost and licensing assessment",
+      "report_numbers": [
+        "07"
+      ]
+    },
+    {
+      "id": "G09",
+      "status": "PASS",
+      "description": "Technical mathematics",
+      "report_numbers": [
+        "08"
+      ]
+    },
+    {
+      "id": "G10",
+      "status": "PASS",
+      "description": "Metric dictionary",
+      "report_numbers": [
+        "09"
+      ]
+    },
+    {
+      "id": "G11",
+      "status": "PASS",
+      "description": "Sector exceptions",
+      "report_numbers": [
+        "08",
+        "09"
+      ]
+    },
+    {
+      "id": "G12",
+      "status": "PASS",
+      "description": "Domain models",
+      "report_numbers": [
+        "11"
+      ]
+    },
+    {
+      "id": "G13",
+      "status": "PASS",
+      "description": "Architecture and adapters",
+      "report_numbers": [
+        "10",
+        "12"
+      ]
+    },
+    {
+      "id": "G14",
+      "status": "PASS",
+      "description": "Temporal correctness design",
+      "report_numbers": [
+        "08",
+        "15",
+        "16"
+      ]
+    },
+    {
+      "id": "G15",
+      "status": "PARTIAL",
+      "description": "Feasibility prototypes",
+      "report_numbers": [
+        "17"
+      ]
+    },
+    {
+      "id": "G16",
+      "status": "PARTIAL",
+      "description": "Full synthetic baseline",
+      "report_numbers": [
+        "18"
+      ]
+    },
+    {
+      "id": "G17",
+      "status": "PASS",
+      "description": "Security and reliability design",
+      "report_numbers": [
+        "15"
+      ]
+    },
+    {
+      "id": "G18",
+      "status": "PASS",
+      "description": "Roadmap",
+      "report_numbers": [
+        "20"
+      ]
+    },
+    {
+      "id": "G19",
+      "status": "PASS",
+      "description": "Client questionnaire",
+      "report_numbers": [
+        "21"
+      ]
+    },
+    {
+      "id": "G20",
+      "status": "PASS",
+      "description": "Evidence-backed verdict",
+      "report_numbers": [
+        "22"
+      ]
+    }
+  ]
+}

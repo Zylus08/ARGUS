@@ -1,0 +1,91 @@
+"""Versioned, validated settings; defaults are provisional screening policy."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, model_validator
+
+from .domain import Record
+
+
+class FreshnessConfig(Record):
+    market_seconds: int = Field(default=120, gt=0)
+    fundamentals_days: int = Field(default=120, gt=0)
+
+
+class RateLimitConfig(Record):
+    max_concurrency: int = Field(default=2, ge=1, le=20)
+    max_requests_per_second: float = Field(default=1, gt=0, le=50)
+    retry_attempts: int = Field(default=3, ge=0, le=10)
+    backoff_seconds: float = Field(default=1, gt=0, le=60)
+
+
+class ScreeningConfig(Record):
+    mode: Literal['strict', 'weighted'] = 'strict'
+    roe_percent_gt: float = 15
+    roce_percent_gt: float = 15
+    revenue_cagr_percent_gt: float = 10
+    debt_equity_lt: float = Field(default=1, gt=0)
+    interest_coverage_gt: float = Field(default=3, ge=0)
+    pe_max: float | None = Field(default=None, gt=0)
+    peg_max: float | None = Field(default=None, gt=0)
+    promoter_min_percent: float | None = Field(default=None, ge=0, le=100)
+    institutional_min_percent: float | None = Field(default=None, ge=0, le=100)
+
+
+class StrategyProfile(Record):
+    name: str = Field(min_length=1)
+    entry_timeframe: Literal['5m', '15m', '60m', '1d']
+    confirmation_timeframe: Literal['5m', '15m', '60m', '1d'] | None = None
+    fundamental_required: bool = False
+    enabled: bool = False
+
+
+class AppConfig(Record):
+    schema_version: Literal['1'] = '1'
+    data_mode: Literal['SYNTHETIC', 'HISTORICAL_REPLAY', 'AUTHORIZED_HISTORICAL', 'AUTHORIZED_LIVE'] = 'SYNTHETIC'
+    provider: Literal['fixture', 'upstox', 'zerodha', 'replay'] = 'fixture'
+    calendar_policy: str = 'fixture_unverified'
+    storage_path: str = 'data/argus.sqlite3'
+    log_level: Literal['DEBUG', 'INFO', 'WARNING', 'ERROR'] = 'INFO'
+    timeframes: tuple[Literal['5m', '15m', '60m', '1d'], ...] = ('5m', '15m', '60m', '1d')
+    sma_periods: tuple[int, ...] = (5, 20, 50, 200)
+    warmup_completed_candles: int = Field(default=201, ge=201)
+    rvol_lookback: int = Field(default=20, ge=1)
+    rvol_threshold: float = Field(default=1.5, gt=0)
+    freshness: FreshnessConfig = Field(default_factory=FreshnessConfig)
+    rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig)
+    screening: ScreeningConfig = Field(default_factory=ScreeningConfig)
+    strategies: list[StrategyProfile] = Field(default_factory=list)
+
+    @model_validator(mode='after')
+    def compatible(self) -> 'AppConfig':
+        if not self.timeframes or len(set(self.timeframes)) != len(self.timeframes):
+            raise ValueError('timeframes must be nonempty and unique')
+        if not self.sma_periods or any(n < 1 for n in self.sma_periods) or len(set(self.sma_periods)) != len(self.sma_periods):
+            raise ValueError('SMA periods must be positive and unique')
+        if self.warmup_completed_candles < max(self.sma_periods) + 1:
+            raise ValueError('warmup must include one bar beyond the largest SMA')
+        if self.warmup_completed_candles < self.rvol_lookback + 1:
+            raise ValueError('warmup must include the current bar plus RVOL baseline')
+        if self.data_mode == 'SYNTHETIC' and self.provider != 'fixture':
+            raise ValueError('synthetic mode requires fixture provider')
+        if self.data_mode == 'HISTORICAL_REPLAY' and self.provider != 'replay':
+            raise ValueError('historical replay requires replay provider')
+        if self.data_mode in ('AUTHORIZED_HISTORICAL', 'AUTHORIZED_LIVE') and self.provider in ('fixture', 'replay'):
+            raise ValueError('fixture/replay cannot claim authorized market data')
+        if len({p.name for p in self.strategies}) != len(self.strategies):
+            raise ValueError('strategy names must be unique')
+        return self
+
+    def fingerprint(self) -> str:
+        payload = json.dumps(self.model_dump(mode='json'), sort_keys=True, separators=(',', ':'), ensure_ascii=True)
+        return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def load_config(path: str | Path | None = None) -> AppConfig:
+    """Load JSON settings, or deterministic fixture defaults when omitted."""
+    return AppConfig.model_validate_json(Path(path).read_text(encoding='utf-8')) if path else AppConfig()

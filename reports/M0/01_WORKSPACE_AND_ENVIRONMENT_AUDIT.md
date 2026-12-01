@@ -1,0 +1,7 @@
+# Workspace and environment audit
+
+**Observed, 2026-12-02:** E:\ARGUS was empty including hidden entries; `git rev-parse --show-toplevel` returned not a repository. There is no existing architecture, dependency manifest, application or local configuration to preserve. No Git repository was initialized or commit created. Git 2.47.1, Python 3.12.8, pip 24.2, Node v24.12.0, npm 11.6.2 and Docker CLI 29.9.3 are available; the Docker daemon was not tested. PowerShell 7.6.9; Windows NT build 26300. CPU environment reports Intel family 6/model 154 and 16 logical processors; .NET reports 16,831,729,664 bytes available memory. CIM queries for the exact CPU and installed memory were denied, so these are not verified hardware specifications. No application packages were installed or tested.
+
+Environment variable names matching broker/API token patterns were inspected without values; no Upstox, Zerodha or Kite-named variable was found. This is not proof that credentials do not exist elsewhere. No secrets were read, displayed or used. No authenticated provider probe or live verification was attempted. Network access to provider documentation is described in reports 05–07.
+
+Commands: `Get-ChildItem -Force`, `rg --files -g AGENTS.md`, `git rev-parse --show-toplevel`, version commands for Python, pip, Node, npm, Git and Docker, `Get-CimInstance` (denied), environment-variable name filtering, and .NET GC memory query. Report 17 contains test commands. Machine and credential discovery was read-only.

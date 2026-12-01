@@ -1,0 +1,51 @@
+{
+  "schema_version": "0.1",
+  "status": "illustrative_not_client_approved",
+  "global": {
+    "sma_windows": [
+      5,
+      20,
+      50,
+      200
+    ],
+    "rvol_lookback": 20,
+    "rvol_threshold": 1.5,
+    "only_finalized_bars": true,
+    "expiry": null,
+    "minimum_fundamental_coverage": null
+  },
+  "profiles": [
+    {
+      "id": "intraday",
+      "entry_timeframe": "5m",
+      "confirmation_timeframe": "15m",
+      "broader_timeframe": "60m",
+      "fundamental_required": null
+    },
+    {
+      "id": "swing",
+      "entry_timeframe": "60m",
+      "confirmation_timeframe": null,
+      "broader_timeframe": "1d",
+      "fundamental_required": null
+    },
+    {
+      "id": "positional",
+      "entry_timeframe": "1d",
+      "confirmation_timeframe": null,
+      "broader_timeframe": null,
+      "fundamental_required": true
+    },
+    {
+      "id": "long_term_accumulation",
+      "entry_timeframe": "1d",
+      "confirmation_timeframe": null,
+      "broader_timeframe": null,
+      "fundamental_required": true
+    }
+  ],
+  "notes": [
+    "Profiles are examples only, disabled until client approves alignment, eligibility, freshness and expiry rules.",
+    "No claim of historical profitability."
+  ]
+}
