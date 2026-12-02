@@ -1,0 +1,42 @@
+{
+  "status": "PASS_FOR_TESTED_SYNTHETIC_SCENARIOS",
+  "data_mode": "SYNTHETIC",
+  "uninterrupted": {
+    "canonical_hash": "7fb53190f47d4154ae91a31d34acfe1e76aee9d49d96f557b290cdfcd1c25075",
+    "contexts": 2000,
+    "corrections": 12,
+    "duplicate_corrections": 12,
+    "retractions": 24,
+    "projection_after_settings": "RECOMPUTATION_REQUIRED",
+    "feed_gap_after_reconnect": true
+  },
+  "interrupted": {
+    "canonical_hash": "7fb53190f47d4154ae91a31d34acfe1e76aee9d49d96f557b290cdfcd1c25075",
+    "contexts": 2000,
+    "corrections": 12,
+    "duplicate_corrections": 12,
+    "retractions": 24,
+    "projection_after_settings": "RECOMPUTATION_REQUIRED",
+    "feed_gap_after_reconnect": true
+  },
+  "elapsed_seconds": 8.504,
+  "covered": [
+    "12 price/volume correction contexts",
+    "duplicate correction suppression",
+    "retractions",
+    "restart during correction replay",
+    "rollback on forced transaction failure",
+    "invalid configuration rejected",
+    "settings invalidate projections",
+    "stale matches suppressed",
+    "acknowledgement persists across restart",
+    "bounded feed queue disconnect and resubscription"
+  ],
+  "limitations": [
+    "Not a full integrated live-feed-to-scanner test; feed boundary is isolated",
+    "No historical gap recovery, financial revision or combined opportunity reevaluation",
+    "No scheduled closure, provisional/missing/negative-volume or out-of-order event injection here",
+    "Compares selected persisted domain tables, not every database byte",
+    "Synthetic fixture; no authentic provider or exchange verification"
+  ]
+}

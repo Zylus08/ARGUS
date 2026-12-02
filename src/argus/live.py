@@ -118,10 +118,14 @@ class UpstoxV3Stream:
         self.last_event_at=None
         self.state='DISCONNECTED'
         self.gap=False
+        self.recovery_callback_failed=False
 
     def connect(self, keys, *, operator_authorized=False):
         if operator_authorized is not True:
             raise ProviderError('AUTHENTICATION_REQUIRED','Explicit operator authorization required')
+        if self.recovery_callback_failed:
+            self.state='STALE'
+            return False
         # Validate request before acquiring a sensitive one-use URI.
         keys=tuple(keys)
         message=encode_upstox_subscription(keys,guid='argus-subscription',mode='full')
@@ -184,8 +188,10 @@ class UpstoxV3Stream:
                 self.gap_recovery({'status':'RECOVERY_REQUIRED','reason':reason,
                                    'instrument_keys':self._keys})
             except Exception:
-                # The stream remains stale if the recovery callback fails.
-                pass
+                # Do not resume this stream if stale-state persistence failed.
+                self.recovery_callback_failed=True
+            else:
+                self.recovery_callback_failed=False
 
     def reconnect(self, *, operator_authorized=False):
         if self._connection is not None:
@@ -193,6 +199,8 @@ class UpstoxV3Stream:
             except Exception: pass
             self._connection=None
         self._signal_gap('DISCONNECT')
+        if self.recovery_callback_failed:
+            return False
         connected=self.connect(self._keys,operator_authorized=operator_authorized)
         if connected: self.state='STALE'
         return connected

@@ -1,6 +1,6 @@
 {
-  "current_git_sha": "9c701c285d6dff292e8ca0b258cea519ef93cb9e",
-  "updated_at": "2026-12-02T16:11:34.616674+00:00",
+  "current_git_sha": "70652b478a33f5f3e6f709dd5ccc563c5e0a8810",
+  "updated_at": "2026-12-02T16:26:08.211413+00:00",
   "acceptance_counts": {
     "PASS": 48,
     "PARTIAL": 36,
@@ -240,7 +240,7 @@
       "detail": "External evidence or client authorization unavailable."
     }
   ],
-  "current_work_package": "Provider live coordinator and complete adversarial acceptance",
+  "current_work_package": "Production live-service wiring and integrated adversarial acceptance",
   "completed_tasks": [
     "Persisted autonomous closure directive and verified baseline commit.",
     "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
@@ -250,15 +250,21 @@
     "Added calendar-bound transactional recovery with durable gap suppression and profile confirmation safeguards.",
     "Added named multi-timeframe profiles and HTTP validation; implemented browser-verified watchlist lifecycle.",
     "Added integrated synthetic feed-error, resubscription and missing-bar recovery compared with uninterrupted projection.",
-    "Verified create, modify, rename, reload and delete watchlists in actual browser against local API."
+    "Verified create, modify, rename, reload and delete watchlists in actual browser against local API.",
+    "Committed offline provider normalization, scoped gap recovery, strategy profiles and browser-verified watchlist changes.",
+    "Added bounded calendar-based recovery coordinator and tests; callback persistence failures now prevent this stream from resubscribing.",
+    "Added strategy profile editor and selector, verified via actual browser and HTTP.",
+    "Executed partial 500-instrument adversarial restart comparison; remaining scenarios explicitly documented."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
     "tests/test_watchlist_workflow.py: 1 passed, 1 dependency deprecation warning.",
     "Full regression: 128 passed, 3 subtests passed, 1 dependency deprecation warning.",
     "Full suite: 138 passed, 3 subtests passed, 1 dependency deprecation warning; frontend build and smoke passed; actual browser watchlist create, edit, rename, reload, delete exercised.",
-    "Full Python suite: 140 passed, 3 subtests passed, 1 dependency deprecation warning; frontend build and smoke passed."
+    "Full Python suite: 140 passed, 3 subtests passed, 1 dependency deprecation warning; frontend build and smoke passed.",
+    "Full suite: 140 passed, 3 subtests passed, 1 warning; frontend build and smoke passed.",
+    "Full Python suite: 149 passed, 3 subtests passed, 1 deprecation warning; frontend build and smoke passed; browser created and applied a provisional profile."
   ],
-  "next_executable_task": "Wire disconnect tracking to durable feed_gap records using actual context and interval boundaries, reconcile historical backfill, and run integrated 500-instrument adversarial workload; finish strategy configuration UI and broader browser acceptance.",
+  "next_executable_task": "Connect the live coordinator to the running application with durable cross-process fail-closed health, authoritative historical backfill and live-to-scanner integration; complete the missing financial revision and adversarial cases.",
   "note": "SHA is HEAD at the time of this state update; inspect git status for uncommitted work."
 }

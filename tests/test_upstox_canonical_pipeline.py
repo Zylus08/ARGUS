@@ -50,3 +50,19 @@ def test_normalization_rejects_missing_identity_price_and_future_timestamps():
     result=normalize_upstox_frame(frame,{'b':'B','c':'C'},received_at=now)
     assert not result['events']
     assert {issue['code'] for issue in result['issues']}=={'UNMAPPED_INSTRUMENT','MISSING_OR_INVALID_PRICE','INVALID_TIMESTAMP'}
+
+
+def test_documented_protobuf_feed_variants_and_market_status():
+    now=datetime(2024,1,2,5,tzinfo=timezone.utc)
+    stamp=int(now.timestamp()*1000)
+    message=schema.FeedResponse(type=schema.live_feed,currentTs=stamp)
+    for key,ltpc in [('market',message.feeds['market'].fullFeed.marketFF.ltpc),
+                     ('index',message.feeds['index'].fullFeed.indexFF.ltpc),
+                     ('greeks',message.feeds['greeks'].firstLevelWithGreeks.ltpc)]:
+        ltpc.ltp=125; ltpc.ltt=stamp; ltpc.ltq=10
+    decoded=SuppliedProtobufDecoder(schema).decode(message.SerializeToString())
+    result=normalize_upstox_frame(decoded,{'market':'M','index':'I','greeks':'G'},received_at=now)
+    assert {event.instrument_id for event in result['events']}=={'M','I','G'}
+    assert all(event.volume is None and event.provenance.verification=='UNVERIFIED' for event in result['events'])
+    status=schema.FeedResponse(type=schema.market_info,currentTs=stamp)
+    assert normalize_upstox_frame(SuppliedProtobufDecoder(schema).decode(status.SerializeToString()),{},received_at=now)['kind']=='MARKET_INFO'

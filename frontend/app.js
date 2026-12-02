@@ -11,7 +11,7 @@ const pages = [
   ['settings', 'Strategy Settings', '⚙', 'View and configure screening assumptions.'],
   ['health', 'System Health', '◉', 'Understand provider status, data quality and operating mode.'],
 ];
-const state = { page: 'overview', requests: 0, cache: {}, search: '', timeframe: '', trend: '', offset: 0, pageSize: 50, replay: false, watchlist: 'Default' };
+const state = { page: 'overview', requests: 0, cache: {}, search: '', timeframe: '', trend: '', offset: 0, pageSize: 50, replay: false, watchlist: 'Default', profile:'', profileEdit:'' };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const text = (v, fallback = '—') => v === null || v === undefined || v === '' ? fallback : escapeHtml(v);
@@ -199,7 +199,7 @@ function healthView(system, providers, coverage, quality) {
   const records=providers?.providers||[];
   return `<div class="summary-grid">${stat('Operating mode',currentMode(system),'Source state')}${stat('Instruments',number(counts.instruments,0),'Local registry')}${stat('Mapped instruments',number(counts.mappings,0),'Provider identifiers')}${stat('Candles',number(counts.candles,0),'Stored records')}</div>
     <div class="section-grid">${panel('Provider connections','Authentication and feed state',`<div class="panel-body">${records.length?records.map(p=>`<div class="health-row"><span>${text(p.id)}</span>${tag(p.status || p.authentication || 'UNVERIFIED','warn')}</div>`).join(''):empty('Provider status unavailable','The backend has not returned provider status.')}</div><div class="note">No credentials or account details are displayed.</div>`)}
-    ${panel('Data quality','Coverage and freshness',`<div class="panel-body"><div class="health-row"><span>Historical coverage</span>${tag(coverage?.status || 'UNVERIFIED')}</div><div class="health-row"><span>Quality assessment</span>${tag(quality?.status || 'UNVERIFIED')}</div><div class="health-row"><span>Last successful update</span><span class="mono">${timestamp(system?.last_update)}</span></div><div class="health-row"><span>Live subscriptions</span>${tag('UNVERIFIED','warn')}</div></div>`)}</div>`;
+    ${panel('Data quality','Coverage and freshness',`<div class="panel-body"><div class="health-row"><span>Historical coverage</span>${tag(coverage?.status || 'UNVERIFIED')}</div><div class="health-row"><span>Quality assessment</span>${tag(quality?.status || 'UNVERIFIED')}</div><div class="health-row"><span>Feed recovery</span>${tag(system?.feed_recovery?.status || 'UNAVAILABLE','warn')}</div><div class="health-row"><span>Affected contexts</span><span>${number(system?.feed_recovery?.affected_contexts,0)}</span></div><div class="health-row"><span>Last successful update</span><span class="mono">${timestamp(system?.last_update)}</span></div><div class="health-row"><span>Live subscriptions</span>${tag(system?.feed_recovery?.live_connection || 'UNVERIFIED','warn')}</div></div>`)}</div>`;
 }
 function unavailablePage(title, description, hint) {
   return panel(title,description,`<div class="panel-body"><div class="callout warn">${escapeHtml(hint)}</div></div>`+empty('Not available in this workspace','This section needs its corresponding backend service and data before it can show results.'));
@@ -233,6 +233,18 @@ function settingsView(data) {
   const policies=c.fundamental_policies||{};
   const projection=data?.projection_status?.technical_projection_status;
   const projectionNotice=projection==='RECOMPUTATION_REQUIRED'?'<div class="callout warn">Technical settings changed. Existing technical projections are stale until they are rebuilt using the applicable session calendar.</div>':'';
+  const profiles=c.strategies||[], chosen=profiles.find(p=>p.name===state.profileEdit)||{};
+  const options=(values,selected)=>values.map(v=>`<option value="${escapeHtml(v)}" ${v===selected?'selected':''}>${escapeHtml(v || 'None')}</option>`).join('');
+  const profileEditor=`<div class="note">Strategy profiles are provisional. Confirmation uses a valid, fresh completed observation on the selected timeframe.</div><div class="settings-grid">
+    <label class="field">Saved profile<select id="profile-edit-select"><option value="">New profile</option>${profiles.map(p=>`<option value="${escapeHtml(p.name)}" ${p.name===state.profileEdit?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}</select></label><button class="button" data-action="load-profile">Load profile</button>
+    <label class="field">Profile name<input id="profile-name" value="${escapeHtml(chosen.name||'')}" maxlength="80"></label>
+    <label class="field">Mode<select id="profile-mode">${options(['technical','fundamental','combined'],chosen.mode||'technical')}</select></label>
+    <label class="field">Entry timeframe<select id="profile-entry">${options(['5m','15m','60m','1d'],chosen.entry_timeframe||'5m')}</select></label>
+    <label class="field">Confirmation timeframe<select id="profile-confirm">${options(['','5m','15m','60m','1d'],chosen.confirmation_timeframe||'')}</select></label>
+    <label class="field">Freshness seconds (blank uses global)<input id="profile-freshness" type="number" min="1" value="${escapeHtml(chosen.freshness_seconds??'')}"></label>
+    <label class="field">Expiry seconds (blank uses global)<input id="profile-expiry" type="number" min="1" value="${escapeHtml(chosen.expiry_seconds??'')}"></label>
+    ${[['enabled','Enabled',true],['require_crossover','Require bullish crossover',true],['require_long_trend','Require bullish long trend',true],['require_volume','Require volume confirmation',true],['fundamental_required','Require fundamentals',false]].map(([k,label,def])=>`<label><input id="profile-${k}" type="checkbox" ${(chosen[k]??def)?'checked':''}> ${escapeHtml(label)}</label>`).join('')}
+    </div><div class="setting-actions"><button class="button" data-action="save-profile">Save profile</button><button class="button" data-action="delete-profile">Delete profile</button><span class="message" id="profile-message" role="status"></span></div>`;
   const policyFields=[['eps_growth_policy','Minimum EPS growth (%)'],['margin_consistency','Minimum annual margin (%)'],
     ['reasonable_pe','Maximum P/E'],['reasonable_peg','Maximum PEG'],['promoter_ownership','Minimum promoter holding (%)'],
     ['institutional_ownership','Minimum institutional holding (%)'],['operating_cash_flow_policy','Minimum operating cash flow'],
@@ -242,7 +254,7 @@ function settingsView(data) {
     '<label class="field">Earnings consistency<select id="policy-earnings_consistency"><option value="">Unset</option><option value="positive" '+(policies.earnings_consistency==='positive'?'selected':'')+'>Positive</option><option value="strictly_increasing" '+(policies.earnings_consistency==='strictly_increasing'?'selected':'')+'>Strictly increasing</option></select></label>'+
     policyFields.map(([id,label])=>'<label class="field">'+escapeHtml(label)+'<input id="policy-'+id+'" type="number" step="any" value="'+escapeHtml(policies[id]??'')+'" placeholder="Unset"></label>').join('')+'</div>';
   return panel('Screening configuration','Provisional settings, subject to client approval',
-    `<div class="panel-body">${projectionNotice}<div class="callout warn">These thresholds are provisional assumptions, not predictions of returns. A fixed-weight score is displayed only when all required policies and minimum coverage are configured.</div><div class="settings-grid" style="margin-top:18px">${fields.map(([id,label,value])=>`<label class="field">${escapeHtml(label)}<input id="setting-${id}" type="number" step="any" value="${escapeHtml(value)}"></label>`).join('')}<label class="field">Eligibility mode<select id="setting-mode"><option value="strict" ${c.screening.mode==='strict'?'selected':''}>Strict screening</option><option value="weighted" disabled ${c.screening.mode==='weighted'?'selected':''}>Weighted eligibility unavailable</option></select></label></div>${policyControls}<div class="setting-actions"><button class="button primary" data-action="save-settings">Save settings</button><button class="button" data-action="reset-settings">Restore proposed defaults</button><span class="message" id="settings-message" role="status"></span></div></div><div class="note">Configuration version: ${text(data.fingerprint || data.version || c.schema_version)}. Policy values remain unset unless explicitly supplied.</div>`);
+    `<div class="panel-body">${projectionNotice}<div class="callout warn">These thresholds are provisional assumptions, not predictions of returns. A fixed-weight score is displayed only when all required policies and minimum coverage are configured.</div><div class="settings-grid" style="margin-top:18px">${fields.map(([id,label,value])=>`<label class="field">${escapeHtml(label)}<input id="setting-${id}" type="number" step="any" value="${escapeHtml(value)}"></label>`).join('')}<label class="field">Eligibility mode<select id="setting-mode"><option value="strict" ${c.screening.mode==='strict'?'selected':''}>Strict screening</option><option value="weighted" disabled ${c.screening.mode==='weighted'?'selected':''}>Weighted eligibility unavailable</option></select></label></div>${policyControls}<div class="setting-actions"><button class="button primary" data-action="save-settings">Save settings</button><button class="button" data-action="reset-settings">Restore proposed defaults</button><span class="message" id="settings-message" role="status"></span></div>${profileEditor}</div><div class="note">Configuration version: ${text(data.fingerprint || data.version || c.schema_version)}. Policy values remain unset unless explicitly supplied.</div>`);
 }
 async function render() {
   const request=++state.requests;
@@ -265,8 +277,12 @@ async function render() {
     const response=await get('/api/v1/technical/scanner',params);
     html=response.ok?technicalTable(response.data):panel('Technical states','Local technical data',empty('Technical data unavailable','The scanner service could not return data.',true));
   } else if(state.page==='opportunities') {
-    const response=await get('/api/v1/opportunities',{timeframe:state.timeframe,search:state.search,limit:state.pageSize,offset:state.offset,...replayParams});
-    html=response.ok?combinedTable(response.data):panel('Combined opportunities','Fundamental and technical screening',empty('Combined screening unavailable','The combined opportunity service is unavailable.',true));
+    const settings=await optional('/api/v1/settings');
+    const profiles=(settings?.config?.strategies||[]).filter(p=>p.enabled);
+    if(state.profile && !profiles.some(p=>p.name===state.profile)) state.profile='';
+    const response=await get('/api/v1/opportunities',{profile:state.profile,timeframe:state.profile?'':state.timeframe,search:state.search,limit:state.pageSize,offset:state.offset,...replayParams});
+    const picker=`<div class="toolbar"><label class="field">Strategy profile<select id="opportunity-profile"><option value="">Default combined</option>${profiles.map(p=>`<option value="${escapeHtml(p.name)}" ${p.name===state.profile?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}</select></label><button class="button" data-action="apply-profile">Apply profile</button></div>`;
+    html=picker+(response.ok?combinedTable(response.data):panel('Combined opportunities','Fundamental and technical screening',empty('Combined screening unavailable','The combined opportunity service is unavailable.',true)));
   } else if(state.page==='history') {
     const data=await optional('/api/v1/technical/history',{limit:100}); html=data?historyTable(data):unavailablePage('Signal history','Technical events and corrections','Signal history is not available from the current backend.');
   } else if(state.page==='alerts') {
@@ -304,6 +320,28 @@ document.addEventListener('click',async event=>{
   if(!button)return;
   const action=button.dataset.action;
   if(action==='refresh')render();
+  if(action==='apply-profile'){state.profile=$('#opportunity-profile').value;state.offset=0;state.timeframe='';render();}
+  if(action==='load-profile'){state.profileEdit=$('#profile-edit-select').value;render();}
+  if(action==='save-profile'){
+    const config=JSON.parse(JSON.stringify(state.settings||{})), name=$('#profile-name').value.trim(), message=$('#profile-message');
+    const entry=$('#profile-entry').value, confirmation=$('#profile-confirm').value||null, mode=$('#profile-mode').value;
+    const fresh=$('#profile-freshness').value.trim(), expiry=$('#profile-expiry').value.trim();
+    if(!name || name.length>80 || confirmation===entry || (mode==='fundamental' && confirmation) || [fresh,expiry].some(x=>x!==''&&(!Number.isInteger(Number(x))||Number(x)<1))){message.textContent='Enter a name, distinct timeframes, and positive whole-number durations.';return;}
+    const profile={name,mode,entry_timeframe:entry,confirmation_timeframe:confirmation,
+      freshness_seconds:fresh?Number(fresh):null,expiry_seconds:expiry?Number(expiry):null};
+    for(const key of ['enabled','require_crossover','require_long_trend','require_volume','fundamental_required']) profile[key]=$('#profile-'+key).checked;
+    const strategies=config.strategies||[];
+    if(name!==state.profileEdit && strategies.some(p=>p.name===name)){message.textContent='A profile with that name already exists.';return;}
+    config.strategies=[...strategies.filter(p=>p.name!==state.profileEdit),profile];
+    button.disabled=true;const response=await put('/api/v1/settings',config);button.disabled=false;
+    if(response.ok){state.profileEdit=name;render();}else message.textContent='Could not save profile. Check values and retry.';
+  }
+  if(action==='delete-profile'){
+    const message=$('#profile-message');if(!state.profileEdit){message.textContent='Choose a saved profile to delete.';return;}
+    const config=JSON.parse(JSON.stringify(state.settings||{}));config.strategies=(config.strategies||[]).filter(p=>p.name!==state.profileEdit);
+    button.disabled=true;const response=await put('/api/v1/settings',config);button.disabled=false;
+    if(response.ok){if(state.profile===state.profileEdit)state.profile='';state.profileEdit='';render();}else message.textContent='Could not delete profile.';
+  }
   if(action==='apply-filter'){state.search=$('#filter-search')?.value.trim()||'';state.timeframe=$('#filter-timeframe')?.value||'';state.trend=$('#filter-trend')?.value||'';state.offset=0;render();}
   if(action==='clear-filter'){state.search='';state.timeframe='';state.trend='';state.offset=0;render();}
   if(action==='previous'){state.offset=Math.max(0,state.offset-state.pageSize);render();}

@@ -58,3 +58,15 @@ def test_malformed_schema_payload_is_safely_rejected():
     with pytest.raises(ProviderError) as exc:
         SuppliedProtobufDecoder(schema).decode(b'\xff')
     assert exc.value.code=='INVALID_RESPONSE'
+
+
+def test_failed_gap_persistence_prevents_resubscription():
+    wire=schema.FeedResponse(type=schema.live_feed,currentTs=1).SerializeToString()
+    sockets=[]
+    def connect(*_):
+        socket=FakeSocket(wire); sockets.append(socket); return socket
+    def fail(_): raise OSError('simulated storage failure')
+    stream=UpstoxV3Stream(FakeProvider(),SuppliedProtobufDecoder(schema),connector=connect,gap_recovery=fail)
+    assert stream.connect(['A'],operator_authorized=True)
+    assert not stream.reconnect(operator_authorized=True)
+    assert stream.state=='STALE' and stream.recovery_callback_failed and len(sockets)==1

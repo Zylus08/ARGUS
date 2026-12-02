@@ -114,7 +114,10 @@ def create_app(path=None):
         import json
         with Store(db_path) as store:
             demo=store.db.execute("SELECT payload FROM records WHERE kind='demo_strategy' AND id='current'").fetchone()
-        return envelope(counts=view(),demonstration_strategy=json.loads(demo[0]) if demo else None)
+            gaps=store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]
+        return envelope(counts=view(),demonstration_strategy=json.loads(demo[0]) if demo else None,
+                        feed_recovery={'status':'RECOVERY_REQUIRED' if gaps else 'NO_RECORDED_GAPS',
+                                       'affected_contexts':gaps,'live_connection':'UNVERIFIED'})
 
     @app.get('/api/v1/providers')
     def providers():
