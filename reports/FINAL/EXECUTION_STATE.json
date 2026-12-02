@@ -1,6 +1,6 @@
 {
-  "current_git_sha": "70652b478a33f5f3e6f709dd5ccc563c5e0a8810",
-  "updated_at": "2026-12-02T16:26:08.211413+00:00",
+  "current_git_sha": "6a6c64c0faa671e97ebf3610980a8706429e8ff8",
+  "updated_at": "2026-12-02T16:29:38.293026+00:00",
   "acceptance_counts": {
     "PASS": 48,
     "PARTIAL": 36,
@@ -240,7 +240,7 @@
       "detail": "External evidence or client authorization unavailable."
     }
   ],
-  "current_work_package": "Production live-service wiring and integrated adversarial acceptance",
+  "current_work_package": "Live health enforcement and production service wiring",
   "completed_tasks": [
     "Persisted autonomous closure directive and verified baseline commit.",
     "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
@@ -254,7 +254,9 @@
     "Committed offline provider normalization, scoped gap recovery, strategy profiles and browser-verified watchlist changes.",
     "Added bounded calendar-based recovery coordinator and tests; callback persistence failures now prevent this stream from resubscribing.",
     "Added strategy profile editor and selector, verified via actual browser and HTTP.",
-    "Executed partial 500-instrument adversarial restart comparison; remaining scenarios explicitly documented."
+    "Executed partial 500-instrument adversarial restart comparison; remaining scenarios explicitly documented.",
+    "Committed recovery coordinator, strategy UI and partial adversarial workload as a local checkpoint.",
+    "Added fail-closed authenticated-live projection gate: absent, unverified, future or expired connection health marks signals stale."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
@@ -263,8 +265,10 @@
     "Full suite: 138 passed, 3 subtests passed, 1 dependency deprecation warning; frontend build and smoke passed; actual browser watchlist create, edit, rename, reload, delete exercised.",
     "Full Python suite: 140 passed, 3 subtests passed, 1 dependency deprecation warning; frontend build and smoke passed.",
     "Full suite: 140 passed, 3 subtests passed, 1 warning; frontend build and smoke passed.",
-    "Full Python suite: 149 passed, 3 subtests passed, 1 deprecation warning; frontend build and smoke passed; browser created and applied a provisional profile."
+    "Full Python suite: 149 passed, 3 subtests passed, 1 deprecation warning; frontend build and smoke passed; browser created and applied a provisional profile.",
+    "149 Python tests passed, 3 subtests passed, one deprecation warning; frontend build and smoke passed; browser strategy and watchlist workflows exercised.",
+    "Targeted live-health, profile, product and scanner checks: 11 passed; synthetic-only evidence, no authenticated provider call."
   ],
-  "next_executable_task": "Connect the live coordinator to the running application with durable cross-process fail-closed health, authoritative historical backfill and live-to-scanner integration; complete the missing financial revision and adversarial cases.",
+  "next_executable_task": "Connect a service-owned verified feed health heartbeat and durable recovery coordinator to authenticated operation; complete financial revision and integrated 500-instrument adversarial verification.",
   "note": "SHA is HEAD at the time of this state update; inspect git status for uncommitted work."
 }

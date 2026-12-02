@@ -8,6 +8,7 @@ from argus.config import AppConfig
 from argus.storage import Store
 from argus.settings import projection_status
 from argus.technical_service import query as technical_query
+from argus.live_health import verified_live_health
 
 
 def fundamentals(path, *, instrument=None, search=None, limit=100, offset=0, evaluation_at=None):
@@ -52,6 +53,7 @@ def opportunities(path, *, mode='combined', timeframe=None, search=None, limit=1
         settings=db.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
         projection=projection_status(db)
         gaps={tuple(json.loads(x[0])) for x in db.db.execute("SELECT id FROM records WHERE kind='feed_gap'")}
+        live_healthy=verified_live_health(db,now)
     config=AppConfig.model_validate_json(settings[0]) if settings else AppConfig()
     selected=None
     if profile is not None:
@@ -133,14 +135,15 @@ def opportunities(path, *, mode='combined', timeframe=None, search=None, limit=1
                     lifecycle='EXPIRY_POLICY_UNSET' if expiry_seconds is None else 'EXPIRED' if age>=expiry_seconds else 'ACTIVE'
                 elif expiry_seconds is not None and lifecycle not in ('STALE','RETRACTED'):
                     lifecycle='EXPIRED' if age>=expiry_seconds else 'ACTIVE'
-                if projection['technical_projection_status'] != 'CURRENT' or (state['instrument_id'],state['timeframe']) in gaps: lifecycle='STALE'
+                if (projection['technical_projection_status'] != 'CURRENT' or (state['instrument_id'],state['timeframe']) in gaps
+                    or (signal.get('data_mode')=='AUTHORIZED_LIVE' and not live_healthy)): lifecycle='STALE'
                 if age < 0 or age > freshness:
                     lifecycle='STALE' if age>=0 else 'UNAVAILABLE'
                 if selected and selected.confirmation_timeframe:
                     other=by_context.get((state['instrument_id'],selected.confirmation_timeframe))
                     confirmation=other.get('snapshot') if other else None
                     confirmed='UNAVAILABLE'; reason='Confirmation observation is unavailable or stale.'
-                    if confirmation and (state['instrument_id'],selected.confirmation_timeframe) not in gaps and other.get('as_of') and datetime.fromisoformat(other['as_of'].replace('Z','+00:00')) <= now:
+                    if confirmation and not (confirmation.get('data_mode')=='AUTHORIZED_LIVE' and not live_healthy) and (state['instrument_id'],selected.confirmation_timeframe) not in gaps and other.get('as_of') and datetime.fromisoformat(other['as_of'].replace('Z','+00:00')) <= now:
                         stamp=datetime.fromisoformat(confirmation['available_at'].replace('Z','+00:00'))
                         elapsed=(now-stamp).total_seconds()
                         if 0<=elapsed<=freshness and confirmation.get('status')=='VALID':

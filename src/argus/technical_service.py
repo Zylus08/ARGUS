@@ -5,6 +5,7 @@ import json
 from argus.config import AppConfig
 from argus.storage import Store
 from argus.settings import projection_status
+from argus.live_health import verified_live_health
 
 
 def query(path, *, kind='state', instrument=None, search=None, timeframe=None, short_trend=None,
@@ -19,6 +20,7 @@ def query(path, *, kind='state', instrument=None, search=None, timeframe=None, s
         saved=store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
         projection=projection_status(store)
         gaps={tuple(json.loads(row[0])) for row in store.db.execute("SELECT id FROM records WHERE kind='feed_gap'")}
+        live_healthy=verified_live_health(store)
     config=AppConfig.model_validate_json(saved[0]) if saved else AppConfig()
     now=datetime.now(timezone.utc)
     rows=[]
@@ -32,6 +34,8 @@ def query(path, *, kind='state', instrument=None, search=None, timeframe=None, s
                 freshness_state='FRESH' if 0<=age<=config.freshness.market_seconds else 'STALE' if age>=0 else 'UNKNOWN'
             except (ValueError,TypeError): pass
         if kind=='state' and (projection['technical_projection_status'] != 'CURRENT' or (row.get('instrument_id'),row.get('timeframe')) in gaps):
+            freshness_state='STALE'
+        if kind=='state' and snapshot.get('data_mode')=='AUTHORIZED_LIVE' and not live_healthy:
             freshness_state='STALE'
         if freshness and freshness_state!=freshness: continue
         trend=snapshot.get('trend') or {}
