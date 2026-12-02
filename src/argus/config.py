@@ -25,11 +25,11 @@ class RateLimitConfig(Record):
 
 class ScreeningConfig(Record):
     mode: Literal['strict', 'weighted'] = 'strict'
-    roe_percent_gt: float = 15
-    roce_percent_gt: float = 15
-    revenue_cagr_percent_gt: float = 10
-    debt_equity_lt: float = Field(default=1, gt=0)
-    interest_coverage_gt: float = Field(default=3, ge=0)
+    roe_percent_gt: float = Field(default=15, ge=15, le=15)
+    roce_percent_gt: float = Field(default=15, ge=15, le=20)
+    revenue_cagr_percent_gt: float = Field(default=10, ge=10, le=15)
+    debt_equity_lt: float = Field(default=1, ge=0.5, le=1)
+    interest_coverage_gt: float = Field(default=3, ge=3, le=5)
     pe_max: float | None = Field(default=None, gt=0)
     peg_max: float | None = Field(default=None, gt=0)
     promoter_min_percent: float | None = Field(default=None, ge=0, le=100)
@@ -42,6 +42,20 @@ class StrategyProfile(Record):
     confirmation_timeframe: Literal['5m', '15m', '60m', '1d'] | None = None
     fundamental_required: bool = False
     enabled: bool = False
+
+
+class FundamentalPolicies(Record):
+    """Optional explicit client policies; unset values cannot silently pass."""
+    revenue_consistency: Literal['strictly_increasing'] | None = None
+    earnings_consistency: Literal['positive','strictly_increasing'] | None = None
+    eps_growth_policy: float | None = None
+    margin_consistency: float | None = None
+    reasonable_pe: float | None = Field(default=None,gt=0)
+    reasonable_peg: float | None = Field(default=None,gt=0)
+    promoter_ownership: float | None = Field(default=None,ge=0,le=100)
+    institutional_ownership: float | None = Field(default=None,ge=0,le=100)
+    operating_cash_flow_policy: float | None = None
+    freshness_max_days: int | None = Field(default=None,gt=0)
 
 
 class AppConfig(Record):
@@ -59,6 +73,7 @@ class AppConfig(Record):
     freshness: FreshnessConfig = Field(default_factory=FreshnessConfig)
     rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig)
     screening: ScreeningConfig = Field(default_factory=ScreeningConfig)
+    fundamental_policies: FundamentalPolicies = Field(default_factory=FundamentalPolicies)
     strategies: list[StrategyProfile] = Field(default_factory=list)
 
     @model_validator(mode='after')

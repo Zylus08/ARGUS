@@ -1,0 +1,11 @@
+{
+  "python": "110 passed, 3 subtests passed",
+  "command": "data\\verify_venv\\Scripts\\python.exe -m pytest -q",
+  "frontend": "npm run build and npm test passed",
+  "http": "scripts/http_smoke.py passed outside socket-restricted sandbox",
+  "dependency_audit": "pip-audit -r requirements-lock-win-py312.txt: no known vulnerabilities found at time of run",
+  "limitations": [
+    "Python suite ran with local sockets outside sandbox",
+    "audit is not a security certification"
+  ]
+}

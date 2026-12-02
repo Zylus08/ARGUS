@@ -1,0 +1,8 @@
+{
+  "offline_normalization": "implemented for documented fields; source assertions unverified",
+  "preflight": "offline/config and explicitly authorized bounded probes",
+  "live_websocket_protobuf": "not implemented end to end",
+  "authentic_data": "not verified",
+  "usage_rights": "not established",
+  "order_execution": "not implemented"
+}

@@ -1,0 +1,105 @@
+{
+  "verdict": "TECHNICAL INTELLIGENCE INCOMPLETE",
+  "gates": [
+    {
+      "id": "T01",
+      "name": "Evidence preserved",
+      "status": "PASS"
+    },
+    {
+      "id": "T02",
+      "name": "Technical foundation closure",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T03",
+      "name": "Historical bootstrap",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T04",
+      "name": "SMA correctness",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T05",
+      "name": "Crossover correctness",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T06",
+      "name": "Volume correctness",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T07",
+      "name": "Multi-timeframe scanner",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T08",
+      "name": "Opportunity engine",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T09",
+      "name": "Event persistence",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T10",
+      "name": "Correction handling",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "T11",
+      "name": "Replay determinism",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T12",
+      "name": "Restart recovery",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "T13",
+      "name": "Live adapter contracts",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T14",
+      "name": "Technical service integration",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T15",
+      "name": "Full-universe integration",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T16",
+      "name": "Performance evidence",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T17",
+      "name": "Technical security",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T18",
+      "name": "Regression accounting",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "T19",
+      "name": "Carry-forward ledger",
+      "status": "PASS"
+    },
+    {
+      "id": "T20",
+      "name": "Authentic live validation",
+      "status": "BLOCKED"
+    }
+  ]
+}

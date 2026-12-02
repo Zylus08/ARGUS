@@ -1,0 +1,572 @@
+[
+  {
+    "status": "VALID",
+    "instrument_id": "SYN0000",
+    "timeframe": "5m",
+    "candle_start": "2024-12-31T09:55:00+00:00",
+    "candle_end": "2024-12-31T10:00:00+00:00",
+    "available_at": "2024-12-31T10:00:00+00:00",
+    "close": "120",
+    "sma": {
+      "5": "104",
+      "20": "101",
+      "50": "100.4",
+      "200": "100.1"
+    },
+    "trend": {
+      "5/20": "BULLISH",
+      "50/200": "BULLISH"
+    },
+    "volume": "150",
+    "average_volume": "100",
+    "rvol": "1.5",
+    "volume_confirmation": "CONFIRMED",
+    "events": [
+      {
+        "instrument_id": "SYN0000",
+        "timeframe": "5m",
+        "pair": "5/20",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:55:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "1552618f604f94bbe14908899963f12c719119a3c42c8c206e91561209e79bc1",
+        "revision": 1
+      },
+      {
+        "instrument_id": "SYN0000",
+        "timeframe": "5m",
+        "pair": "50/200",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:55:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "665ea4455c1c825e6d1b5afaa32c10d622b1e59b0281a03e36a239d3a5c59902",
+        "revision": 1
+      }
+    ],
+    "opportunity": true,
+    "provenance": {
+      "data_mode": "SYNTHETIC",
+      "retrieved_at": "2025-12-31T00:00:00+00:00",
+      "source": "fixture"
+    },
+    "data_mode": "SYNTHETIC",
+    "configuration_fingerprint": "7f6941c0c0811581a00b2da5a938f1eb0eb8473f63fb28160b24c21a32877cae",
+    "algorithm_version": "sma-rvol-1",
+    "explanation": "Fresh bullish 5/20 crossover with bullish 50/200 trend and confirmed volume."
+  },
+  {
+    "status": "VALID",
+    "instrument_id": "SYN0000",
+    "timeframe": "15m",
+    "candle_start": "2024-12-31T09:45:00+00:00",
+    "candle_end": "2024-12-31T10:00:00+00:00",
+    "available_at": "2024-12-31T10:00:00+00:00",
+    "close": "120",
+    "sma": {
+      "5": "104",
+      "20": "101",
+      "50": "100.4",
+      "200": "100.1"
+    },
+    "trend": {
+      "5/20": "BULLISH",
+      "50/200": "BULLISH"
+    },
+    "volume": "150",
+    "average_volume": "100",
+    "rvol": "1.5",
+    "volume_confirmation": "CONFIRMED",
+    "events": [
+      {
+        "instrument_id": "SYN0000",
+        "timeframe": "15m",
+        "pair": "5/20",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "fca3b686c3ac30ab5993987226e235f9af07277fd19591ff6b5977d4b2580855",
+        "revision": 1
+      },
+      {
+        "instrument_id": "SYN0000",
+        "timeframe": "15m",
+        "pair": "50/200",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "9a284ada36e82c417ab40e71381d82ecc2f592a796be6f7188913add8787d5b3",
+        "revision": 1
+      }
+    ],
+    "opportunity": true,
+    "provenance": {
+      "data_mode": "SYNTHETIC",
+      "retrieved_at": "2025-12-31T00:00:00+00:00",
+      "source": "fixture"
+    },
+    "data_mode": "SYNTHETIC",
+    "configuration_fingerprint": "7f6941c0c0811581a00b2da5a938f1eb0eb8473f63fb28160b24c21a32877cae",
+    "algorithm_version": "sma-rvol-1",
+    "explanation": "Fresh bullish 5/20 crossover with bullish 50/200 trend and confirmed volume."
+  },
+  {
+    "status": "VALID",
+    "instrument_id": "SYN0000",
+    "timeframe": "60m",
+    "candle_start": "2024-12-31T09:45:00+00:00",
+    "candle_end": "2024-12-31T10:00:00+00:00",
+    "available_at": "2024-12-31T10:00:00+00:00",
+    "close": "120",
+    "sma": {
+      "5": "104",
+      "20": "101",
+      "50": "100.4",
+      "200": "100.1"
+    },
+    "trend": {
+      "5/20": "BULLISH",
+      "50/200": "BULLISH"
+    },
+    "volume": "150",
+    "average_volume": "100",
+    "rvol": "1.5",
+    "volume_confirmation": "CONFIRMED",
+    "events": [
+      {
+        "instrument_id": "SYN0000",
+        "timeframe": "60m",
+        "pair": "5/20",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "a31f94f7df6d003000f27bda7619dd8e5d1d47908f211f6a7691efc3cece03ac",
+        "revision": 1
+      },
+      {
+        "instrument_id": "SYN0000",
+        "timeframe": "60m",
+        "pair": "50/200",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "c61d50f31618a7fe80981d140b46ef746fb43ab9c0328bfb1658ac30a257bd2d",
+        "revision": 1
+      }
+    ],
+    "opportunity": true,
+    "provenance": {
+      "data_mode": "SYNTHETIC",
+      "retrieved_at": "2025-12-31T00:00:00+00:00",
+      "source": "fixture"
+    },
+    "data_mode": "SYNTHETIC",
+    "configuration_fingerprint": "7f6941c0c0811581a00b2da5a938f1eb0eb8473f63fb28160b24c21a32877cae",
+    "algorithm_version": "sma-rvol-1",
+    "explanation": "Fresh bullish 5/20 crossover with bullish 50/200 trend and confirmed volume."
+  },
+  {
+    "status": "VALID",
+    "instrument_id": "SYN0000",
+    "timeframe": "1d",
+    "candle_start": "2024-12-31T03:45:00+00:00",
+    "candle_end": "2024-12-31T10:00:00+00:00",
+    "available_at": "2024-12-31T10:00:00+00:00",
+    "close": "120",
+    "sma": {
+      "5": "104",
+      "20": "101",
+      "50": "100.4",
+      "200": "100.1"
+    },
+    "trend": {
+      "5/20": "BULLISH",
+      "50/200": "BULLISH"
+    },
+    "volume": "150",
+    "average_volume": "100",
+    "rvol": "1.5",
+    "volume_confirmation": "CONFIRMED",
+    "events": [
+      {
+        "instrument_id": "SYN0000",
+        "timeframe": "1d",
+        "pair": "5/20",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T03:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "16fd5e4f2e6d170b326813e3f7d895c106d47fb9c757c5f0ece8705379d32ef1",
+        "revision": 1
+      },
+      {
+        "instrument_id": "SYN0000",
+        "timeframe": "1d",
+        "pair": "50/200",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T03:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "7cb46a11cbb91088c15ca7c954fa0c764849f024560adc80651939db3c81dc28",
+        "revision": 1
+      }
+    ],
+    "opportunity": true,
+    "provenance": {
+      "data_mode": "SYNTHETIC",
+      "retrieved_at": "2025-12-31T00:00:00+00:00",
+      "source": "fixture"
+    },
+    "data_mode": "SYNTHETIC",
+    "configuration_fingerprint": "7f6941c0c0811581a00b2da5a938f1eb0eb8473f63fb28160b24c21a32877cae",
+    "algorithm_version": "sma-rvol-1",
+    "explanation": "Fresh bullish 5/20 crossover with bullish 50/200 trend and confirmed volume."
+  },
+  {
+    "status": "VALID",
+    "instrument_id": "SYN0004",
+    "timeframe": "5m",
+    "candle_start": "2024-12-31T09:55:00+00:00",
+    "candle_end": "2024-12-31T10:00:00+00:00",
+    "available_at": "2024-12-31T10:00:00+00:00",
+    "close": "120",
+    "sma": {
+      "5": "104",
+      "20": "101",
+      "50": "100.4",
+      "200": "100.1"
+    },
+    "trend": {
+      "5/20": "BULLISH",
+      "50/200": "BULLISH"
+    },
+    "volume": "150",
+    "average_volume": "100",
+    "rvol": "1.5",
+    "volume_confirmation": "CONFIRMED",
+    "events": [
+      {
+        "instrument_id": "SYN0004",
+        "timeframe": "5m",
+        "pair": "5/20",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:55:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "3d5cb358362bc43ef9b41ed384ff4c5437ea5c41889c066b033a5aa740e559f7",
+        "revision": 1
+      },
+      {
+        "instrument_id": "SYN0004",
+        "timeframe": "5m",
+        "pair": "50/200",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:55:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "fe1a1edb4e61e15e512e47b91c850663f4bd65e4ecf780900d65337edcbe8bb2",
+        "revision": 1
+      }
+    ],
+    "opportunity": true,
+    "provenance": {
+      "data_mode": "SYNTHETIC",
+      "retrieved_at": "2025-12-31T00:00:00+00:00",
+      "source": "fixture"
+    },
+    "data_mode": "SYNTHETIC",
+    "configuration_fingerprint": "7f6941c0c0811581a00b2da5a938f1eb0eb8473f63fb28160b24c21a32877cae",
+    "algorithm_version": "sma-rvol-1",
+    "explanation": "Fresh bullish 5/20 crossover with bullish 50/200 trend and confirmed volume."
+  },
+  {
+    "status": "VALID",
+    "instrument_id": "SYN0004",
+    "timeframe": "15m",
+    "candle_start": "2024-12-31T09:45:00+00:00",
+    "candle_end": "2024-12-31T10:00:00+00:00",
+    "available_at": "2024-12-31T10:00:00+00:00",
+    "close": "120",
+    "sma": {
+      "5": "104",
+      "20": "101",
+      "50": "100.4",
+      "200": "100.1"
+    },
+    "trend": {
+      "5/20": "BULLISH",
+      "50/200": "BULLISH"
+    },
+    "volume": "150",
+    "average_volume": "100",
+    "rvol": "1.5",
+    "volume_confirmation": "CONFIRMED",
+    "events": [
+      {
+        "instrument_id": "SYN0004",
+        "timeframe": "15m",
+        "pair": "5/20",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "c1826c6d9f8bc53b23f17a8e33a7a409e85170d53aa9929dcf91cc4333e99cc4",
+        "revision": 1
+      },
+      {
+        "instrument_id": "SYN0004",
+        "timeframe": "15m",
+        "pair": "50/200",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "d8a573cc008befcdc66ba8461cc3481d79833efa0859fe88c552fbcef1f392e3",
+        "revision": 1
+      }
+    ],
+    "opportunity": true,
+    "provenance": {
+      "data_mode": "SYNTHETIC",
+      "retrieved_at": "2025-12-31T00:00:00+00:00",
+      "source": "fixture"
+    },
+    "data_mode": "SYNTHETIC",
+    "configuration_fingerprint": "7f6941c0c0811581a00b2da5a938f1eb0eb8473f63fb28160b24c21a32877cae",
+    "algorithm_version": "sma-rvol-1",
+    "explanation": "Fresh bullish 5/20 crossover with bullish 50/200 trend and confirmed volume."
+  },
+  {
+    "status": "VALID",
+    "instrument_id": "SYN0004",
+    "timeframe": "60m",
+    "candle_start": "2024-12-31T09:45:00+00:00",
+    "candle_end": "2024-12-31T10:00:00+00:00",
+    "available_at": "2024-12-31T10:00:00+00:00",
+    "close": "120",
+    "sma": {
+      "5": "104",
+      "20": "101",
+      "50": "100.4",
+      "200": "100.1"
+    },
+    "trend": {
+      "5/20": "BULLISH",
+      "50/200": "BULLISH"
+    },
+    "volume": "150",
+    "average_volume": "100",
+    "rvol": "1.5",
+    "volume_confirmation": "CONFIRMED",
+    "events": [
+      {
+        "instrument_id": "SYN0004",
+        "timeframe": "60m",
+        "pair": "5/20",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "5a3aff708a4f5581c72c6f79ea6e2a0f3ba26a298209f25de8996214eb987e62",
+        "revision": 1
+      },
+      {
+        "instrument_id": "SYN0004",
+        "timeframe": "60m",
+        "pair": "50/200",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "17b0ef166902d00303ec7367e3fae4e7b6c61b7435ee3fe5af2a3a0d622307e9",
+        "revision": 1
+      }
+    ],
+    "opportunity": true,
+    "provenance": {
+      "data_mode": "SYNTHETIC",
+      "retrieved_at": "2025-12-31T00:00:00+00:00",
+      "source": "fixture"
+    },
+    "data_mode": "SYNTHETIC",
+    "configuration_fingerprint": "7f6941c0c0811581a00b2da5a938f1eb0eb8473f63fb28160b24c21a32877cae",
+    "algorithm_version": "sma-rvol-1",
+    "explanation": "Fresh bullish 5/20 crossover with bullish 50/200 trend and confirmed volume."
+  },
+  {
+    "status": "VALID",
+    "instrument_id": "SYN0004",
+    "timeframe": "1d",
+    "candle_start": "2024-12-31T03:45:00+00:00",
+    "candle_end": "2024-12-31T10:00:00+00:00",
+    "available_at": "2024-12-31T10:00:00+00:00",
+    "close": "120",
+    "sma": {
+      "5": "104",
+      "20": "101",
+      "50": "100.4",
+      "200": "100.1"
+    },
+    "trend": {
+      "5/20": "BULLISH",
+      "50/200": "BULLISH"
+    },
+    "volume": "150",
+    "average_volume": "100",
+    "rvol": "1.5",
+    "volume_confirmation": "CONFIRMED",
+    "events": [
+      {
+        "instrument_id": "SYN0004",
+        "timeframe": "1d",
+        "pair": "5/20",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T03:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "98248e581cdd96f89fd4377716f227de5a0f6eec507840ef0ee6927d07eac177",
+        "revision": 1
+      },
+      {
+        "instrument_id": "SYN0004",
+        "timeframe": "1d",
+        "pair": "50/200",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T03:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "79d4fc0ca52f787da8a8aa9c71b140fa90e68f86d4cc295c50aeccedd19ea1c4",
+        "revision": 1
+      }
+    ],
+    "opportunity": true,
+    "provenance": {
+      "data_mode": "SYNTHETIC",
+      "retrieved_at": "2025-12-31T00:00:00+00:00",
+      "source": "fixture"
+    },
+    "data_mode": "SYNTHETIC",
+    "configuration_fingerprint": "7f6941c0c0811581a00b2da5a938f1eb0eb8473f63fb28160b24c21a32877cae",
+    "algorithm_version": "sma-rvol-1",
+    "explanation": "Fresh bullish 5/20 crossover with bullish 50/200 trend and confirmed volume."
+  },
+  {
+    "status": "VALID",
+    "instrument_id": "SYN0008",
+    "timeframe": "5m",
+    "candle_start": "2024-12-31T09:55:00+00:00",
+    "candle_end": "2024-12-31T10:00:00+00:00",
+    "available_at": "2024-12-31T10:00:00+00:00",
+    "close": "120",
+    "sma": {
+      "5": "104",
+      "20": "101",
+      "50": "100.4",
+      "200": "100.1"
+    },
+    "trend": {
+      "5/20": "BULLISH",
+      "50/200": "BULLISH"
+    },
+    "volume": "150",
+    "average_volume": "100",
+    "rvol": "1.5",
+    "volume_confirmation": "CONFIRMED",
+    "events": [
+      {
+        "instrument_id": "SYN0008",
+        "timeframe": "5m",
+        "pair": "5/20",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:55:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "34eba9fb75552ca1ba9aa1fa48a64d6ecfb581946846284084835002e9b79403",
+        "revision": 1
+      },
+      {
+        "instrument_id": "SYN0008",
+        "timeframe": "5m",
+        "pair": "50/200",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:55:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "029930417b41a2afa2f0c5c447159d22ff490865cb4d7068ec2b26abc3115cb7",
+        "revision": 1
+      }
+    ],
+    "opportunity": true,
+    "provenance": {
+      "data_mode": "SYNTHETIC",
+      "retrieved_at": "2025-12-31T00:00:00+00:00",
+      "source": "fixture"
+    },
+    "data_mode": "SYNTHETIC",
+    "configuration_fingerprint": "7f6941c0c0811581a00b2da5a938f1eb0eb8473f63fb28160b24c21a32877cae",
+    "algorithm_version": "sma-rvol-1",
+    "explanation": "Fresh bullish 5/20 crossover with bullish 50/200 trend and confirmed volume."
+  },
+  {
+    "status": "VALID",
+    "instrument_id": "SYN0008",
+    "timeframe": "15m",
+    "candle_start": "2024-12-31T09:45:00+00:00",
+    "candle_end": "2024-12-31T10:00:00+00:00",
+    "available_at": "2024-12-31T10:00:00+00:00",
+    "close": "120",
+    "sma": {
+      "5": "104",
+      "20": "101",
+      "50": "100.4",
+      "200": "100.1"
+    },
+    "trend": {
+      "5/20": "BULLISH",
+      "50/200": "BULLISH"
+    },
+    "volume": "150",
+    "average_volume": "100",
+    "rvol": "1.5",
+    "volume_confirmation": "CONFIRMED",
+    "events": [
+      {
+        "instrument_id": "SYN0008",
+        "timeframe": "15m",
+        "pair": "5/20",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "7d5c484450ffd25392656534b6779a475ffd34e0ada225a8e4c26e80223638e7",
+        "revision": 1
+      },
+      {
+        "instrument_id": "SYN0008",
+        "timeframe": "15m",
+        "pair": "50/200",
+        "direction": "BULLISH",
+        "candle_start": "2024-12-31T09:45:00+00:00",
+        "candle_end": "2024-12-31T10:00:00+00:00",
+        "algorithm_version": "sma-rvol-1",
+        "event_id": "ee5eb76a9aeab2371d8e877e6782b18a273635a002973706d8ff100754e763fd",
+        "revision": 1
+      }
+    ],
+    "opportunity": true,
+    "provenance": {
+      "data_mode": "SYNTHETIC",
+      "retrieved_at": "2025-12-31T00:00:00+00:00",
+      "source": "fixture"
+    },
+    "data_mode": "SYNTHETIC",
+    "configuration_fingerprint": "7f6941c0c0811581a00b2da5a938f1eb0eb8473f63fb28160b24c21a32877cae",
+    "algorithm_version": "sma-rvol-1",
+    "explanation": "Fresh bullish 5/20 crossover with bullish 50/200 trend and confirmed volume."
+  }
+]

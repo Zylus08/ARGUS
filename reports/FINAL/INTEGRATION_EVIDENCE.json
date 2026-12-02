@@ -1,0 +1,31 @@
+{
+  "data_mode": "SYNTHETIC",
+  "system_counts": {
+    "instruments": 500,
+    "snapshots": 1,
+    "memberships": 500,
+    "mappings": 500,
+    "candles": 402000,
+    "records": 6340
+  },
+  "fundamental_snapshots": 500,
+  "technical_contexts": 2000,
+  "combined_records": 668,
+  "sample_combined_result": "INSUFFICIENT_DATA",
+  "search_0499_fundamental": 1,
+  "search_0499_technical": 4,
+  "backtest_signals": 1,
+  "backtest_trades": 0,
+  "http_ms": {
+    "system": 1951.34,
+    "fundamental": 888.21,
+    "technical": 146.19,
+    "combined": 715.16
+  },
+  "limitations": [
+    "one local synthetic run",
+    "client policies and expiry unset",
+    "not live market or exchange latency",
+    "fixture calendar unverified; no authorized provider data"
+  ]
+}

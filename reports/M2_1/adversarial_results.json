@@ -1,0 +1,16 @@
+{
+  "status": "PARTIAL",
+  "tests": [
+    "tests/test_scanner_continuity.py",
+    "tests/test_aggregation.py",
+    "tests/test_technical_repository.py",
+    "tests/test_integrated_adversarial.py"
+  ],
+  "full_universe_adversarial_workload": "NOT EXECUTED",
+  "correction_demo": {
+    "data_mode": "SYNTHETIC",
+    "status": "REBUILT",
+    "retractions": 3,
+    "active_opportunities": 0
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "status": "PARTIAL",
+  "evidence": "tests/test_technical_replay.py",
+  "scope": "201-record synthetic deterministic replay; not full universe"
+}

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>ARGUS — Market Intelligence</title>
+    <link rel="stylesheet" href="/app/style.css">
+    <script type="module" src="/app/app.js?v=4"></script>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <a class="brand" href="#overview" aria-label="ARGUS overview"><span class="brand-mark">A</span><span>ARGUS<small>MARKET INTELLIGENCE</small></span></a>
+        <div class="workspace"><span class="workspace-icon">◈</span><span><b>Research workspace</b><small>Private · Local</small></span></div>
+        <p class="nav-label">WORKSPACE</p>
+        <nav aria-label="Main navigation" id="navigation"></nav>
+        <div class="sidebar-footer"><span class="pulse"></span><span id="sidebar-status">Checking connection</span><small>LOCAL WORKSPACE</small></div>
+      </aside>
+      <main>
+        <header class="topbar">
+          <div class="topbar-left"><button class="menu-toggle" aria-label="Toggle navigation" id="menu-toggle">☰</button><span class="breadcrumb">WORKSPACE</span><span class="crumb-divider">/</span><strong id="breadcrumb">Overview</strong></div>
+          <div class="top-actions"><span class="mode-pill" id="mode-pill">CHECKING DATA</span><button class="icon-button" id="refresh" aria-label="Refresh data" title="Refresh data">↻</button><span class="user-badge" title="Private workspace">P</span></div>
+        </header>
+        <div id="banner" class="banner" role="status" hidden></div>
+        <div class="content">
+          <div class="page-title"><div><div class="eyebrow" id="page-eyebrow">RESEARCH WORKSPACE</div><h1 id="page-heading">Overview</h1><p id="page-description">Your screening workspace at a glance.</p></div><div id="page-actions"></div></div>
+          <div id="view" aria-live="polite"><div class="empty"><div class="spinner"></div>Loading workspace…</div></div>
+        </div>
+        <footer><span>ARGUS · PRIVATE RESEARCH WORKSPACE</span><span>Signals are screening observations, not predictions or recommendations.</span></footer>
+      </main>
+    </div>
+  </body>
+</html>

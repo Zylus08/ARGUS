@@ -1,0 +1,18 @@
+{
+  "status": "PASS_FOR_TESTED_CANDLE_WORKLOAD",
+  "hash": "f8779897592aa55bfdb9714e799ba7fdbc1c81c84332a7dc584e78e3fe7d10b1",
+  "interruption_after_updates": 10005,
+  "counts": {
+    "contexts": 2000,
+    "updates": 20000
+  },
+  "runs": [
+    "reports/FINAL/uninterrupted_run/streaming.json",
+    "reports/FINAL/restart_run/streaming.json"
+  ],
+  "limitations": [
+    "No corrections or retractions in full-universe workload",
+    "Synthetic fixture calendar",
+    "No market-event aggregation in full-universe workload"
+  ]
+}

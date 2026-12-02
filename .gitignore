@@ -8,3 +8,9 @@ __pycache__/
 *.sqlite*
 data/
 node_modules/
+.pytest_cache/
+.playwright-mcp/
+frontend/dist/
+*.egg-info/
+build/
+dist/

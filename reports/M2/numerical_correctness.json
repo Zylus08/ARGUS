@@ -1,0 +1,9 @@
+{
+  "status": "PARTIAL",
+  "tests": "tests/test_technical_engine.py",
+  "verified": "incremental SMA versus independent batch random data, equality transitions and RVOL boundaries",
+  "limitations": [
+    "session continuity is caller-supplied",
+    "correction and restart not validated"
+  ]
+}

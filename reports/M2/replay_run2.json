@@ -1,0 +1,5 @@
+{
+  "status": "PARTIAL",
+  "evidence": "tests/test_technical_replay.py",
+  "scope": "same test independently repeats replay and compares event hash"
+}

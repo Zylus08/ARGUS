@@ -1,0 +1,9 @@
+{
+  "command": "python -m pytest -q -k 'not test_api_fixture_and_routes'",
+  "passed": 70,
+  "deselected": 1,
+  "subtests_passed": 3,
+  "deselection": "prior independently reproduced socketpair/asyncio restriction",
+  "m0_reference_tests_passed": 3,
+  "full_suite_passed": false
+}

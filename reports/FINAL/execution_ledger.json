@@ -1,0 +1,19 @@
+{
+  "starting_sha": "8d1fba40b06942ba71cd580a9838be5f5ebb5349",
+  "status": "PARTIAL",
+  "phases": {
+    "technical": "synthetic tested; full-scale adversarial correction incomplete",
+    "fundamental": "fixture implemented; authentic coverage and approved policies missing",
+    "providers": "partial; no complete live adapter or authorized feed",
+    "combined_backend": "synthetic integrated; configurable strategies incomplete",
+    "frontend": "static assets built and actual browser exercised; incomplete product scope",
+    "replay_backtesting": "limited synthetic technical replay and next-bar backtest",
+    "release": "not ready"
+  },
+  "acceptance_counts": {
+    "PASS": 47,
+    "PARTIAL": 36,
+    "BLOCKED": 10,
+    "FAIL": 1
+  }
+}

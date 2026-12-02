@@ -1,0 +1,7 @@
+{
+  "command": "python -m pytest -q -k 'not test_api_fixture_and_routes'",
+  "passed": 48,
+  "deselected": 1,
+  "subtests_passed": 3,
+  "reason": "API test blocked by previously isolated Windows socketpair and asyncio timeout; complete suite not passed"
+}

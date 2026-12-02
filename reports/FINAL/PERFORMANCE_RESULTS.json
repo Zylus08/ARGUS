@@ -1,0 +1,72 @@
+{
+  "uninterrupted": {
+    "data_mode": "SYNTHETIC",
+    "instruments": 500,
+    "contexts": 2000,
+    "historical_candles": 402000,
+    "streaming_updates": 20000,
+    "streaming_crossover_events": 3000,
+    "streaming_opportunities": 500,
+    "rejected": 0,
+    "duplicate_updates": 0,
+    "query_seconds": 0.1726,
+    "database_bytes": 309796864,
+    "bootstrap_seconds": 167.014,
+    "streaming_seconds": 41.395,
+    "updates_per_second": 483.15,
+    "mean_ms": 2.07,
+    "p50_ms": 1.892,
+    "p95_ms": 3.057,
+    "p99_ms": 5.828,
+    "max_ms": 42.713,
+    "output_hash": "f8779897592aa55bfdb9714e799ba7fdbc1c81c84332a7dc584e78e3fe7d10b1",
+    "total_seconds": 216.379,
+    "rss_bytes": null,
+    "restart": "DB reopen counts verified; interrupted replay equivalence NOT TESTED",
+    "limitations": [
+      "fixture calendar not verified NSE history",
+      "no market-event streaming or historical correction in this workload",
+      "latency measures repo.process including SQLite writes",
+      "no live access or HTTP transport"
+    ]
+  },
+  "restart": {
+    "data_mode": "SYNTHETIC",
+    "instruments": 500,
+    "contexts": 2000,
+    "historical_candles": 402000,
+    "streaming_updates": 20000,
+    "streaming_crossover_events": 3000,
+    "streaming_opportunities": 500,
+    "rejected": 0,
+    "duplicate_updates": 0,
+    "restart_reopen_seconds": 0.0517,
+    "interruption_after_updates": 10005,
+    "query_seconds": 0.3179,
+    "database_bytes": 309796864,
+    "bootstrap_seconds": 170.291,
+    "streaming_seconds": 39.107,
+    "updates_per_second": 511.42,
+    "mean_ms": 1.955,
+    "p50_ms": 1.703,
+    "p95_ms": 3.045,
+    "p99_ms": 5.487,
+    "max_ms": 137.417,
+    "output_hash": "f8779897592aa55bfdb9714e799ba7fdbc1c81c84332a7dc584e78e3fe7d10b1",
+    "total_seconds": 218.085,
+    "rss_bytes": null,
+    "restart": "single deterministic interrupted reopen performed; compare output hash to uninterrupted run",
+    "limitations": [
+      "fixture calendar not verified NSE history",
+      "no market-event streaming or historical correction in this workload",
+      "latency measures repo.process including SQLite writes",
+      "no live access or HTTP transport"
+    ]
+  },
+  "http": {
+    "system": 1951.34,
+    "fundamental": 888.21,
+    "technical": 146.19,
+    "combined": 715.16
+  }
+}

@@ -71,7 +71,7 @@ def test_api_fixture_and_routes(tmp_path):
     async def check():
         app=create_app(path)
         async with app.router.lifespan_context(app):
-            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as client:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://localhost') as client:
                 assert (await client.get('/health')).json()['data_mode']=='UNAVAILABLE'
                 assert (await client.get('/api/v1/system/status')).json()['counts']['instruments']==0
                 assert (await client.get('/api/v1/instruments/missing')).status_code==404

@@ -1,0 +1,17 @@
+{
+  "instruments": 500,
+  "contexts": 2000,
+  "historical_candles": 402000,
+  "crossover_events": 3000,
+  "opportunities": 500,
+  "bootstrap_seconds": 248.884,
+  "event_hash": "72cb47e3e5e375062fdb7e0ec1273f161724eafdf984159a71918d45b83d91f1",
+  "persisted_event_count": 3000,
+  "database_bytes": 284884992,
+  "data_mode": "SYNTHETIC",
+  "limitations": [
+    "only historical bootstrap; no streaming replay, restart, correction or live verification",
+    "session calendar synthetic and unverified",
+    "no HTTP or network latency measured"
+  ]
+}

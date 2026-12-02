@@ -1,0 +1,7 @@
+{
+  "gate_scorecard": "acceptance_gates.json",
+  "technical_tests": "tests/test_technical_engine.py",
+  "replay_tests": "tests/test_technical_replay.py",
+  "prior_milestones": "../M1_2/",
+  "universe": "run1/result.json"
+}

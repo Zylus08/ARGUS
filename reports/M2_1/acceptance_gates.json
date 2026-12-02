@@ -1,0 +1,65 @@
+{
+  "verdict": "TECHNICAL INTELLIGENCE INCOMPLETE",
+  "gates": [
+    {
+      "id": "A01",
+      "name": "Numerical engine and references",
+      "status": "PASS"
+    },
+    {
+      "id": "A02",
+      "name": "Automatic continuity",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "A03",
+      "name": "Session-aware streaming aggregation",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "A04",
+      "name": "Signal persistence",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "A05",
+      "name": "Corrections and retractions",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "A06",
+      "name": "Restart recovery",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "A07",
+      "name": "Scanner and CLI",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "A08",
+      "name": "Full-universe bootstrap",
+      "status": "PASS"
+    },
+    {
+      "id": "A09",
+      "name": "Full-universe streaming",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "A10",
+      "name": "Adversarial streaming",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "A11",
+      "name": "Replay and interrupted equivalence",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "A12",
+      "name": "Regression performance security",
+      "status": "PARTIAL"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "status": "PARTIAL",
+  "tests": [
+    "tests/test_integrated_adversarial.py",
+    "tests/test_technical_engine.py"
+  ],
+  "remaining": [
+    "revision reconstruction and retractions",
+    "complete live-event/candle path",
+    "full technical adversarial workload"
+  ]
+}

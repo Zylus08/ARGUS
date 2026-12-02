@@ -17,12 +17,13 @@ import threading
 import time
 from typing import Any, Callable, Iterable
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 UTC = timezone.utc
 _HISTORICAL_DOC = 'https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/'
 _FUNDAMENTALS_DOC = 'https://upstox.com/developer/api-documentation/get-income-statement/'
+_FEED_DOCUMENT = 'https://upstox.com/developer/api-documentation/v3/get-market-data-feed/'
 
 
 class ProviderError(Exception):
@@ -33,14 +34,49 @@ class ProviderError(Exception):
         self.code, self.retryable, self.retry_after = code, retryable, retry_after
 
 
+class AuthorizedFeedEndpoint:
+    """One-use sensitive URI; repr never exposes the authorization code."""
+    def __init__(self, uri):
+        self._uri = uri
+
+    def __repr__(self):
+        return '<AuthorizedFeedEndpoint REDACTED>'
+
+    def consume(self):
+        if self._uri is None:
+            raise ProviderError('AUTHENTICATION_REQUIRED','Feed endpoint must be reauthorized')
+        value, self._uri = self._uri, None
+        return value
+
+
+def encode_upstox_subscription(instrument_keys, *, guid, method='sub', mode='full'):
+    """Encode the documented V3 request as binary JSON, not an actual connection."""
+    if method not in ('sub','unsub','change_mode') or mode not in ('ltpc','option_greeks','full','full_d30'):
+        raise ValueError('unsupported subscription mode or method')
+    if not isinstance(guid,str) or not 1 <= len(guid) <= 100:
+        raise ValueError('request identifier required')
+    if not isinstance(instrument_keys,(tuple,list)) or not 1 <= len(instrument_keys) <= 1500:
+        raise ValueError('invalid subscription count; use batches and respect account entitlement')
+    if any(not isinstance(key,str) or not key or len(key)>128 for key in instrument_keys):
+        raise ValueError('invalid instrument key')
+    if len(set(instrument_keys)) != len(instrument_keys):
+        raise ValueError('duplicate instrument key')
+    payload={'guid':guid,'method':method,'data':{'mode':mode,'instrumentKeys':list(instrument_keys)}}
+    return json.dumps(payload,separators=(',',':')).encode('utf-8')
+
+
 class RateLimiter:
     """Process-local, deliberately conservative sliding-window limits.
 
     Does not coordinate with other processes or applications sharing an account;
     operator must avoid concurrent consumers. The documented limits may change.
     """
-    def __init__(self, limits: tuple[tuple[int, float], ...] = ((50, 1), (500, 60), (2000, 1800))):
+    def __init__(self, limits: tuple[tuple[int, float], ...] = ((50, 1), (500, 60), (2000, 1800)),
+                 max_wait_seconds: float = 10.0):
+        if not limits or any(count < 1 or span <= 0 for count,span in limits) or max_wait_seconds < 0:
+            raise ValueError('invalid local rate limit')
         self.limits = limits
+        self.max_wait_seconds = max_wait_seconds
         self._times: list[float] = []
         self._lock = threading.Lock()
 
@@ -56,6 +92,9 @@ class RateLimiter:
                     self._times.append(now)
                     return
                 wait = max(waits)
+                if wait > self.max_wait_seconds:
+                    raise ProviderError('RATE_LIMITED','Local request budget exhausted; retry later',
+                                        retryable=True, retry_after=wait)
             time.sleep(max(wait, 0.001))
 
 
@@ -289,6 +328,115 @@ def normalize_upstox_income(payload: dict[str, Any], isin: str, *, data_mode: st
         raise ProviderError('INVALID_RESPONSE', 'Invalid income statement response') from None
 
 
+def normalize_upstox_fundamental(payload: dict[str, Any], isin: str, endpoint: str, *,
+                                 data_mode: str = 'UNVERIFIED') -> list[dict[str, Any]]:
+    """Validate documented endpoint shapes without inventing financial mappings.
+
+    Period labels, reporting basis and known units are preserved as documented;
+    original availability and revision times are not supplied by these examples.
+    Thus rows are not point-in-time eligible and cannot independently justify
+    financial metrics even when the original numeric value is present.
+    """
+    docs = {
+        'balance-sheet': 'https://upstox.com/developer/api-documentation/get-balance-sheet/',
+        'cash-flow': 'https://upstox.com/developer/api-documentation/get-cash-flow/',
+        'key-ratios': 'https://upstox.com/developer/api-documentation/get-key-ratios/',
+        'share-holdings': 'https://upstox.com/developer/api-documentation/get-share-holdings/',
+        'corporate-actions': 'https://upstox.com/developer/api-documentation/get-corporate-actions/',
+    }
+    if endpoint not in docs or not isin:
+        raise ProviderError('UNSUPPORTED', 'Unsupported endpoint')
+    try:
+        if not isinstance(payload, dict) or payload['status'] != 'success':
+            raise ValueError
+        data = payload['data']
+        rows = []
+
+        def add(field, value, *, period=None, basis=None, frequency=None, unit=None, extra=None):
+            if not isinstance(field, str) or not field.strip():
+                raise ValueError
+            if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
+                raise ValueError
+            if period is not None and (not isinstance(period, str) or not period.strip()):
+                raise ValueError
+            record = {'isin': isin, 'field': field, 'source_field': field, 'value': value,
+                      'period': period, 'basis': basis, 'frequency': frequency,
+                      'currency': 'INR' if unit == 'crore' else None, 'unit': unit,
+                      'state': 'MISSING' if value is None else 'UNVERIFIED',
+                      'semantics_verified': False, 'available_at': None, 'revision_id': None,
+                      'availability_status': 'UNVERIFIED', 'provenance': {
+                          'provider': 'upstox', 'endpoint': endpoint, 'data_mode': data_mode,
+                          'source_document': docs[endpoint]}}
+            if extra is not None:
+                record['source_details'] = extra
+            rows.append(record)
+
+        if endpoint in ('balance-sheet', 'cash-flow'):
+            if not isinstance(data, dict) or data['type'] not in ('consolidated','standalone') or data['time_period'] != 'yearly' or data['units_in'] != 'crore':
+                raise ValueError
+            basis = data['type']
+            if endpoint == 'balance-sheet':
+                if not isinstance(data['history'], list): raise ValueError
+                for period in data['history']:
+                    for field in ('total_asset', 'total_liability'):
+                        add(field, period[field], period=period['period'], basis=basis, frequency='yearly', unit='crore')
+            else:
+                if not isinstance(data['cash_flow'], list): raise ValueError
+                for category in data['cash_flow']:
+                    if not isinstance(category['history'], list): raise ValueError
+                    for item in category['history']:
+                        add(category['category'], item['value'], period=item['period'], basis=basis, frequency='yearly', unit='crore')
+            # Detailed statement fields are kept under exact provider labels,
+            # not mapped to standardized accounting fields.
+            details = data.get('full_statement', [])
+            if not isinstance(details, list): raise ValueError
+            for detail in details:
+                if not isinstance(detail['history'], list): raise ValueError
+                for item in detail['history']:
+                    add(detail['particular'], item['value'], period=item['period'], basis=basis, frequency='yearly', unit='crore',
+                        extra={'section':'full_statement'})
+        elif endpoint == 'key-ratios':
+            if not isinstance(data, list): raise ValueError
+            for item in data:
+                field=item['name']
+                for value_name in ('company_value', 'sector_value'):
+                    text=item[value_name]
+                    if text is None:
+                        value,unit=None,None
+                    elif isinstance(text,str) and text.strip():
+                        raw=text.strip(); unit='percent' if raw.endswith('%') else 'ratio'
+                        value=float(raw[:-1] if unit=='percent' else raw)
+                    else:
+                        raise ValueError
+                    add(field, value, frequency='current', unit=unit, extra={'value_kind':value_name,'raw_value':text})
+        elif endpoint == 'share-holdings':
+            if not isinstance(data, list): raise ValueError
+            for item in data:
+                if not isinstance(item['history'], list): raise ValueError
+                for entry in item['history']:
+                    value=entry['value']
+                    if value is not None and (isinstance(value,bool) or not isinstance(value,(int,float)) or not 0 <= value <= 100):
+                        raise ValueError
+                    add(item['category'],value,period=entry['period'],frequency='quarterly',unit='percent')
+        else:
+            if not isinstance(data,list): raise ValueError
+            for item in data:
+                if not isinstance(item,dict) or not isinstance(item['name'],str) or not isinstance(item['event_details'],list):
+                    raise ValueError
+                details=[]
+                for detail in item['event_details']:
+                    if not isinstance(detail,dict) or not isinstance(detail['name'],str) or not isinstance(detail['value'],str):
+                        raise ValueError
+                    details.append({'name':detail['name'],'value':detail['value']})
+                ratio=item.get('ratio')
+                if ratio is not None and not isinstance(ratio,str): raise ValueError
+                add(item['name'],item.get('amount'),period=item.get('expiry_date'),frequency='event',
+                    extra={'ratio':ratio,'event_details':details})
+        return rows
+    except (KeyError, TypeError, ValueError, OverflowError):
+        raise ProviderError('INVALID_RESPONSE', 'Invalid fundamental response') from None
+
+
 def _url_transport(url: str, token: str) -> tuple[int, dict[str, str], bytes]:
     class NoRedirect(HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -325,8 +473,10 @@ class UpstoxProvider(Provider):
     def capability_profile(self) -> dict[str, Any]:
         return {'provider': 'upstox', 'data_mode': 'UNAVAILABLE', 'verification': 'DOCUMENTED_NOT_RUNTIME_VERIFIED',
                 'historical': 'DOCUMENTED_CONTRACT', 'income_statement': 'DOCUMENTED_CONTRACT',
-                'fundamental_raw_interfaces': sorted(self._FUNDAMENTAL_ENDPOINTS), 'live': 'NOT_IMPLEMENTED',
-                'authentication': 'EXTERNAL_OAUTH_TOKEN', 'documentation': [_HISTORICAL_DOC, _FUNDAMENTALS_DOC]}
+                'fundamental_documented_contracts': sorted(self._FUNDAMENTAL_ENDPOINTS),
+                'live':'AUTHORIZATION_AND_SUBSCRIPTION_CONTRACT_ONLY',
+                'feed_decoder':'NOT_IMPLEMENTED', 'feed_verification':'UNVERIFIED',
+                'authentication': 'EXTERNAL_OAUTH_TOKEN', 'documentation': [_HISTORICAL_DOC, _FUNDAMENTALS_DOC, _FEED_DOCUMENT]}
 
     def health(self) -> dict[str, Any]:
         return {'provider': 'upstox', 'data_mode': 'UNAVAILABLE',
@@ -395,6 +545,29 @@ class UpstoxProvider(Provider):
             row['provenance']['retrieved_at'] = retrieved_at
         return rows
 
+    def authorize_market_feed(self, *, operator_authorized=False):
+        """Obtain one-use feed URI only after explicit authorization.
+
+        The returned object redacts its repr and exposes the sensitive endpoint
+        once via consume(). No websocket connection or decoder is provided.
+        """
+        if not operator_authorized:
+            raise ProviderError('AUTHENTICATION_REQUIRED','Explicit operator authorization required')
+        payload = self._get('/v3/feed/market-data-feed/authorize')
+        try:
+            if payload['status'] != 'success': raise ValueError
+            uri = payload['data']['authorized_redirect_uri']
+            if not isinstance(uri,str) or len(uri)>8192: raise ValueError
+            parts = urlsplit(uri)
+            host=(parts.hostname or '').lower()
+            if parts.scheme != 'wss' or not (host == 'upstox.com' or host.endswith('.upstox.com')):
+                raise ValueError
+            if parts.username or parts.password or parts.fragment:
+                raise ValueError
+        except (KeyError,TypeError,ValueError):
+            raise ProviderError('INVALID_RESPONSE','Invalid authorized feed endpoint') from None
+        return AuthorizedFeedEndpoint(uri)
+
     def get_fundamental(self, isin: str, endpoint: str = 'income-statement', *, basis: str = 'consolidated', frequency: str = 'yearly') -> Any:
         if endpoint not in self._FUNDAMENTAL_ENDPOINTS:
             raise ProviderError('UNSUPPORTED', 'Fundamental endpoint not supported')
@@ -411,9 +584,11 @@ class UpstoxProvider(Provider):
             for row in rows:
                 row['provenance']['retrieved_at'] = retrieved_at
             return rows
-        # Other documented endpoints are exposed as raw read-only contracts; their
-        # shape and coverage remain unverified and must not be treated as canonical.
-        return {'status': 'UNVERIFIED_RAW_RESPONSE', 'endpoint': endpoint, 'data': payload}
+        rows = normalize_upstox_fundamental(payload, isin, endpoint, data_mode=self._data_mode)
+        retrieved_at = datetime.now(UTC).isoformat()
+        for row in rows:
+            row['provenance']['retrieved_at'] = retrieved_at
+        return rows
 
 
 ZERODHA_CAPABILITIES = {'provider': 'zerodha', 'verification': 'DOCUMENTED_NOT_RUNTIME_VERIFIED',

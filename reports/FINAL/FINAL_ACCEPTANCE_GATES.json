@@ -1,0 +1,575 @@
+{
+  "scope": "Conservative assessment against user-provided global acceptance contract; passes are limited to stated synthetic evidence.",
+  "counts": {
+    "PASS": 47,
+    "PARTIAL": 36,
+    "BLOCKED": 10,
+    "FAIL": 1
+  },
+  "gates": [
+    {
+      "id": "A01",
+      "requirement": "Existing implementation preserved.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "A02",
+      "requirement": "Historical reports and failures retained.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "A03",
+      "requirement": "One coherent canonical processing pipeline.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "A04",
+      "requirement": "Reproducible configuration and dependency declarations.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "B01",
+      "requirement": "Instrument registry operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "B02",
+      "requirement": "Instrument reconciliation operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "B03",
+      "requirement": "Session-aware historical ingestion operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "B04",
+      "requirement": "Revision-aware persistence operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "B05",
+      "requirement": "Continuity-aware warm-up operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "B06",
+      "requirement": "Explicit provenance and missing-data handling.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "C01",
+      "requirement": "All four required timeframes supported.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "C02",
+      "requirement": "SMA 5, 20, 50 and 200 independently verified.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "C03",
+      "requirement": "Both crossover pairs independently verified.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "C04",
+      "requirement": "Volume confirmation independently verified.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "C05",
+      "requirement": "Continuity automatically enforced.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "C06",
+      "requirement": "Streaming aggregation verified.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "C07",
+      "requirement": "Full-universe scanner operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "C08",
+      "requirement": "Corrections and retractions verified.",
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_technical_replay.py; scripts/technical_correction_demo.py"
+    },
+    {
+      "id": "C09",
+      "requirement": "Restart equivalence verified.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "C10",
+      "requirement": "Signal lifecycle operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "C11",
+      "requirement": "Technical query service operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "D01",
+      "requirement": "Financial statement normalization operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "D02",
+      "requirement": "All requested financial metric computations implemented.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "D03",
+      "requirement": "Five-year trend handling implemented.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "D04",
+      "requirement": "CAGR and growth handling verified.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "D05",
+      "requirement": "Financial denominator edge cases verified.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "D06",
+      "requirement": "Missing-data policies verified.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "D07",
+      "requirement": "Sector applicability handled.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "D08",
+      "requirement": "Strict fundamental screening operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "D09",
+      "requirement": "Optional transparent ranking operational or explicitly unavailable where policies are unset.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "D10",
+      "requirement": "Financial coverage audit operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "D11",
+      "requirement": "Full-universe fixture-based fundamental integration verified.",
+      "status": "PASS",
+      "evidence_or_limitation": "reports/FINAL/financial_fixture_results.json; reports/FINAL/integration_results.json"
+    },
+    {
+      "id": "E01",
+      "requirement": "Independent technical mode operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "E02",
+      "requirement": "Independent fundamental mode operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "E03",
+      "requirement": "Combined screening operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "E04",
+      "requirement": "Configurable strategies operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "E05",
+      "requirement": "Temporal alignment verified.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "E06",
+      "requirement": "Explainable opportunities operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "E07",
+      "requirement": "Opportunity persistence and invalidation verified.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "E08",
+      "requirement": "In-app alerts operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "F01",
+      "requirement": "Complete service interfaces.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "F02",
+      "requirement": "Versioned API contracts.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "F03",
+      "requirement": "Search, sorting, filtering and pagination.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "F04",
+      "requirement": "Validated configuration management.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "F05",
+      "requirement": "Watchlist persistence.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "F06",
+      "requirement": "Actual HTTP verification, conditionally external.",
+      "status": "PASS",
+      "evidence_or_limitation": "scripts/http_smoke.py; reports/FINAL/integration_results.json"
+    },
+    {
+      "id": "G01",
+      "requirement": "Complete frontend implementation.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "G02",
+      "requirement": "Overview page operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "G03",
+      "requirement": "Opportunity scanner operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "G04",
+      "requirement": "Technical screener operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "G05",
+      "requirement": "Fundamental screener operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "G06",
+      "requirement": "Company intelligence operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "G07",
+      "requirement": "Watchlists and alert history operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "G08",
+      "requirement": "Strategy settings operational.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "G09",
+      "requirement": "System health operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "G10",
+      "requirement": "Explicit synthetic and stale-data states.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "G11",
+      "requirement": "Frontend production build passes.",
+      "status": "PASS",
+      "evidence_or_limitation": "frontend/build.mjs; npm run build"
+    },
+    {
+      "id": "G12",
+      "requirement": "Browser integration verified, conditionally dependent on runtime.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "H01",
+      "requirement": "Deterministic historical replay.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "H02",
+      "requirement": "Technical backtesting operational.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "H03",
+      "requirement": "Execution and transaction assumptions explicit.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "H04",
+      "requirement": "Look-ahead controls verified.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "H05",
+      "requirement": "Combined historical evaluation correctly restricted when point-in-time data is unavailable.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "I01",
+      "requirement": "Complete synthetic full-system workflow.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "I02",
+      "requirement": "Full-universe technical streaming.",
+      "status": "PASS",
+      "evidence_or_limitation": "reports/FINAL/uninterrupted_run/streaming.json"
+    },
+    {
+      "id": "I03",
+      "requirement": "Integrated financial screening.",
+      "status": "PASS",
+      "evidence_or_limitation": "reports/FINAL/financial_fixture_results.json; reports/FINAL/integration_results.json"
+    },
+    {
+      "id": "I04",
+      "requirement": "Integrated opportunity generation.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "I05",
+      "requirement": "Adversarial workload.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "I06",
+      "requirement": "Restart equivalence.",
+      "status": "PASS",
+      "evidence_or_limitation": "reports/FINAL/restart_equivalence.json (tested candle workload only)"
+    },
+    {
+      "id": "I07",
+      "requirement": "Correction and retraction integration.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "I08",
+      "requirement": "Deterministic repetition.",
+      "status": "PASS",
+      "evidence_or_limitation": "reports/FINAL/restart_equivalence.json (tested candle workload only)"
+    },
+    {
+      "id": "I09",
+      "requirement": "Meaningful performance evidence.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "I10",
+      "requirement": "Resource cleanup and rollback.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "J01",
+      "requirement": "Secret redaction.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "J02",
+      "requirement": "Safe authorization controls.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "J03",
+      "requirement": "No brokerage order execution.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "J04",
+      "requirement": "Local-only default deployment.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "J05",
+      "requirement": "Packaging.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "J06",
+      "requirement": "Installation documentation.",
+      "status": "PASS",
+      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+    },
+    {
+      "id": "J07",
+      "requirement": "User documentation.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "J08",
+      "requirement": "Operator activation checklist.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+    },
+    {
+      "id": "J09",
+      "requirement": "Regression accounting.",
+      "status": "PASS",
+      "evidence_or_limitation": "reports/FINAL/TEST_ACCOUNTING.json"
+    },
+    {
+      "id": "J10",
+      "requirement": "Final Git and evidence integrity.",
+      "status": "PARTIAL",
+      "evidence_or_limitation": "See final Git status; existing history retained; no remote changes"
+    },
+    {
+      "id": "K01",
+      "requirement": "Authentic official constituent reconciliation.",
+      "status": "BLOCKED",
+      "evidence_or_limitation": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K02",
+      "requirement": "Authorized brokerage authentication.",
+      "status": "BLOCKED",
+      "evidence_or_limitation": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K03",
+      "requirement": "Historical market coverage.",
+      "status": "BLOCKED",
+      "evidence_or_limitation": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K04",
+      "requirement": "Functional Upstox WebSocket/protobuf integration.",
+      "status": "FAIL",
+      "evidence_or_limitation": "src/argus/live.py implements an injected transport boundary, not a complete Upstox decoder"
+    },
+    {
+      "id": "K05",
+      "requirement": "Authorized live feed verification.",
+      "status": "BLOCKED",
+      "evidence_or_limitation": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K06",
+      "requirement": "Authentic volume and candle semantics verification.",
+      "status": "BLOCKED",
+      "evidence_or_limitation": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K07",
+      "requirement": "Authentic financial statement coverage.",
+      "status": "BLOCKED",
+      "evidence_or_limitation": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K08",
+      "requirement": "Authentic fundamental metric computability.",
+      "status": "BLOCKED",
+      "evidence_or_limitation": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K09",
+      "requirement": "Provider entitlement.",
+      "status": "BLOCKED",
+      "evidence_or_limitation": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K10",
+      "requirement": "Written usage-rights clearance.",
+      "status": "BLOCKED",
+      "evidence_or_limitation": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K11",
+      "requirement": "Client approval of scope and strategy settings.",
+      "status": "BLOCKED",
+      "evidence_or_limitation": "External evidence or client authorization unavailable."
+    }
+  ]
+}

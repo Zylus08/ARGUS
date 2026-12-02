@@ -1,0 +1,5 @@
+{
+  "status": "PARTIAL",
+  "full_universe": "database reopened and row counts checked; interrupted vs uninterrupted equivalence NOT TESTED",
+  "targeted": "tests/test_technical_repository.py tests restart reconstruction, idempotence and corrections"
+}

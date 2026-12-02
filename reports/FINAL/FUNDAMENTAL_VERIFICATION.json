@@ -1,0 +1,113 @@
+{
+  "data_mode": "SYNTHETIC",
+  "instruments": 500,
+  "stored_snapshots": 500,
+  "verdicts": {
+    "INSUFFICIENT": 350,
+    "UNSUPPORTED": 150
+  },
+  "metric_states": {
+    "roe": {
+      "VALID": 350,
+      "UNSUPPORTED": 150
+    },
+    "roce": {
+      "VALID": 350,
+      "UNSUPPORTED": 150
+    },
+    "operating_profit_margin": {
+      "VALID": 350,
+      "UNSUPPORTED": 150
+    },
+    "net_profit_margin": {
+      "VALID": 300,
+      "UNSUPPORTED": 150,
+      "INCOMPATIBLE_BASIS": 50
+    },
+    "revenue_cagr": {
+      "VALID": 300,
+      "MISSING": 50,
+      "UNSUPPORTED": 150
+    },
+    "eps_growth": {
+      "VALID": 350,
+      "UNSUPPORTED": 150
+    },
+    "operating_cash_flow": {
+      "VALID": 300,
+      "MISSING": 50,
+      "UNSUPPORTED": 150
+    },
+    "debt_to_equity": {
+      "VALID": 350,
+      "UNSUPPORTED": 150
+    },
+    "interest_coverage": {
+      "VALID": 300,
+      "UNSUPPORTED": 150,
+      "MISSING": 50
+    },
+    "free_cash_flow": {
+      "VALID": 300,
+      "MISSING": 50,
+      "UNSUPPORTED": 150
+    },
+    "pe": {
+      "VALID": 500
+    },
+    "peg": {
+      "VALID": 500
+    },
+    "promoter_holding": {
+      "VALID": 500
+    },
+    "institutional_ownership": {
+      "VALID": 500
+    },
+    "debt": {
+      "VALID": 350,
+      "UNSUPPORTED": 150
+    },
+    "revenue_yoy": {
+      "VALID": 350,
+      "UNSUPPORTED": 150
+    },
+    "eps_cagr": {
+      "VALID": 250,
+      "MISSING": 50,
+      "UNSUPPORTED": 150,
+      "INVALID": 50
+    },
+    "cash_conversion": {
+      "VALID": 200,
+      "MISSING": 50,
+      "UNSUPPORTED": 150,
+      "INVALID": 50,
+      "INCOMPATIBLE_BASIS": 50
+    },
+    "capital_expenditure": {
+      "VALID": 300,
+      "MISSING": 50,
+      "UNSUPPORTED": 150
+    },
+    "fii_holding": {
+      "MISSING": 500
+    },
+    "dii_holding": {
+      "MISSING": 500
+    },
+    "mutual_fund_ownership": {
+      "MISSING": 500
+    },
+    "promoter_pledging": {
+      "MISSING": 500
+    }
+  },
+  "elapsed_seconds": 1.621,
+  "limitations": [
+    "fixture values are not actual financial data",
+    "client policies unset",
+    "no authorized provider coverage",
+    "no full product integration or live data"
+  ]
+}

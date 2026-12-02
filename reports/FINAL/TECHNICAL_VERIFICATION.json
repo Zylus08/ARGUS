@@ -1,0 +1,15 @@
+{
+  "streaming": "uninterrupted_run/streaming.json",
+  "restart": "restart_equivalence.json",
+  "tests": [
+    "tests/test_technical_engine.py",
+    "tests/test_technical_replay.py",
+    "tests/test_technical_repository.py",
+    "tests/test_aggregation.py"
+  ],
+  "limitations": [
+    "Full-scale workload uses finalized synthetic candles, not market-event aggregation",
+    "Full-scale correction/retraction restart equivalence untested",
+    "Actual expiry policy not approved"
+  ]
+}

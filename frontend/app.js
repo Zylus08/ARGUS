@@ -1,0 +1,362 @@
+const pages = [
+  ['overview', 'Overview', '▦', 'Your screening workspace at a glance.'],
+  ['opportunities', 'Opportunity Scanner', '◎', 'Inspect opportunities and the evidence behind each signal.'],
+  ['technical', 'Technical Screener', '⌁', 'Explore moving averages, trend states and volume participation.'],
+  ['fundamental', 'Fundamental Screener', '▤', 'Review financial quality and screening coverage.'],
+  ['company', 'Company Intelligence', '◫', 'Look up a company and its available technical and financial information.'],
+  ['watchlists', 'Watchlists', '☆', 'Keep track of the instruments that matter to you.'],
+  ['history', 'Signal History', '◷', 'Review recorded crossover events and changes.'],
+  ['alerts', 'Alerts', '◇', 'Review and acknowledge recorded technical alerts.'],
+  ['replay', 'Replay & Backtesting', '▷', 'Inspect historical evaluations and their assumptions.'],
+  ['settings', 'Strategy Settings', '⚙', 'View and configure screening assumptions.'],
+  ['health', 'System Health', '◉', 'Understand provider status, data quality and operating mode.'],
+];
+const state = { page: 'overview', requests: 0, cache: {}, search: '', timeframe: '', trend: '', offset: 0, pageSize: 50 };
+const $ = (selector) => document.querySelector(selector);
+const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const text = (v, fallback = '—') => v === null || v === undefined || v === '' ? fallback : escapeHtml(v);
+const number = (v, digits = 2) => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('en-IN', { maximumFractionDigits: digits });
+const timestamp = (v) => {
+  if (!v) return '—';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }).format(d) + ' IST';
+};
+const tag = (value, style = '') => `<span class="tag ${style}">${text(value, 'UNAVAILABLE')}</span>`;
+const trendTag = (value) => tag(value || 'INSUFFICIENT', value === 'BULLISH' ? 'good' : value === 'BEARISH' ? 'bad' : '');
+const empty = (title, description, retry = false) => `<div class="empty"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small>${retry ? '<button class="button" data-action="refresh">Try again</button>' : ''}</div>`;
+const panel = (title, subtitle, body, link = '') => `<section class="panel"><div class="panel-head"><div><h2>${escapeHtml(title)}</h2>${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ''}</div>${link}</div>${body}</section>`;
+
+async function get(path, params = {}) {
+  const url = new URL(path, window.location.origin);
+  Object.entries(params).forEach(([k, v]) => { if (v !== '' && v !== undefined && v !== null) url.searchParams.set(k, v); });
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    let response;
+    try { response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } }); }
+    finally { clearTimeout(timeout); }
+    if (!response.ok) return { ok: false, status: response.status };
+    return { ok: true, data: await response.json() };
+  } catch { return { ok: false, status: 0 }; }
+}
+async function optional(path, params) {
+  const result = await get(path, params);
+  return result.ok ? result.data : null;
+}
+async function put(path, payload) {
+  try {
+    const response=await fetch(path,{method:'PUT',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)});
+    if (!response.ok) return {ok:false,status:response.status};
+    return {ok:true,data:await response.json()};
+  } catch { return {ok:false,status:0}; }
+}
+async function post(path,payload) {
+  try {
+    const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)});
+    const data=await response.json();
+    return {ok:response.ok,data};
+  } catch { return {ok:false,data:{detail:'The local service did not respond.'}}; }
+}
+function rowData(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  return value.records || value.rows || value.items || [];
+}
+function currentMode(system) {
+  return system?.data_mode || 'UNAVAILABLE';
+}
+function setMode(system, failed) {
+  const mode = currentMode(system);
+  const pill = $('#mode-pill'), banner = $('#banner'), status = $('#sidebar-status');
+  pill.textContent = failed ? 'DISCONNECTED' : mode === 'SYNTHETIC' ? 'SYNTHETIC DATA' : mode === 'HISTORICAL_REPLAY' ? 'HISTORICAL REPLAY' : mode === 'AUTHORIZED_HISTORICAL' ? 'HISTORICAL DATA' : mode === 'AUTHORIZED_LIVE' ? 'AUTHORIZED LIVE DATA' : 'DATA UNAVAILABLE';
+  status.textContent = failed ? 'Backend unavailable' : 'Backend connected';
+  banner.hidden = false;
+  banner.className = 'banner' + (failed ? ' error' : '');
+  banner.textContent = failed
+    ? 'Unable to reach the local ARGUS backend. Check that it is running, then retry.'
+    : mode === 'SYNTHETIC'
+      ? 'Synthetic demonstration data · Values shown are generated fixtures, not live market observations.'
+      : mode === 'HISTORICAL_REPLAY'
+        ? 'Historical replay · Values are historical observations, not a live market feed.'
+        : mode === 'UNAVAILABLE'
+          ? 'Market data is unavailable. Provider access and data rights have not been verified.'
+          : 'Review the source and timestamp of each observation before using it.';
+}
+function renderNavigation() {
+  $('#navigation').innerHTML = pages.map(([id, title, icon]) => `<a href="#${id}" class="nav-link ${state.page === id ? 'active' : ''}" ${state.page === id ? 'aria-current="page"' : ''}><span class="nav-icon" aria-hidden="true">${icon}</span><span>${escapeHtml(title)}</span></a>`).join('');
+}
+function updateHeader() {
+  const page = pages.find(p => p[0] === state.page) || pages[0];
+  $('#breadcrumb').textContent = page[1]; $('#page-heading').textContent = page[1]; $('#page-description').textContent = page[3];
+  $('#page-eyebrow').textContent = ['health', 'settings'].includes(state.page) ? 'WORKSPACE CONFIGURATION' : 'RESEARCH WORKSPACE';
+  $('#page-actions').innerHTML = '';
+  renderNavigation();
+}
+function stat(label, value, sub, kind = '') {
+  return `<article class="stat"><div class="stat-label">${escapeHtml(label)}</div><div class="stat-value">${text(value)}</div><div class="stat-sub ${kind}">${escapeHtml(sub)}</div></article>`;
+}
+function overview(system, providers, scanner, opportunities, coverage, fundamentals, combined) {
+  const counts = system?.counts || {};
+  const providerList = providers?.providers || [];
+  const provider = providerList.find(p => p.id === 'upstox') || providerList[0];
+  const summaries = [
+    ['Constituents in registry', number(counts.instruments, 0)],
+    ['Provider mappings', number(counts.mappings, 0)],
+    ['Candles stored', number(counts.candles, 0)],
+    ['Fundamental snapshots', fundamentals ? number(fundamentals.total,0) : 'Unavailable'],
+    ['Technical contexts', number(scanner?.total, 0)],
+    ['Combined records', combined ? number(combined.total,0) : 'Unavailable'],
+  ];
+  return `<div class="summary-grid">
+    ${stat('Universe instruments', number(counts.instruments,0), 'Current local registry')}
+    ${stat('Technical contexts', number(scanner?.total,0), 'Available for screening')}
+    ${stat('Recorded opportunities', number(opportunities?.total,0), 'Expiry policy may be unset')}
+    ${stat('Financial snapshots', fundamentals ? number(fundamentals.total,0) : '—', 'Snapshots are not eligibility passes')}
+  </div><div class="section-grid">
+    ${panel('Screening overview','Current state of the local workspace',`<div class="summary-rows">${summaries.map(([k,v])=>`<div class="summary-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('')}</div><div class="note">Counts are based on locally stored records. A missing metric is shown as unavailable rather than zero.</div>`, '<a class="panel-link" href="#technical">Open technical screener</a>')}
+    ${panel('Data & system status','Connection and source visibility',`<div class="panel-body">
+      <div class="health-row"><span>Operating mode</span>${tag(currentMode(system), currentMode(system)==='SYNTHETIC'?'warn':'')}</div>
+      <div class="health-row"><span>Market feed</span>${tag(provider?.status || 'UNVERIFIED','warn')}</div>
+      <div class="health-row"><span>Financial data</span>${tag(coverage?.status || 'UNAVAILABLE')}</div>
+      <div class="health-row"><span>Last update</span><span class="mono">${timestamp(system?.last_update)}</span></div>
+      </div><div class="note">Authentication, licensing and live feed availability require independent verification.</div>`, '<a class="panel-link" href="#health">View status</a>')}
+  </div>`;
+}
+function toolbar({ kind = 'technical', total = 0 }) {
+  return `<div class="toolbar">
+    <label class="field search-field">Instrument<input id="filter-search" type="search" placeholder="Search symbol or company" value="${escapeHtml(state.search)}"></label>
+    <label class="field">Timeframe<select id="filter-timeframe"><option value="">All timeframes</option>${['5m','15m','60m','1d'].map(x=>`<option value="${x}" ${state.timeframe===x?'selected':''}>${x==='60m'?'1 hour':x==='1d'?'1 day':x}</option>`).join('')}</select></label>
+    ${kind==='technical' ? `<label class="field">Short-term trend<select id="filter-trend"><option value="">All trends</option>${['BULLISH','BEARISH','NEUTRAL','INSUFFICIENT_HISTORY'].map(x=>`<option value="${x}" ${state.trend===x?'selected':''}>${x.replaceAll('_',' ')}</option>`).join('')}</select></label>` : ''}
+    <button class="button" data-action="apply-filter">Apply filters</button><button class="button" data-action="clear-filter">Clear</button>
+    <span class="results-count">${number(total,0)} RECORDS</span>
+  </div>`;
+}
+function technicalTable(data, opportunity = false) {
+  const records = rowData(data);
+  const filtered = state.search ? records.filter(x=>String(x.instrument_id || '').toLowerCase().includes(state.search.toLowerCase())) : records;
+  const body = filtered.length ? `<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Timeframe</th><th>Close</th><th>5 / 20 trend</th><th>50 / 200 trend</th><th>Relative volume</th><th>Volume</th><th>Bar closed</th><th>Status</th><th></th></tr></thead><tbody>
+    ${filtered.map(item=>{ const s=item.snapshot || item; const t=s.trend || {}; return `<tr><td><a class="symbol" href="#company/${encodeURIComponent(item.instrument_id || s.instrument_id || '')}">${text(item.instrument_id || s.instrument_id)}</a><div class="muted">Instrument</div></td><td class="mono">${text(s.timeframe)}</td><td class="mono">${number(s.close)}</td><td>${trendTag(t['5/20'])}</td><td>${trendTag(t['50/200'])}</td><td class="mono">${s.rvol == null?'—':number(s.rvol)+'×'}</td><td>${tag(s.volume_confirmation || 'UNAVAILABLE',s.volume_confirmation==='CONFIRMED'?'good':'')}</td><td class="mono">${timestamp(s.candle_end)}</td><td>${tag(item.freshness || s.status || 'UNAVAILABLE',item.freshness==='STALE'?'warn':'')}</td><td><a href="#company/${encodeURIComponent(item.instrument_id || s.instrument_id || '')}" class="panel-link">Inspect</a></td></tr>`; }).join('')}
+    </tbody></table></div>` : empty(opportunity ? 'No recorded technical opportunities' : 'No matching technical states',opportunity ? 'Opportunities will appear when persisted technical signals are available. Expiry policy may be unset.' : 'Try a different filter or load an authorized or synthetic dataset.');
+  return panel(opportunity?'Opportunity records':'Technical states', opportunity?'Recorded technical opportunities; fundamental eligibility is not implied.':'Completed-candle indicator states from the local database', toolbar({kind:'technical',total:data?.total ?? records.length})+body+`<div class="note">Showing up to ${state.pageSize} records from offset ${state.offset}. Timestamps are displayed in Asia/Kolkata. ${opportunity?'A recorded opportunity is not automatically a current recommendation.':''}</div><div class="toolbar"><button class="button" data-action="previous" ${state.offset===0?'disabled':''}>Previous</button><button class="button" data-action="next" ${state.offset+state.pageSize >= (data?.total ?? 0)?'disabled':''}>Next</button></div>`);
+}
+function historyTable(data) {
+  const rows=rowData(data);
+  return panel('Signal history','Persisted technical changes and their causes', rows.length ? `<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Timeframe</th><th>Action</th><th>Type</th><th>Available at</th><th>Identifier</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="symbol">${text(r.instrument_id)}</td><td class="mono">${text(r.timeframe)}</td><td>${tag(r.action,r.action==='RETRACT'?'warn':'')}</td><td>${text(r.object_type)}</td><td class="mono">${timestamp(r.cause?.available_at || r.cause?.as_of)}</td><td class="mono muted">${escapeHtml(String(r.object_id || '').slice(0,16))}</td></tr>`).join('')}</tbody></table></div>` : empty('No signal history','Recorded events and corrections will appear after technical processing.'));
+}
+function alertsView(data) {
+  const rows=rowData(data);
+  const table=rows.length?'<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Timeframe</th><th>Action</th><th>Type</th><th>Recorded at</th><th>Status</th><th></th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+text(r.instrument_id)+'</td><td>'+text(r.timeframe)+'</td><td>'+tag(r.action)+'</td><td>'+text(r.object_type)+'</td><td>'+timestamp(r.timestamp)+'</td><td>'+tag(r.acknowledged?'ACKNOWLEDGED':'NEW')+'</td><td>'+
+      (r.acknowledged?'':'<button class="button" data-action="ack-alert" data-id="'+escapeHtml(r.id)+'">Acknowledge</button>')+'</td></tr>').join('')+
+    '</tbody></table></div>':empty('No alerts','Technical events and retractions appear here after processing.');
+  return panel('In-app alerts','Derived from persisted technical history',table+'<div class="note">External notifications are not configured. A screening alert is not a prediction.</div>'+pagination(data?.total??rows.length));
+}
+function fundamentalTable(data) {
+  const records=rowData(data);
+  const rows=state.search?records.filter(r=>String(r.instrument_id||'').toLowerCase().includes(state.search.toLowerCase())):records;
+  const columns=[['roe','ROE'],['roce','ROCE'],['operating_profit_margin','Operating margin'],['net_profit_margin','Net margin'],['revenue_cagr','Revenue CAGR'],['eps_growth','EPS growth'],['debt_to_equity','Debt / equity'],['interest_coverage','Interest cover'],['operating_cash_flow','Operating cash flow'],['free_cash_flow','Free cash flow'],['pe','P/E'],['peg','PEG'],['promoter_holding','Promoter holding'],['institutional_ownership','Institutional holding']];
+  const value=(m)=>m?.state==='VALID' && m.value!==null && m.value!==undefined ? number(m.value)+(m.unit==='percent'?'%':'') : '—';
+  const table=rows.length?`<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Eligibility</th><th>Sector</th>${columns.map(c=>`<th>${escapeHtml(c[1])}</th>`).join('')}<th>As of</th></tr></thead><tbody>${rows.map(row=>`<tr><td><a class="symbol" href="#company/${encodeURIComponent(row.instrument_id||'')}">${text(row.instrument_id)}</a></td><td>${tag(row.screen?.verdict || 'UNAVAILABLE',row.screen?.verdict==='PASS'?'good':'')}</td><td>${text(row.sector)}</td>${columns.map(([key])=>`<td class="mono" title="${escapeHtml(row.metrics?.[key]?.state || 'UNAVAILABLE')}">${value(row.metrics?.[key])}</td>`).join('')}<td class="mono">${timestamp(row.as_of)}</td></tr>`).join('')}</tbody></table></div>`:empty('No fundamental results','Financial metrics appear when compatible observations have been evaluated.');
+  return panel('Fundamental results','Metric values require valid, compatible source observations',toolbar({kind:'fundamental',total:data?.total??records.length})+table+'<div class="note">A dash indicates missing, unsupported or invalid data. Hover over a metric for its status. Values are not investment recommendations.</div>'+pagination(data?.total??records.length));
+}
+function pagination(total) {
+  return '<div class="toolbar"><button class="button" data-action="previous" '+(state.offset===0?'disabled':'')+'>Previous</button><button class="button" data-action="next" '+(state.offset+state.pageSize>=total?'disabled':'')+'>Next</button></div>';
+}
+function combinedTable(data) {
+  const records=rowData(data);
+  const rows=records.filter(r=>(!state.search||String(r.instrument_id||'').toLowerCase().includes(state.search.toLowerCase()))&&(!state.timeframe||r.timeframe===state.timeframe));
+  const table=rows.length?`<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Timeframe</th><th>Result</th><th>Fundamental</th><th>Short trend</th><th>Long trend</th><th>RVOL</th><th>Volume</th><th>Signal time</th><th>Lifecycle</th><th>Explanation</th></tr></thead><tbody>${rows.map(r=>{const t=r.technical?.snapshot||r.technical||{};return `<tr><td><a class="symbol" href="#company/${encodeURIComponent(r.instrument_id||'')}">${text(r.instrument_id)}</a></td><td class="mono">${text(r.timeframe)}</td><td>${tag(r.result)}</td><td>${tag(r.fundamental?.screen?.verdict||r.fundamental?.verdict||'UNAVAILABLE')}</td><td>${trendTag(t.trend?.['5/20'])}</td><td>${trendTag(t.trend?.['50/200'])}</td><td class="mono">${t.rvol==null?'—':number(t.rvol)+'×'}</td><td>${tag(t.volume_confirmation||'UNAVAILABLE')}</td><td class="mono">${timestamp(t.candle_end||t.available_at)}</td><td>${tag(r.lifecycle||'UNAVAILABLE')}</td><td title="${escapeHtml(r.explanation||'Unavailable')}">${text(r.explanation)}</td></tr>`;}).join('')}</tbody></table></div>`:empty('No combined opportunities','Combined results appear only when the required fundamental and technical evidence is available.');
+  return panel('Combined opportunity scanner','Fundamental eligibility and technical timing',toolbar({kind:'combined',total:data?.total??records.length})+table+'<div class="note">Missing inputs remain unavailable. A screening result does not predict returns.</div>'+pagination(data?.total??records.length));
+}
+function detailCard(label,value) { return `<div class="detail-block"><small>${escapeHtml(label)}</small><strong>${text(value)}</strong></div>`; }
+function companyView(id, instrument, scanner, history, fundamental) {
+  const item = instrument?.record;
+  const states = rowData(scanner);
+  if (!item && !states.length) return panel('Company lookup','Search the local instrument registry',`<div class="toolbar"><label class="field search-field">Instrument identifier<input id="company-search" value="${escapeHtml(id)}" placeholder="e.g. SYN-DEMO"></label><button class="button" data-action="company-search">Find instrument</button></div>`+empty(id?'Instrument not found':'Find a company','Enter an instrument identifier to inspect available records.'));
+  const f=rowData(fundamental).find(x=>x.instrument_id===id);
+  const meta=`<div class="detail-grid">${detailCard('Instrument',item?.symbol || id)}${detailCard('Company',item?.name || item?.company_name || 'Unavailable')}${detailCard('Sector',item?.sector || f?.sector || 'Unavailable')}${detailCard('Exchange',item?.exchange || 'Unavailable')}${detailCard('Listing status',item?.listing_status || 'Unverified')}${detailCard('Fundamental eligibility',f?.screen?.verdict || 'Unavailable')}</div>`;
+  const metrics=f?.metrics?Object.entries(f.metrics):[];
+  const financial=metrics.length?`<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th><th>Status</th></tr></thead><tbody>${metrics.map(([name,m])=>`<tr><td>${escapeHtml(name.replaceAll('_',' '))}</td><td class="mono">${m?.state==='VALID'&&m.value!=null?number(m.value)+(m.unit==='percent'?'%':''):'—'}</td><td>${tag(m?.state||'UNAVAILABLE')}</td></tr>`).join('')}</tbody></table></div><div class="note">Available as of ${timestamp(f.as_of)}. Missing or unsupported values are not zero.</div>`:empty('Financial data unavailable','Fundamental metrics and five-year trends require compatible, legitimately sourced observations.');
+  const trends=Object.entries(f?.trends||{});
+  const trendView=trends.length?'<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Annual observations, oldest to newest</th></tr></thead><tbody>'+
+    trends.map(([name,rows])=>'<tr><td>'+escapeHtml(name.replaceAll('_',' '))+'</td><td>'+rows.map(x=>'<span class="mono" title="'+escapeHtml(x.state||'UNAVAILABLE')+'">'+escapeHtml(x.period_end||'—')+': '+(x.state==='VALID'?number(x.value)+(x.unit==='percent'?'%':''):'—')+'</span>').join(' &nbsp; · &nbsp; ')+'</td></tr>').join('')+
+    '</tbody></table></div><div class="note">Periods and states are supplied by the financial engine; missing observations are not interpolated.</div>':empty('Trends unavailable','Historical financial observations have not been evaluated.');
+  return `${meta}<div class="section-grid">${panel('Technical detail','Latest persisted states by timeframe',states.length?`<div class="table-wrap"><table><thead><tr><th>Timeframe</th><th>5 / 20</th><th>50 / 200</th><th>RVOL</th></tr></thead><tbody>${states.map(row=>{const s=row.snapshot||row;return `<tr><td>${text(s.timeframe)}</td><td>${trendTag(s.trend?.['5/20'])}</td><td>${trendTag(s.trend?.['50/200'])}</td><td class="mono">${s.rvol==null?'—':number(s.rvol)+'×'}</td></tr>`;}).join('')}</tbody></table></div>`:empty('No technical state','No completed technical observations are stored for this instrument.'))}${panel('Financial intelligence','Source and reporting period are required',financial)}</div><div style="margin-top:14px">${panel('Financial trends','Five fiscal periods where available',trendView)}</div><div style="margin-top:14px">${historyTable(history)}</div>`;
+}
+function healthView(system, providers, coverage, quality) {
+  const counts=system?.counts||{};
+  const records=providers?.providers||[];
+  return `<div class="summary-grid">${stat('Operating mode',currentMode(system),'Source state')}${stat('Instruments',number(counts.instruments,0),'Local registry')}${stat('Mapped instruments',number(counts.mappings,0),'Provider identifiers')}${stat('Candles',number(counts.candles,0),'Stored records')}</div>
+    <div class="section-grid">${panel('Provider connections','Authentication and feed state',`<div class="panel-body">${records.length?records.map(p=>`<div class="health-row"><span>${text(p.id)}</span>${tag(p.status || p.authentication || 'UNVERIFIED','warn')}</div>`).join(''):empty('Provider status unavailable','The backend has not returned provider status.')}</div><div class="note">No credentials or account details are displayed.</div>`)}
+    ${panel('Data quality','Coverage and freshness',`<div class="panel-body"><div class="health-row"><span>Historical coverage</span>${tag(coverage?.status || 'UNVERIFIED')}</div><div class="health-row"><span>Quality assessment</span>${tag(quality?.status || 'UNVERIFIED')}</div><div class="health-row"><span>Last successful update</span><span class="mono">${timestamp(system?.last_update)}</span></div><div class="health-row"><span>Live subscriptions</span>${tag('UNVERIFIED','warn')}</div></div>`)}</div>`;
+}
+function unavailablePage(title, description, hint) {
+  return panel(title,description,`<div class="panel-body"><div class="callout warn">${escapeHtml(hint)}</div></div>`+empty('Not available in this workspace','This section needs its corresponding backend service and data before it can show results.'));
+}
+function watchlistView(data) {
+  const lists=rowData(data);
+  const list=lists.find(x=>x.name==='Default')||{name:'Default',instruments:[]};
+  const instruments=Array.isArray(list.instruments)?list.instruments:[];
+  return panel('Default watchlist','Saved locally for this workspace',
+    `<div class="panel-body"><div class="callout">Enter instrument identifiers separated by commas. Saving replaces the Default watchlist.</div><div class="toolbar" style="padding-left:0;border:0"><label class="field search-field">Instrument identifiers<input id="watchlist-instruments" value="${escapeHtml(instruments.join(', '))}" placeholder="e.g. SYN-DEMO"></label><button class="button primary" data-action="save-watchlist">Save watchlist</button><span id="watchlist-message" class="message" role="status"></span></div></div>`+
+    (instruments.length?`<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Details</th></tr></thead><tbody>${instruments.map(id=>`<tr><td class="symbol">${text(id)}</td><td><a class="panel-link" href="#company/${encodeURIComponent(id)}">Inspect</a></td></tr>`).join('')}</tbody></table></div>`:empty('Watchlist is empty','Add one or more instrument identifiers above to save them.'))+
+    '<div class="note">Identifiers are saved locally; inclusion does not imply an investment recommendation.</div>');
+}
+function settingsView(data) {
+  const c=data?.config || data?.configuration || data;
+  if(!c?.screening || !c?.freshness) return unavailablePage('Strategy settings','Screening configuration','The settings service returned an unsupported configuration shape.');
+  state.settings=JSON.parse(JSON.stringify(c));
+  const fields=[
+    ['roe_percent_gt','ROE threshold (%)',c.screening.roe_percent_gt],
+    ['roce_percent_gt','ROCE threshold (%)',c.screening.roce_percent_gt],
+    ['revenue_cagr_percent_gt','Revenue CAGR threshold (%)',c.screening.revenue_cagr_percent_gt],
+    ['debt_equity_lt','Maximum debt / equity',c.screening.debt_equity_lt],
+    ['interest_coverage_gt','Minimum interest coverage',c.screening.interest_coverage_gt],
+    ['rvol_threshold','Relative volume threshold',c.rvol_threshold],
+    ['rvol_lookback','Relative volume lookback',c.rvol_lookback],
+    ['market_seconds','Market freshness (seconds)',c.freshness.market_seconds],
+    ['fundamentals_days','Fundamental freshness (days)',c.freshness.fundamentals_days],
+  ];
+  const policies=c.fundamental_policies||{};
+  const policyFields=[['eps_growth_policy','Minimum EPS growth (%)'],['margin_consistency','Minimum annual margin (%)'],
+    ['reasonable_pe','Maximum P/E'],['reasonable_peg','Maximum PEG'],['promoter_ownership','Minimum promoter holding (%)'],
+    ['institutional_ownership','Minimum institutional holding (%)'],['operating_cash_flow_policy','Minimum operating cash flow'],
+    ['freshness_max_days','Maximum fundamental age (days)']];
+  const policyControls='<div class="note">Optional client policies: leave blank until agreed. Strict eligibility remains insufficient while required policies are unset.</div><div class="settings-grid">'+
+    '<label class="field">Revenue consistency<select id="policy-revenue_consistency"><option value="">Unset</option><option value="strictly_increasing" '+(policies.revenue_consistency==='strictly_increasing'?'selected':'')+'>Strictly increasing</option></select></label>'+
+    '<label class="field">Earnings consistency<select id="policy-earnings_consistency"><option value="">Unset</option><option value="positive" '+(policies.earnings_consistency==='positive'?'selected':'')+'>Positive</option><option value="strictly_increasing" '+(policies.earnings_consistency==='strictly_increasing'?'selected':'')+'>Strictly increasing</option></select></label>'+
+    policyFields.map(([id,label])=>'<label class="field">'+escapeHtml(label)+'<input id="policy-'+id+'" type="number" step="any" value="'+escapeHtml(policies[id]??'')+'" placeholder="Unset"></label>').join('')+'</div>';
+  return panel('Screening configuration','Provisional settings, subject to client approval',
+    `<div class="panel-body"><div class="callout warn">These thresholds are configurable assumptions; they have not been validated as a source of returns. Weighted ranking is unavailable until scoring policies are approved.</div><div class="settings-grid" style="margin-top:18px">${fields.map(([id,label,value])=>`<label class="field">${escapeHtml(label)}<input id="setting-${id}" type="number" step="any" value="${escapeHtml(value)}"></label>`).join('')}<label class="field">Screening mode<select id="setting-mode"><option value="strict" ${c.screening.mode==='strict'?'selected':''}>Strict screening</option><option value="weighted" disabled ${c.screening.mode==='weighted'?'selected':''}>Weighted ranking unavailable</option></select></label></div>${policyControls}<div class="setting-actions"><button class="button primary" data-action="save-settings">Save settings</button><button class="button" data-action="reset-settings">Restore proposed defaults</button><span class="message" id="settings-message" role="status"></span></div></div><div class="note">Configuration version: ${text(data.fingerprint || data.version || c.schema_version)}. Policy values remain unset unless explicitly supplied.</div>`);
+}
+async function render() {
+  const request=++state.requests;
+  updateHeader();
+  $('#view').innerHTML='<div class="empty"><div class="spinner"></div>Loading workspace…</div>';
+  const sys = await get('/api/v1/system/status');
+  if(request!==state.requests)return;
+  setMode(sys.data,!sys.ok);
+  if(!sys.ok) {
+    $('#view').innerHTML=panel('Connection unavailable','The local service did not respond',empty('Unable to load data','Start the local backend and retry. No data is being shown as live.',true));
+    return;
+  }
+  const system=sys.data, params={timeframe:state.timeframe, short_trend:state.trend, search:state.search, limit:state.pageSize,offset:state.offset};
+  let html='';
+  if(state.page==='overview') {
+    const [providers,scanner,opportunities,coverage,fundamentals,combined]=await Promise.all([optional('/api/v1/providers'),optional('/api/v1/technical/scanner',{limit:1}),optional('/api/v1/technical/opportunities',{limit:1}),optional('/api/v1/data/coverage'),optional('/api/v1/fundamental/scanner',{limit:1}),optional('/api/v1/opportunities',{limit:1})]);
+    html=overview(system,providers,scanner,opportunities,coverage,fundamentals,combined);
+  } else if(state.page==='technical') {
+    const response=await get('/api/v1/technical/scanner',params);
+    html=response.ok?technicalTable(response.data):panel('Technical states','Local technical data',empty('Technical data unavailable','The scanner service could not return data.',true));
+  } else if(state.page==='opportunities') {
+    const response=await get('/api/v1/opportunities',{timeframe:state.timeframe,search:state.search,limit:state.pageSize,offset:state.offset});
+    html=response.ok?combinedTable(response.data):panel('Combined opportunities','Fundamental and technical screening',empty('Combined screening unavailable','The combined opportunity service is unavailable.',true));
+  } else if(state.page==='history') {
+    const data=await optional('/api/v1/technical/history',{limit:100}); html=data?historyTable(data):unavailablePage('Signal history','Technical events and corrections','Signal history is not available from the current backend.');
+  } else if(state.page==='alerts') {
+    const data=await optional('/api/v1/alerts',{limit:state.pageSize,offset:state.offset}); html=data?alertsView(data):unavailablePage('Alerts','In-app alerts','Alerts are unavailable from the local service.');
+  } else if(state.page==='company') {
+    const id=decodeURIComponent(location.hash.split('/')[1] || '');
+    const [instrument,scanner,history,fundamental]=id?await Promise.all([optional('/api/v1/instruments/'+encodeURIComponent(id)),optional('/api/v1/technical/scanner',{instrument:id,limit:20}),optional('/api/v1/technical/history',{instrument:id,limit:20}),optional('/api/v1/fundamental/scanner',{instrument:id,limit:500})]):[null,null,null,null];
+    html=companyView(id,instrument,scanner,history,fundamental);
+  } else if(state.page==='health') {
+    const [providers,coverage,quality]=await Promise.all([optional('/api/v1/providers'),optional('/api/v1/data/coverage'),optional('/api/v1/data/quality')]); html=healthView(system,providers,coverage,quality);
+  } else if(state.page==='fundamental') {
+    const response=await get('/api/v1/fundamental/scanner',{search:state.search,limit:state.pageSize,offset:state.offset});
+    html=response.ok?fundamentalTable(response.data):unavailablePage('Fundamental screening','Financial metrics and eligibility','Financial statement coverage and screening are not currently available. No missing figures are treated as zero.');
+  } else if(state.page==='watchlists') {
+    const response=await get('/api/v1/watchlists');
+    html=response.ok?watchlistView(response.data):unavailablePage('Watchlists','Saved instruments','Watchlist persistence is not available through this service.');
+  } else if(state.page==='replay') {
+    html=panel('Technical backtest','Evaluate stored synthetic candles with explicit assumptions',
+      '<div class="panel-body"><div class="callout warn">Synthetic fixture calendar only. Signals use completed bars and entry occurs at the next available bar open. This is not a trading order.</div><div class="settings-grid"><label class="field">Instrument ID<input id="backtest-id" value="SYN-FIN-0000"></label><label class="field">Timeframe<select id="backtest-timeframe"><option>1d</option><option>60m</option><option>15m</option><option>5m</option></select></label><label class="field">Holding bars<input id="backtest-holding" type="number" value="5" min="1" max="1000"></label><label class="field">Costs per side (bps)<input id="backtest-cost" type="number" value="10" min="0" max="1000"></label><label class="field">Slippage per side (bps)<input id="backtest-slippage" type="number" value="5" min="0" max="1000"></label></div><div class="setting-actions"><button class="button primary" data-action="run-backtest">Run backtest</button></div><div id="backtest-result" role="status"></div></div>');
+  } else {
+    const response=await get('/api/v1/settings');
+    html=response.ok?settingsView(response.data):unavailablePage('Strategy settings','Screening configuration','Editable and persisted strategy settings are not available through this service.');
+  }
+  if(request===state.requests) $('#view').innerHTML=html;
+}
+function route() {
+  const id=(location.hash.slice(1).split('/')[0]||'overview');
+  state.page=pages.some(p=>p[0]===id)?id:'overview';
+  state.offset=0; state.search=''; state.timeframe=''; state.trend='';
+  $('.sidebar').classList.remove('open');
+  render();
+}
+document.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-action]');
+  if(!button)return;
+  const action=button.dataset.action;
+  if(action==='refresh')render();
+  if(action==='apply-filter'){state.search=$('#filter-search')?.value.trim()||'';state.timeframe=$('#filter-timeframe')?.value||'';state.trend=$('#filter-trend')?.value||'';state.offset=0;render();}
+  if(action==='clear-filter'){state.search='';state.timeframe='';state.trend='';state.offset=0;render();}
+  if(action==='previous'){state.offset=Math.max(0,state.offset-state.pageSize);render();}
+  if(action==='next'){state.offset+=state.pageSize;render();}
+  if(action==='company-search'){const id=$('#company-search')?.value.trim();if(id)location.hash='company/'+encodeURIComponent(id);}
+  if(action==='ack-alert'){
+    button.disabled=true;
+    const response=await post('/api/v1/alerts/'+encodeURIComponent(button.dataset.id)+'/acknowledge',{});
+    button.disabled=false;
+    if(response.ok)render(); else button.textContent='Retry';
+  }
+  if(action==='run-backtest'){
+    const instrument_id=$('#backtest-id')?.value.trim(), holding_bars=Number($('#backtest-holding')?.value),
+          cost_bps=Number($('#backtest-cost')?.value), slippage_bps=Number($('#backtest-slippage')?.value);
+    const target=$('#backtest-result');
+    if(!instrument_id || !Number.isInteger(holding_bars) || holding_bars<1 || !Number.isFinite(cost_bps) || cost_bps<0 || !Number.isFinite(slippage_bps) || slippage_bps<0) {
+      target.textContent='Enter a valid instrument and nonnegative costs.';return;
+    }
+    button.disabled=true;
+    const response=await post('/api/v1/backtest/run',{instrument_id,timeframe:$('#backtest-timeframe').value,holding_bars,cost_bps,slippage_bps});
+    button.disabled=false;
+    if(!response.ok) { target.textContent=response.data?.detail || 'Backtest failed.';return; }
+    const d=response.data;
+    target.innerHTML='<div class="summary-rows">'+
+      [['Signals',number(d.signal_count,0)],['Simulated trades',number(d.trade_count,0)],
+       ['Win rate',d.win_rate==null?'—':number(Number(d.win_rate)*100)+'%'],
+       ['Net compounded return',d.net_compounded_return==null?'—':number(Number(d.net_compounded_return)*100)+'%'],
+       ['Maximum drawdown',d.max_drawdown==null?'—':number(Number(d.max_drawdown)*100)+'%']].map(([label,v])=>'<div class="summary-row"><span>'+escapeHtml(label)+'</span><b>'+escapeHtml(v)+'</b></div>').join('')+
+      '</div><div class="note">'+(d.limitations||[]).map(escapeHtml).join(' · ')+'</div>';
+  }
+  if(action==='save-watchlist'){
+    const values=($('#watchlist-instruments')?.value||'').split(',').map(x=>x.trim()).filter(Boolean);
+    const message=$('#watchlist-message');
+    if(values.length>500){message.textContent='Maximum 500 identifiers.';return;}
+    button.disabled=true;
+    const response=await put('/api/v1/watchlists/Default',{instruments:[...new Set(values)]});
+    button.disabled=false;
+    if(response.ok)render();else message.textContent='Could not save watchlist. Check the backend and retry.';
+  }
+  if(action==='reset-settings'){
+    const values={roe_percent_gt:15,roce_percent_gt:15,revenue_cagr_percent_gt:10,debt_equity_lt:1,interest_coverage_gt:3,rvol_threshold:1.5,rvol_lookback:20,market_seconds:120,fundamentals_days:120};
+    Object.entries(values).forEach(([k,v])=>{const input=$('#setting-'+k);if(input)input.value=v;});
+    document.querySelectorAll('[id^="policy-"]').forEach(input=>{input.value='';});
+    $('#setting-mode').value='strict';
+    $('#settings-message').textContent='Defaults loaded; save to apply.';
+  }
+  if(action==='save-settings'){
+    const config=JSON.parse(JSON.stringify(state.settings||{}));
+    const fields=['roe_percent_gt','roce_percent_gt','revenue_cagr_percent_gt','debt_equity_lt','interest_coverage_gt','rvol_threshold','rvol_lookback','market_seconds','fundamentals_days'];
+    const values=Object.fromEntries(fields.map(k=>[k,Number($('#setting-'+k)?.value)]));
+    const message=$('#settings-message');
+    if(fields.some(k=>!Number.isFinite(values[k])) || values.debt_equity_lt<=0 || values.interest_coverage_gt<0 || values.rvol_threshold<=0 || !Number.isInteger(values.rvol_lookback) || values.rvol_lookback<1 || !Number.isInteger(values.market_seconds) || values.market_seconds<1 || !Number.isInteger(values.fundamentals_days) || values.fundamentals_days<1){
+      message.textContent='Enter valid positive thresholds and whole-number lookbacks.';return;
+    }
+    Object.assign(config.screening,{roe_percent_gt:values.roe_percent_gt,roce_percent_gt:values.roce_percent_gt,revenue_cagr_percent_gt:values.revenue_cagr_percent_gt,debt_equity_lt:values.debt_equity_lt,interest_coverage_gt:values.interest_coverage_gt,mode:$('#setting-mode').value});
+    Object.assign(config,{rvol_threshold:values.rvol_threshold,rvol_lookback:values.rvol_lookback});
+    Object.assign(config.freshness,{market_seconds:values.market_seconds,fundamentals_days:values.fundamentals_days});
+    const policyNames=['eps_growth_policy','margin_consistency','reasonable_pe','reasonable_peg','promoter_ownership','institutional_ownership','operating_cash_flow_policy','freshness_max_days'];
+    config.fundamental_policies={revenue_consistency:$('#policy-revenue_consistency').value||null,earnings_consistency:$('#policy-earnings_consistency').value||null};
+    for(const name of policyNames){const raw=$('#policy-'+name).value.trim();config.fundamental_policies[name]=raw===''?null:Number(raw);}
+    if(policyNames.some(name=>config.fundamental_policies[name]!==null&&!Number.isFinite(config.fundamental_policies[name]))){message.textContent='Policy values must be valid numbers.';return;}
+    button.disabled=true;
+    const response=await put('/api/v1/settings',config);
+    button.disabled=false;
+    message.textContent=response.ok?'Settings saved. Existing projections are not recalculated automatically.':'Settings were not saved. Check the values and retry.';
+  }
+});
+document.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.id==='company-search'){event.preventDefault();document.querySelector('[data-action="company-search"]')?.click();}});
+$('#refresh').addEventListener('click',render);
+$('#menu-toggle').addEventListener('click',()=>$('.sidebar').classList.toggle('open'));
+window.addEventListener('hashchange',route);
+route();

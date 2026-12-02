@@ -1,0 +1,28 @@
+{
+  "M3": [
+    "non-income fundamentals normalization",
+    "statement compatibility",
+    "financial coverage and provider preflight"
+  ],
+  "release": [
+    "actual HTTP transport",
+    "clean installation",
+    "dependency vulnerability review",
+    "cross-module security",
+    "authentic full-universe validation"
+  ],
+  "external": [
+    "authorized data access",
+    "live subscription testing",
+    "written market-data usage rights"
+  ],
+  "technical": [
+    "adversarial ingestion closure",
+    "session-aware live candle builder",
+    "complete streaming replay",
+    "correction and retraction",
+    "restart recovery",
+    "complete live protocol and decoding",
+    "signal service and performance measurement"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "data_mode": "SYNTHETIC",
+  "instruments": 500,
+  "contexts": 2000,
+  "historical_candles": 402000,
+  "streaming_updates": 20000,
+  "streaming_crossover_events": 3000,
+  "streaming_opportunities": 500,
+  "rejected": 0,
+  "duplicate_updates": 0,
+  "query_seconds": 0.1726,
+  "database_bytes": 309796864,
+  "bootstrap_seconds": 167.014,
+  "streaming_seconds": 41.395,
+  "updates_per_second": 483.15,
+  "mean_ms": 2.07,
+  "p50_ms": 1.892,
+  "p95_ms": 3.057,
+  "p99_ms": 5.828,
+  "max_ms": 42.713,
+  "output_hash": "f8779897592aa55bfdb9714e799ba7fdbc1c81c84332a7dc584e78e3fe7d10b1",
+  "total_seconds": 216.379,
+  "rss_bytes": null,
+  "restart": "DB reopen counts verified; interrupted replay equivalence NOT TESTED",
+  "limitations": [
+    "fixture calendar not verified NSE history",
+    "no market-event streaming or historical correction in this workload",
+    "latency measures repo.process including SQLite writes",
+    "no live access or HTTP transport"
+  ]
+}

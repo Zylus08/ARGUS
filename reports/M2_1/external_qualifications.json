@@ -1,0 +1,7 @@
+{
+  "E01": "PARTIAL: injected lifecycle boundary; no official protobuf decoder or complete Upstox WebSocket",
+  "E02": "BLOCKED: no authorized live test",
+  "E03": "BLOCKED: socketpair restriction",
+  "E04": "BLOCKED: clean installation not verified",
+  "E05": "BLOCKED: usage rights not cleared"
+}
