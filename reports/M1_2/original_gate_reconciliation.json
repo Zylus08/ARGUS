@@ -1,0 +1,5 @@
+{
+  "m1": "../M1_1/original_m1_gates.json",
+  "m1_1": "../M1_1/recovery_gates.json",
+  "note": "Original matrices preserved; C03 and C04 now pass, other historical obligations require independent reassessment and are not automatically closed."
+}

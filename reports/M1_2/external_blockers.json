@@ -1,0 +1,5 @@
+{
+  "api_transport": "independent socketpair and asyncio timeouts in M1.1",
+  "clean_install": "offline cache contained no FastAPI wheel; clean environment not validated",
+  "authentic_data": "no authorized calls; credentials, coverage and rights unverified"
+}

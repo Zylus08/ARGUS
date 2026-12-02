@@ -1,0 +1,104 @@
+{
+  "gates": [
+    {
+      "id": "R01",
+      "name": "Baseline preservation",
+      "status": "PASS"
+    },
+    {
+      "id": "R02",
+      "name": "Failure reproduction",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R03",
+      "name": "Artifact generation",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R04",
+      "name": "Resource lifecycle",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R05",
+      "name": "Packaging reproducibility",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "R06",
+      "name": "Temporal calendar",
+      "status": "PASS"
+    },
+    {
+      "id": "R07",
+      "name": "Warm-up integrity",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R08",
+      "name": "Provider integration",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R09",
+      "name": "Financial contracts",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R10",
+      "name": "Financial coverage",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R11",
+      "name": "Preflight",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R12",
+      "name": "Numerical references",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R13",
+      "name": "Clean synthetic integration",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R14",
+      "name": "Adversarial integration",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R15",
+      "name": "Restart recovery",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R16",
+      "name": "API service correctness",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R17",
+      "name": "API transport",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "R18",
+      "name": "Security",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R19",
+      "name": "Performance evidence",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "R20",
+      "name": "Git reproducibility",
+      "status": "PARTIAL"
+    }
+  ]
+}

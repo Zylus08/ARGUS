@@ -1,0 +1,11 @@
+# M1.2 handoff
+
+**Engineering verdict: ENGINEERING FOUNDATION INCOMPLETE. External data verdict: BLOCKED BY DATA ACCESS AND UNRESOLVED USAGE RIGHTS. M2: NOT READY.** C01, C03 and C04 pass; C02 and C05–C11 remain partial; C12 remains blocked. See `acceptance_gates.json`; M1 and M1.1 matrices are referenced in `original_gate_reconciliation.json`.
+
+The existing synthetic integration script now requests fixture bars, validates canonical data and session boundaries through `run_pipeline`, stores revisions and audits each context from persisted rows using the fixture calendar. Two runs each reconciled 500/500 synthetic instruments and stored 427,000 candles; each audited 2,000 contexts with 2,000 ready. Run 1: 30.680 s ingestion, 10.584 s audit, 42.177 s total, 13,918 candles/s; run 2: 30.657 s ingestion, 10.662 s audit, 42.242 s total, 13,929 candles/s. Both used 300,224,512-byte databases, verified restart, and yielded identical audit outputs. RSS was not measured. These are synthetic benchmark results, not exchange or live feed performance. HTTP was blocked. Financial audit used empty inputs, so the full required integrated workflow is incomplete.
+
+Two adversarial integration tests pass for missing interval, duplicate, invalid OHLC, provisional revision and provider interruption. Other required scenarios remain untested through the integrated path; see `adversarial_results.json`. Endpoint adapters for non-income fundamentals remain raw/unverified, and preflight sample/full-universe auditing remains incomplete. No authentic access or licensing is verified.
+
+Tests: `python -m pytest -q -k 'not test_api_fixture_and_routes'`: 40 passed, 1 deselected, 3 subtests passed. M0 reference command passed 3 tests. The excluded test is the previously isolated socketpair/asyncio environment restriction; the full suite has not passed. Clean install remains unverified. The fixture calendar is not an official historical NSE calendar.
+
+Next: complete the financial fixture integration, all adversarial cases, endpoint contracts and preflight; expand reference and security tests; rerun both complete certification workloads and full regression. Verify HTTP on a host that supports local socket pairs. Preserve prior evidence and obtain data licensing separately. No client acceptance or production-readiness claim is made.

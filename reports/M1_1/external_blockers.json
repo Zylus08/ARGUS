@@ -1,0 +1,7 @@
+{
+  "broker_credentials": "not used",
+  "authentic_coverage": "unverified",
+  "usage_rights": "unresolved",
+  "network_or_sockets": "socketpair and asyncio independently timed out",
+  "offline_wheels": "no FastAPI wheel found with pip --no-index"
+}

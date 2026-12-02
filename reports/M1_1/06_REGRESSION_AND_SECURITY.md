@@ -1,0 +1,7 @@
+# Regression and security evidence
+
+The targeted financial coverage run is recorded in [04](04_PROVIDER_AND_FINANCIAL_COVERAGE.md). The parent workstream reported an interim run of 35 passing tests excluding the blocked API transport test; the final test accounting and exact commands must be taken from the parent-produced test report/manifest after all changes. This interim number is not a claim that the full suite passed.
+
+Existing provider tests exercise missing credentials, bounded retry/error translation, documentation-shaped response contracts and a synthetic sentinel token. Upstox request code uses a bearer header, disables redirect forwarding, bounds response size and retries, and translates network errors without logging response bodies or secrets. Offline preflight and synthetic providers do not require credentials. These are code and fixture-test observations, not proof of live authentication or a complete security certification. No brokerage order route is intended; a complete route/security review and dependency vulnerability audit remain required before release.
+
+Windows asyncio transport verification previously stalled at socket-pair setup; distinguish route/application checks, ASGI requests and real localhost transport. See parent-generated environment diagnostics and regression accounting for the actual current status. No API transport pass should be inferred solely from unit or service-level checks. Resource cleanup, performance and restart claims are reported in the parent integration evidence, not inferred from provider tests.

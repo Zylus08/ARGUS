@@ -1,0 +1,7 @@
+{
+  "diagnostics": "environment_diagnostics.json",
+  "benchmark": "synthetic/performance_results.json",
+  "tests": "test_accounting.json",
+  "limitations": "07_ACCEPTANCE_GATES.md",
+  "prior_evidence": "../M1/"
+}

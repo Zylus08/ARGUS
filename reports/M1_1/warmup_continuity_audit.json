@@ -1,0 +1,6 @@
+{
+  "status": "PARTIAL",
+  "source": "tests/test_temporal.py",
+  "full_universe": "not performed",
+  "fixture_calendar": "synthetic, unverified"
+}

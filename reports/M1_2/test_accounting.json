@@ -1,0 +1,9 @@
+{
+  "m0_reference_passed": 3,
+  "pytest_passed": 40,
+  "pytest_deselected": 1,
+  "subtests_passed": 3,
+  "deselection": "API test blocked by independent socketpair and asyncio timeouts in M1.1",
+  "command": "python -m pytest -q -k 'not test_api_fixture_and_routes'",
+  "full_suite_passed": false
+}

@@ -1,0 +1,8 @@
+{
+  "run1": "run1/result.json",
+  "run2": "run2/result.json",
+  "audits": "warmup_audit.json",
+  "tests": "test_accounting.json",
+  "prior": "../M1_1/",
+  "financial": "financial_coverage.json"
+}

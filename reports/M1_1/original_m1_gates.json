@@ -1,0 +1,154 @@
+{
+  "gates": [
+    {
+      "id": "M1-G01",
+      "name": "M0 evidence",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "id": "M1-G02",
+      "name": "environment",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G03",
+      "name": "domain",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G04",
+      "name": "configuration",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G05",
+      "name": "constituent parser",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "id": "M1-G06",
+      "name": "provider parser",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "id": "M1-G07",
+      "name": "reconciliation",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "id": "M1-G08",
+      "name": "fixture provider",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "id": "M1-G09",
+      "name": "replay",
+      "before": "PASS",
+      "after": "PASS"
+    },
+    {
+      "id": "M1-G10",
+      "name": "Upstox contracts",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G11",
+      "name": "preflight",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G12",
+      "name": "coverage audit",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G13",
+      "name": "historical ingestion",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G14",
+      "name": "sessions",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G15",
+      "name": "persistence",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G16",
+      "name": "API",
+      "before": "BLOCKED",
+      "after": "BLOCKED"
+    },
+    {
+      "id": "M1-G17",
+      "name": "mathematical reference",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G18",
+      "name": "synthetic integration",
+      "before": "FAIL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G19",
+      "name": "security",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G20",
+      "name": "evidence",
+      "before": "PARTIAL",
+      "after": "PARTIAL"
+    },
+    {
+      "id": "M1-G21",
+      "name": "authentic reconciliation",
+      "before": "BLOCKED",
+      "after": "BLOCKED"
+    },
+    {
+      "id": "M1-G22",
+      "name": "authorized sample",
+      "before": "BLOCKED",
+      "after": "BLOCKED"
+    },
+    {
+      "id": "M1-G23",
+      "name": "authentic historical",
+      "before": "BLOCKED",
+      "after": "BLOCKED"
+    },
+    {
+      "id": "M1-G24",
+      "name": "authentic fundamental",
+      "before": "BLOCKED",
+      "after": "BLOCKED"
+    },
+    {
+      "id": "M1-G25",
+      "name": "usage rights",
+      "before": "BLOCKED",
+      "after": "BLOCKED"
+    }
+  ]
+}

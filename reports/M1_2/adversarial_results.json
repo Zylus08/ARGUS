@@ -1,0 +1,20 @@
+{
+  "status": "PARTIAL",
+  "automated_tests": 2,
+  "command": "python -m pytest -q tests/test_integrated_adversarial.py",
+  "tested": [
+    "duplicate",
+    "missing eligible bar",
+    "invalid OHLC",
+    "provisional revision",
+    "provider interruption"
+  ],
+  "remaining": [
+    "missing and negative volume",
+    "incompatible adjustment",
+    "invalid session",
+    "mapping ambiguity",
+    "mixed financial basis",
+    "artifact and persistence failure through integrated path"
+  ]
+}

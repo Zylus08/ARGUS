@@ -139,6 +139,22 @@ class FixtureProvider(Provider, InstrumentProvider, HistoricalProvider, Fundamen
                            'data_status': 'STALE' if self.scenario == 'stale' else ('INVALID' if self.scenario == 'invalid' else 'VALID')})
         return result
 
+    def session_candles(self, instrument_id: str, timeframe: str, intervals: list[dict]) -> list[dict]:
+        """Generate deterministic synthetic provider payloads for supplied fixture intervals."""
+        self._check()
+        rows = []
+        for item in intervals:
+            rows.append({'instrument_id': instrument_id, 'timeframe': timeframe,
+                         'session_id': item['session_id'], 'start': item['start'].isoformat(),
+                         'end': item['end'].isoformat(), 'available_at': item['end'].isoformat(),
+                         'open': 100.0, 'high': 102.0, 'low': 99.0, 'close': 101.0,
+                         'volume': None if self.scenario == 'missing' else (-1 if self.scenario == 'invalid' else 1000),
+                         'source': 'fixture', 'data_mode': 'SYNTHETIC', 'adjustment_basis': 'fixture-unadjusted',
+                         'revision': 1, 'finalized': True,
+                         'provenance': {'source': 'fixture', 'retrieved_at': '2025-12-31T00:00:00+00:00',
+                                        'data_mode': 'SYNTHETIC'}})
+        return rows
+
     def fundamentals(self, instrument_id: str) -> list[dict[str, Any]]:
         self._check()
         return [{'instrument_id': instrument_id, 'field': 'revenue', 'period': str(year),

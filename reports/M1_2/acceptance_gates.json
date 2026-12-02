@@ -1,0 +1,65 @@
+{
+  "verdict": "ENGINEERING FOUNDATION INCOMPLETE",
+  "gates": [
+    {
+      "id": "C01",
+      "name": "Historical evidence preserved",
+      "status": "PASS"
+    },
+    {
+      "id": "C02",
+      "name": "Canonical integration path",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C03",
+      "name": "Session-aware dataset",
+      "status": "PASS"
+    },
+    {
+      "id": "C04",
+      "name": "Continuity audit all contexts",
+      "status": "PASS"
+    },
+    {
+      "id": "C05",
+      "name": "Two complete provider-integrated runs",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C06",
+      "name": "Adversarial integration",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C07",
+      "name": "Financial contracts and coverage",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C08",
+      "name": "Preflight paths",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C09",
+      "name": "Mathematical reference",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C10",
+      "name": "Resource and security",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C11",
+      "name": "Full regression and performance",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C12",
+      "name": "API and clean install",
+      "status": "BLOCKED"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "data_mode": "SYNTHETIC",
+  "instruments": 500,
+  "timeframes": 4,
+  "candles_per_context": 201,
+  "warmup_status": {
+    "counts": 201,
+    "qualification": "COUNT_ONLY_UNVERIFIED_CONTIGUITY_AND_FINALITY",
+    "sma": {
+      "5": true,
+      "20": true,
+      "50": true,
+      "200": true
+    },
+    "first_5_20_cross": true,
+    "first_50_200_cross": true,
+    "rvol": true
+  },
+  "reconciliation_counts": {
+    "MATCHED": 500,
+    "UNMATCHED": 0,
+    "AMBIGUOUS": 0,
+    "INELIGIBLE": 0,
+    "INVALID": 0
+  },
+  "counts": {
+    "instruments": 500,
+    "snapshots": 1,
+    "memberships": 500,
+    "mappings": 500,
+    "candles": 402000
+  },
+  "ingestion": {
+    "inserted": 402000,
+    "duplicates": 0
+  },
+  "ingestion_seconds": 88.613,
+  "candles_per_second": 4537,
+  "total_seconds": 90.952,
+  "sampled_peak_process_rss_bytes": 100737024,
+  "database_bytes": 231112704,
+  "api_status_latency_ms": null,
+  "api_latency_method": "one in-process HTTPX ASGI request; includes full data-mode inspection; not network latency",
+  "limitations": [
+    "synthetic records and fixture calendar; not authentic market sessions",
+    "no live network, actual provider, technical computation or browser",
+    "API skipped if latency is null",
+    "RSS sampled every 50 ms; single run; temporary SQLite database removed after run"
+  ]
+}

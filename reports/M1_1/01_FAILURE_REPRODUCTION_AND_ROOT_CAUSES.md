@@ -1,0 +1,7 @@
+# Failure diagnosis
+
+M0 tests passed 3; M1 non-API baseline passed 21. `python scripts/recovery_diagnostics.py` launches isolated 8-second probes: filesystem and SQLite lifecycle passed, socketpair and minimal asyncio independently timed out, as did the API test. These observations support an environment restriction, without identifying the underlying sandbox policy or proving application transport correctness. The API factory and OpenAPI registration succeeded separately. No socket primitives were patched.
+
+The original OSError 22 was not independently reproduced under the same conditions; root cause remains unresolved. The former script wrote a 7.6 MB JSON string directly and leaked the SQLite handle on exceptions. `argus.artifacts.write_json` now streams JSON to a temporary file in the target directory and atomically replaces the destination; the integration uses a context-owned Store. The repaired run completed artifact writing, but that does not establish the cause of the previous failure. Resource tests cover rollback, closure and temporary artifact cleanup. The original failed M1 evidence was not overwritten.
+
+An offline `python -m pip download --no-index ... fastapi` returned no matching distribution: a clean installation was not established, and no claim about all possible online access is made. The current Git repository and baseline were already present; no initialization was performed.
