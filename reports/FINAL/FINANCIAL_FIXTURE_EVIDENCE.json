@@ -1,0 +1,1359 @@
+{
+  "data_mode": "SYNTHETIC",
+  "as_of": "2025-01-01T00:00:00Z",
+  "instrument_count": 500,
+  "strict_verdicts": {
+    "PASS": 100,
+    "INSUFFICIENT": 200,
+    "UNSUPPORTED": 150,
+    "FAIL": 50
+  },
+  "ranking_states": {
+    "VALID": 200,
+    "INSUFFICIENT": 150,
+    "UNSUPPORTED": 150
+  },
+  "variants": {
+    "complete": 50,
+    "missing_cash_flow": 50,
+    "recent_listing": 50,
+    "bank": 50,
+    "nbfc": 50,
+    "insurer": 50,
+    "negative_earnings": 50,
+    "mixed_basis": 50,
+    "unknown_availability": 50,
+    "restated": 50
+  },
+  "metric_states": {
+    "roe:VALID": 350,
+    "roce:VALID": 350,
+    "operating_profit_margin:VALID": 350,
+    "net_profit_margin:VALID": 300,
+    "revenue_cagr:VALID": 300,
+    "eps_growth:VALID": 350,
+    "operating_cash_flow:VALID": 300,
+    "debt_to_equity:VALID": 350,
+    "interest_coverage:VALID": 300,
+    "free_cash_flow:VALID": 300,
+    "pe:VALID": 500,
+    "peg:VALID": 500,
+    "promoter_holding:VALID": 500,
+    "institutional_ownership:VALID": 500,
+    "debt:VALID": 350,
+    "revenue_yoy:VALID": 350,
+    "eps_cagr:VALID": 250,
+    "cash_conversion:VALID": 200,
+    "capital_expenditure:VALID": 300,
+    "fii_holding:VALID": 500,
+    "dii_holding:VALID": 500,
+    "mutual_fund_ownership:VALID": 500,
+    "promoter_pledging:VALID": 500,
+    "operating_cash_flow:MISSING": 50,
+    "free_cash_flow:MISSING": 50,
+    "cash_conversion:MISSING": 50,
+    "capital_expenditure:MISSING": 50,
+    "revenue_cagr:MISSING": 50,
+    "eps_cagr:MISSING": 50,
+    "roe:UNSUPPORTED": 150,
+    "roce:UNSUPPORTED": 150,
+    "operating_profit_margin:UNSUPPORTED": 150,
+    "net_profit_margin:UNSUPPORTED": 150,
+    "revenue_cagr:UNSUPPORTED": 150,
+    "eps_growth:UNSUPPORTED": 150,
+    "operating_cash_flow:UNSUPPORTED": 150,
+    "debt_to_equity:UNSUPPORTED": 150,
+    "interest_coverage:UNSUPPORTED": 150,
+    "free_cash_flow:UNSUPPORTED": 150,
+    "debt:UNSUPPORTED": 150,
+    "revenue_yoy:UNSUPPORTED": 150,
+    "eps_cagr:UNSUPPORTED": 150,
+    "cash_conversion:UNSUPPORTED": 150,
+    "capital_expenditure:UNSUPPORTED": 150,
+    "eps_cagr:INVALID": 50,
+    "cash_conversion:INVALID": 50,
+    "net_profit_margin:INCOMPATIBLE_BASIS": 50,
+    "cash_conversion:INCOMPATIBLE_BASIS": 50,
+    "interest_coverage:MISSING": 50
+  },
+  "elapsed_seconds": 2.46,
+  "sample": {
+    "instrument_id": "SYN-FIN-0000",
+    "metrics": {
+      "roe": {
+        "metric": "roe",
+        "state": "VALID",
+        "value": "36.71666666666666666666666667",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "net_income_common",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "net_income_common",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "common_equity",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "common_equity",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "common_equity",
+            "period_end": "2023-03-31",
+            "available_at": "2023-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "common_equity",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "roce": {
+        "metric": "roce",
+        "state": "VALID",
+        "value": "17.5",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "ebit",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "ebit",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "total_assets",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "total_assets",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "current_liabilities",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "current_liabilities",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "total_assets",
+            "period_end": "2023-03-31",
+            "available_at": "2023-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "total_assets",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "current_liabilities",
+            "period_end": "2023-03-31",
+            "available_at": "2023-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "current_liabilities",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "operating_profit_margin": {
+        "metric": "operating_profit_margin",
+        "state": "VALID",
+        "value": "22.03613926840017628911414720",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "operating_profit",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "operating_profit",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "revenue",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "revenue",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "net_profit_margin": {
+        "metric": "net_profit_margin",
+        "state": "VALID",
+        "value": "24.27280740414279418245923314",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "net_profit",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "net_profit",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "revenue",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "revenue",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "revenue_cagr": {
+        "metric": "revenue_cagr",
+        "state": "VALID",
+        "value": "11.99985273593215174424814665912930",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "revenue",
+            "period_end": "2019-03-31",
+            "available_at": "2019-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "revenue",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "revenue",
+            "period_end": "2020-03-31",
+            "available_at": "2020-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "revenue",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "revenue",
+            "period_end": "2021-03-31",
+            "available_at": "2021-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "revenue",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "revenue",
+            "period_end": "2022-03-31",
+            "available_at": "2022-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "revenue",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "revenue",
+            "period_end": "2023-03-31",
+            "available_at": "2023-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "revenue",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "revenue",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "revenue",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "eps_growth": {
+        "metric": "eps_growth",
+        "state": "VALID",
+        "value": "16.66666666666666666666666666666667",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "adjusted_diluted_eps",
+            "period_end": "2023-03-31",
+            "available_at": "2023-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "adjusted_diluted_eps",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "adjusted_diluted_eps",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "adjusted_diluted_eps",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "operating_cash_flow": {
+        "metric": "operating_cash_flow",
+        "state": "VALID",
+        "value": "30",
+        "unit": "crore",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "operating_cash_flow",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "operating_cash_flow",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "debt_to_equity": {
+        "metric": "debt_to_equity",
+        "state": "VALID",
+        "value": "0.25",
+        "unit": "ratio",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "short_term_borrowings",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "short_term_borrowings",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "long_term_borrowings",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "long_term_borrowings",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "current_maturities",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "current_maturities",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "total_equity",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "total_equity",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "interest_coverage": {
+        "metric": "interest_coverage",
+        "state": "VALID",
+        "value": "5.833333333333333333333333333",
+        "unit": "ratio",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "ebit",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "ebit",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "interest_expense",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "interest_expense",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "free_cash_flow": {
+        "metric": "free_cash_flow",
+        "state": "VALID",
+        "value": "20",
+        "unit": "crore",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "operating_cash_flow",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "operating_cash_flow",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "capital_expenditure_outflow",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "capital_expenditure_outflow",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "pe": {
+        "metric": "pe",
+        "state": "VALID",
+        "value": "1E+1",
+        "unit": "ratio",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "price_per_share",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "price_per_share",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "current",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "diluted_ttm_eps",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "diluted_ttm_eps",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "ttm",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "peg": {
+        "metric": "peg",
+        "state": "VALID",
+        "value": "0.5",
+        "unit": "ratio",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "price_per_share",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "price_per_share",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "current",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "diluted_ttm_eps",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "diluted_ttm_eps",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "ttm",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "forecast_eps_growth_percent",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "forecast_eps_growth_percent",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "percent",
+            "frequency": "current",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "promoter_holding": {
+        "metric": "promoter_holding",
+        "state": "VALID",
+        "value": "48",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "promoter_holding",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "promoter_holding",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "percent",
+            "frequency": "quarterly",
+            "category_definition": "synthetic promoter group",
+            "denominator_type": "total_outstanding_shares"
+          }
+        ],
+        "reason": ""
+      },
+      "institutional_ownership": {
+        "metric": "institutional_ownership",
+        "state": "VALID",
+        "value": "22",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "institutional_ownership",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "institutional_ownership",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "percent",
+            "frequency": "quarterly",
+            "category_definition": "synthetic FII plus DII; disjoint categories",
+            "denominator_type": "total_outstanding_shares"
+          }
+        ],
+        "reason": ""
+      },
+      "debt": {
+        "metric": "debt",
+        "state": "VALID",
+        "value": "30",
+        "unit": "crore",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "short_term_borrowings",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "short_term_borrowings",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "long_term_borrowings",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "long_term_borrowings",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "current_maturities",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "current_maturities",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "revenue_yoy": {
+        "metric": "revenue_yoy",
+        "state": "VALID",
+        "value": "12.00098722774109952489664959585364",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "revenue",
+            "period_end": "2023-03-31",
+            "available_at": "2023-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "revenue",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "revenue",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "revenue",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "eps_cagr": {
+        "metric": "eps_cagr",
+        "state": "VALID",
+        "value": "28.47351571234393386794330654186750",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "adjusted_diluted_eps",
+            "period_end": "2019-03-31",
+            "available_at": "2019-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "adjusted_diluted_eps",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "adjusted_diluted_eps",
+            "period_end": "2020-03-31",
+            "available_at": "2020-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "adjusted_diluted_eps",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "adjusted_diluted_eps",
+            "period_end": "2021-03-31",
+            "available_at": "2021-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "adjusted_diluted_eps",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "adjusted_diluted_eps",
+            "period_end": "2022-03-31",
+            "available_at": "2022-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "adjusted_diluted_eps",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "adjusted_diluted_eps",
+            "period_end": "2023-03-31",
+            "available_at": "2023-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "adjusted_diluted_eps",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "adjusted_diluted_eps",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "adjusted_diluted_eps",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "currency_per_share",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "cash_conversion": {
+        "metric": "cash_conversion",
+        "state": "VALID",
+        "value": "0.6808896958692691783931003177",
+        "unit": "ratio",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "operating_cash_flow",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "operating_cash_flow",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          },
+          {
+            "field": "net_profit",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "net_profit",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "capital_expenditure": {
+        "metric": "capital_expenditure",
+        "state": "VALID",
+        "value": "10",
+        "unit": "crore",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "capital_expenditure_outflow",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "capital_expenditure_outflow",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "crore",
+            "frequency": "annual",
+            "category_definition": null,
+            "denominator_type": null
+          }
+        ],
+        "reason": ""
+      },
+      "fii_holding": {
+        "metric": "fii_holding",
+        "state": "VALID",
+        "value": "8",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "fii_holding",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "fii_holding",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "percent",
+            "frequency": "quarterly",
+            "category_definition": "synthetic foreign institutions; percent of total shares",
+            "denominator_type": "total_outstanding_shares"
+          }
+        ],
+        "reason": ""
+      },
+      "dii_holding": {
+        "metric": "dii_holding",
+        "state": "VALID",
+        "value": "14",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "dii_holding",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "dii_holding",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "percent",
+            "frequency": "quarterly",
+            "category_definition": "synthetic domestic institutions; percent of total shares",
+            "denominator_type": "total_outstanding_shares"
+          }
+        ],
+        "reason": ""
+      },
+      "mutual_fund_ownership": {
+        "metric": "mutual_fund_ownership",
+        "state": "VALID",
+        "value": "5",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "mutual_fund_ownership",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "mutual_fund_ownership",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "percent",
+            "frequency": "quarterly",
+            "category_definition": "synthetic mutual funds; subset of DII, do not add to DII",
+            "denominator_type": "total_outstanding_shares"
+          }
+        ],
+        "reason": ""
+      },
+      "promoter_pledging": {
+        "metric": "promoter_pledging",
+        "state": "VALID",
+        "value": "3",
+        "unit": "percent",
+        "period_end": "2024-03-31",
+        "inputs": [
+          {
+            "field": "promoter_pledging",
+            "period_end": "2024-03-31",
+            "available_at": "2024-06-01T00:00:00+00:00",
+            "revision": "original",
+            "source": "synthetic fixture; not market data",
+            "source_field": "promoter_pledging",
+            "basis": "consolidated",
+            "currency": "INR",
+            "unit": "percent",
+            "frequency": "quarterly",
+            "category_definition": "synthetic pledged shares as percent of promoter holding",
+            "denominator_type": "promoter_shares"
+          }
+        ],
+        "reason": ""
+      }
+    },
+    "screen": {
+      "verdict": "PASS",
+      "criteria": [
+        {
+          "metric": "roe",
+          "state": "VALID",
+          "passed": true,
+          "operator": "gt",
+          "threshold": "15",
+          "value": "36.71666666666666666666666667",
+          "reason": ""
+        },
+        {
+          "metric": "roce",
+          "state": "VALID",
+          "passed": true,
+          "operator": "gt",
+          "threshold": "15",
+          "value": "17.5",
+          "reason": ""
+        },
+        {
+          "metric": "revenue_cagr",
+          "state": "VALID",
+          "passed": true,
+          "operator": "gt",
+          "threshold": "10",
+          "value": "11.99985273593215174424814665912930",
+          "reason": ""
+        },
+        {
+          "metric": "debt_to_equity",
+          "state": "VALID",
+          "passed": true,
+          "operator": "lt",
+          "threshold": "1",
+          "value": "0.25",
+          "reason": ""
+        },
+        {
+          "metric": "interest_coverage",
+          "state": "VALID",
+          "passed": true,
+          "operator": "gt",
+          "threshold": "3",
+          "value": "5.833333333333333333333333333",
+          "reason": ""
+        },
+        {
+          "metric": "free_cash_flow",
+          "state": "VALID",
+          "passed": true,
+          "operator": "gt",
+          "threshold": "0",
+          "value": "20",
+          "reason": ""
+        },
+        {
+          "metric": "revenue_consistency",
+          "state": "VALID",
+          "passed": true,
+          "operator": "increasing",
+          "threshold": "0",
+          "value": "181.52",
+          "reason": ""
+        },
+        {
+          "metric": "earnings_consistency",
+          "state": "VALID",
+          "passed": true,
+          "operator": "all_gt",
+          "threshold": "0",
+          "value": "44.06",
+          "reason": ""
+        },
+        {
+          "metric": "operating_profit_margin_trend",
+          "state": "VALID",
+          "passed": true,
+          "operator": "all_gt",
+          "threshold": "0",
+          "value": "22.03613926840017628911414720",
+          "reason": ""
+        },
+        {
+          "metric": "net_profit_margin_trend",
+          "state": "VALID",
+          "passed": true,
+          "operator": "all_gt",
+          "threshold": "0",
+          "value": "24.27280740414279418245923314",
+          "reason": ""
+        },
+        {
+          "metric": "eps_growth_policy",
+          "state": "VALID",
+          "passed": true,
+          "operator": "gt",
+          "threshold": "0",
+          "value": "16.66666666666666666666666666666667",
+          "reason": ""
+        },
+        {
+          "metric": "reasonable_pe",
+          "state": "VALID",
+          "passed": true,
+          "operator": "lt",
+          "threshold": "20",
+          "value": "1E+1",
+          "reason": ""
+        },
+        {
+          "metric": "reasonable_peg",
+          "state": "VALID",
+          "passed": true,
+          "operator": "lt",
+          "threshold": "1",
+          "value": "0.5",
+          "reason": ""
+        },
+        {
+          "metric": "promoter_ownership",
+          "state": "VALID",
+          "passed": true,
+          "operator": "gt",
+          "threshold": "10",
+          "value": "48",
+          "reason": ""
+        },
+        {
+          "metric": "institutional_ownership",
+          "state": "VALID",
+          "passed": true,
+          "operator": "gt",
+          "threshold": "10",
+          "value": "22",
+          "reason": ""
+        },
+        {
+          "metric": "operating_cash_flow_policy",
+          "state": "VALID",
+          "passed": true,
+          "operator": "gt",
+          "threshold": "0",
+          "value": "30",
+          "reason": ""
+        }
+      ],
+      "policy_unset": [],
+      "evaluated_criteria": 16,
+      "total_configured_criteria": 16,
+      "limitation": "Policies are configurable assumptions, not return predictions."
+    },
+    "ranking": {
+      "state": "VALID",
+      "score": "100.0000",
+      "coverage": "1.0000",
+      "data_completeness": "1",
+      "eligibility": "PASS",
+      "minimum_coverage": "0.9",
+      "weights": {
+        "profitability": "0.25",
+        "growth": "0.25",
+        "strength": "0.25",
+        "valuation": "0.15",
+        "ownership": "0.10"
+      },
+      "criteria": [
+        {
+          "category": "profitability",
+          "criterion": "roe",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "profitability",
+          "criterion": "roce",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "profitability",
+          "criterion": "operating_profit_margin_trend",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "profitability",
+          "criterion": "net_profit_margin_trend",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "growth",
+          "criterion": "revenue_cagr",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "growth",
+          "criterion": "revenue_consistency",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "growth",
+          "criterion": "earnings_consistency",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "growth",
+          "criterion": "eps_growth_policy",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "strength",
+          "criterion": "debt_to_equity",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "strength",
+          "criterion": "interest_coverage",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "strength",
+          "criterion": "free_cash_flow",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "strength",
+          "criterion": "operating_cash_flow_policy",
+          "weight": "0.0625",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "valuation",
+          "criterion": "reasonable_pe",
+          "weight": "0.075",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "valuation",
+          "criterion": "reasonable_peg",
+          "weight": "0.075",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "ownership",
+          "criterion": "promoter_ownership",
+          "weight": "0.05",
+          "state": "VALID",
+          "passed": true
+        },
+        {
+          "category": "ownership",
+          "criterion": "institutional_ownership",
+          "weight": "0.05",
+          "state": "VALID",
+          "passed": true
+        }
+      ],
+      "reason": "Fixed-weight lower bound; missing criteria contribute zero; not a probability."
+    }
+  },
+  "limitations": [
+    "Fixtures and assumptions are synthetic and not client-approved.",
+    "No authentic financial data, company coverage, provider access or prediction validity is asserted.",
+    "Ranking uses proposed fixed weights and supplied coverage floor, not calibrated probabilities."
+  ]
+}

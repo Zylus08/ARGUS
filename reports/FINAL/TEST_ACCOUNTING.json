@@ -1,11 +1,10 @@
 {
-  "python": "110 passed, 3 subtests passed",
+  "python": "127 passed, 3 subtests passed, 1 deprecation warning",
   "command": "data\\verify_venv\\Scripts\\python.exe -m pytest -q",
   "frontend": "npm run build and npm test passed",
-  "http": "scripts/http_smoke.py passed outside socket-restricted sandbox",
-  "dependency_audit": "pip-audit -r requirements-lock-win-py312.txt: no known vulnerabilities found at time of run",
-  "limitations": [
-    "Python suite ran with local sockets outside sandbox",
-    "audit is not a security certification"
-  ]
+  "http": "500-instrument synthetic replay and 80-context settings rebuild verified over loopback HTTP",
+  "browser": "actual synthetic replay toggle and resulting opportunity table verified; screenshot synthetic_replay_opportunities.png; full browser matrix incomplete",
+  "provider": "official schema offline roundtrip and fake transport; no authenticated provider calls",
+  "dependency_audit": "prior audit of Windows/Python 3.12 baseline reported no known vulnerabilities; optional live packages not included in that prior audit",
+  "packaging": "isolated wheel build passed; installed-wheel end-to-end check pending"
 }

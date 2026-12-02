@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark light">
     <title>ARGUS — Market Intelligence</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/app/style.css">
-    <script type="module" src="/app/app.js?v=4"></script>
+    <script type="module" src="/app/app.js?v=5"></script>
   </head>
   <body>
     <div id="app">
@@ -20,7 +21,7 @@
       <main>
         <header class="topbar">
           <div class="topbar-left"><button class="menu-toggle" aria-label="Toggle navigation" id="menu-toggle">☰</button><span class="breadcrumb">WORKSPACE</span><span class="crumb-divider">/</span><strong id="breadcrumb">Overview</strong></div>
-          <div class="top-actions"><span class="mode-pill" id="mode-pill">CHECKING DATA</span><button class="icon-button" id="refresh" aria-label="Refresh data" title="Refresh data">↻</button><span class="user-badge" title="Private workspace">P</span></div>
+          <div class="top-actions"><span class="mode-pill" id="mode-pill">CHECKING DATA</span><button class="button" id="replay-toggle" hidden>Enable synthetic replay</button><button class="icon-button" id="refresh" aria-label="Refresh data" title="Refresh data">↻</button><span class="user-badge" title="Private workspace">P</span></div>
         </header>
         <div id="banner" class="banner" role="status" hidden></div>
         <div class="content">

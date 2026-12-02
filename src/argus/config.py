@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -58,6 +59,21 @@ class FundamentalPolicies(Record):
     freshness_max_days: int | None = Field(default=None,gt=0)
 
 
+class RankingConfig(Record):
+    minimum_coverage: Decimal | None = Field(default=None, gt=0, le=1)
+    profitability: Decimal = Field(default=Decimal('0.25'), gt=0)
+    growth: Decimal = Field(default=Decimal('0.25'), gt=0)
+    strength: Decimal = Field(default=Decimal('0.25'), gt=0)
+    valuation: Decimal = Field(default=Decimal('0.15'), gt=0)
+    ownership: Decimal = Field(default=Decimal('0.10'), gt=0)
+
+    @model_validator(mode='after')
+    def weights_sum_to_one(self):
+        if sum((self.profitability,self.growth,self.strength,self.valuation,self.ownership)) != Decimal('1'):
+            raise ValueError('ranking category weights must sum exactly to one')
+        return self
+
+
 class AppConfig(Record):
     schema_version: Literal['1'] = '1'
     data_mode: Literal['SYNTHETIC', 'HISTORICAL_REPLAY', 'AUTHORIZED_HISTORICAL', 'AUTHORIZED_LIVE'] = 'SYNTHETIC'
@@ -70,10 +86,12 @@ class AppConfig(Record):
     warmup_completed_candles: int = Field(default=201, ge=201)
     rvol_lookback: int = Field(default=20, ge=1)
     rvol_threshold: float = Field(default=1.5, gt=0)
+    opportunity_expiry_seconds: int | None = Field(default=None, gt=0)
     freshness: FreshnessConfig = Field(default_factory=FreshnessConfig)
     rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig)
     screening: ScreeningConfig = Field(default_factory=ScreeningConfig)
     fundamental_policies: FundamentalPolicies = Field(default_factory=FundamentalPolicies)
+    ranking: RankingConfig = Field(default_factory=RankingConfig)
     strategies: list[StrategyProfile] = Field(default_factory=list)
 
     @model_validator(mode='after')

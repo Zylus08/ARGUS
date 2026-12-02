@@ -1,0 +1,25 @@
+{
+  "status": "PASS_FOR_TESTED_FIXTURE",
+  "data_mode": "SYNTHETIC",
+  "uninterrupted": {
+    "hash": "80ad217e5898b4c5a0906e3f2d1a8c7afb6cfce331c4a9dbd5776d86215fd7f0",
+    "corrected_contexts": 12,
+    "duplicate_corrections": 12,
+    "retractions": 24
+  },
+  "interrupted": {
+    "hash": "80ad217e5898b4c5a0906e3f2d1a8c7afb6cfce331c4a9dbd5776d86215fd7f0",
+    "corrected_contexts": 12,
+    "duplicate_corrections": 12,
+    "retractions": 24
+  },
+  "restart_after_corrections": 6,
+  "elapsed_seconds": 13.505,
+  "coverage": "500 instruments and 2000 persisted contexts; 12 corrected contexts across 3 instruments and 4 timeframes",
+  "compared": "all technical states and histories, fundamental snapshots, settings/version records, acknowledged alerts and corrected candles",
+  "limitations": [
+    "not a combined 20,000-update stream with corrections",
+    "no financial revision or provider network interruption",
+    "synthetic fixture calendar"
+  ]
+}

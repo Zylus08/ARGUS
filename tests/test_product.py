@@ -39,3 +39,18 @@ def test_fundamental_screen_uses_saved_configuration(tmp_path):
     criterion=next(c for c in result['screen']['criteria'] if c['metric']=='roce')
     assert criterion['threshold']=='20.0' and result['configuration_fingerprint']==config.fingerprint()
     assert result['ranking']['state']=='UNAVAILABLE'
+
+
+def test_fundamental_only_identity_and_decision_time_are_instrument_specific(tmp_path):
+    path=tmp_path/'identities.sqlite'
+    with Store(path) as db:
+        with db.transaction():
+            for name in ('A','B'):
+                db.put_record('fundamental_snapshot',name,{'instrument_id':name,
+                    'as_of':'2024-01-01T00:00:00Z','screen':{'verdict':'PASS'}})
+    when=datetime(2024,2,1,tzinfo=timezone.utc)
+    records=opportunities(path,mode='fundamental',evaluation_at=when)['records']
+    assert len({row['id'] for row in records})==2
+    assert all(row['decision_at']==when.isoformat() for row in records)
+    later=opportunities(path,mode='fundamental',evaluation_at=datetime(2024,2,2,tzinfo=timezone.utc))['records']
+    assert [row['id'] for row in later]==[row['id'] for row in records]

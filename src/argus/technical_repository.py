@@ -62,7 +62,7 @@ class TechnicalRepository:
     transaction discards the in-memory scanner; next call reconstructs it.
     """
 
-    def __init__(self, store, sessions, *, expiry_seconds=None):
+    def __init__(self, store, sessions, *, expiry_seconds=None, rvol_lookback=20, rvol_threshold=1.5):
         if not sessions:
             raise ValueError('a versioned session calendar is required')
         self.store = store
@@ -74,13 +74,15 @@ class TechnicalRepository:
         if expiry_seconds is not None and (type(expiry_seconds) is not int or expiry_seconds < 1):
             raise ValueError('expiry_seconds must be a positive integer or unset')
         self.expiry_seconds = expiry_seconds
+        self.rvol_lookback, self.rvol_threshold = rvol_lookback, rvol_threshold
         self._scanners = {}
         # Identical calendars share immutable interval-index maps across contexts.
         self._interval_cache = {}
         self._calendar_versions = {}
 
     def _new_scanner(self):
-        scanner = TechnicalScanner(sessions=self.sessions)
+        scanner = TechnicalScanner(sessions=self.sessions, rvol_lookback=self.rvol_lookback,
+                                   rvol_threshold=self.rvol_threshold)
         scanner._interval_cache = self._interval_cache
         scanner._calendar_versions = self._calendar_versions
         return scanner

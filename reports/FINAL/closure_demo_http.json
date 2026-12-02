@@ -1,0 +1,44 @@
+{
+  "data_mode": "SYNTHETIC",
+  "evaluation_mode": "SYNTHETIC_REPLAY",
+  "replay_as_of": "2025-01-01T00:00:00Z",
+  "system_counts": {
+    "instruments": 500,
+    "snapshots": 1,
+    "memberships": 500,
+    "mappings": 500,
+    "candles": 402000,
+    "records": 6708
+  },
+  "system_http_ms": 2076.65,
+  "fundamental": {
+    "total": 500,
+    "outcomes": {
+      "PASS": 100,
+      "INSUFFICIENT": 200,
+      "UNSUPPORTED": 150,
+      "FAIL": 50
+    },
+    "http_page_ms": [
+      9498.4
+    ]
+  },
+  "combined": {
+    "total": 668,
+    "outcomes": {
+      "MATCH": 136,
+      "INSUFFICIENT_DATA": 464,
+      "NO_MATCH": 68
+    },
+    "http_page_ms": [
+      9813.49,
+      5664.75
+    ]
+  },
+  "current_first_page_matches": 0,
+  "limitations": [
+    "provisional synthetic policies, not approved client policy",
+    "no authentic provider, calendar, historical coverage or feed verification",
+    "current-time first page only checked for matches"
+  ]
+}

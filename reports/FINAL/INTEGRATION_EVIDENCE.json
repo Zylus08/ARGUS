@@ -1,31 +1,111 @@
 {
-  "data_mode": "SYNTHETIC",
-  "system_counts": {
-    "instruments": 500,
-    "snapshots": 1,
-    "memberships": 500,
-    "mappings": 500,
-    "candles": 402000,
-    "records": 6340
+  "demo_http": {
+    "data_mode": "SYNTHETIC",
+    "evaluation_mode": "SYNTHETIC_REPLAY",
+    "replay_as_of": "2025-01-01T00:00:00Z",
+    "system_counts": {
+      "instruments": 500,
+      "snapshots": 1,
+      "memberships": 500,
+      "mappings": 500,
+      "candles": 402000,
+      "records": 6708
+    },
+    "system_http_ms": 2076.65,
+    "fundamental": {
+      "total": 500,
+      "outcomes": {
+        "PASS": 100,
+        "INSUFFICIENT": 200,
+        "UNSUPPORTED": 150,
+        "FAIL": 50
+      },
+      "http_page_ms": [
+        9498.4
+      ]
+    },
+    "combined": {
+      "total": 668,
+      "outcomes": {
+        "MATCH": 136,
+        "INSUFFICIENT_DATA": 464,
+        "NO_MATCH": 68
+      },
+      "http_page_ms": [
+        9813.49,
+        5664.75
+      ]
+    },
+    "current_first_page_matches": 0,
+    "limitations": [
+      "provisional synthetic policies, not approved client policy",
+      "no authentic provider, calendar, historical coverage or feed verification",
+      "current-time first page only checked for matches"
+    ]
   },
-  "fundamental_snapshots": 500,
-  "technical_contexts": 2000,
-  "combined_records": 668,
-  "sample_combined_result": "INSUFFICIENT_DATA",
-  "search_0499_fundamental": 1,
-  "search_0499_technical": 4,
-  "backtest_signals": 1,
-  "backtest_trades": 0,
-  "http_ms": {
-    "system": 1951.34,
-    "fundamental": 888.21,
-    "technical": 146.19,
-    "combined": 715.16
+  "settings_http": {
+    "status": "PASS",
+    "data_mode": "SYNTHETIC",
+    "contexts": 80,
+    "rvol_threshold": 2,
+    "elapsed_seconds": 3.49,
+    "projection_status": {
+      "technical_projection_status": "CURRENT",
+      "configuration_fingerprint": "e0b0c7ccd85000a33c0aeaf34197e60851c91457a77207712cfabfd181188f93",
+      "recomputed_contexts": 80
+    },
+    "limitation": "single small synthetic dataset; other strategy profiles are unsupported"
+  },
+  "aggregation": {
+    "data_mode": "SYNTHETIC",
+    "instruments": 500,
+    "timeframes": [
+      "5m",
+      "15m",
+      "60m",
+      "1d"
+    ],
+    "sessions": 2,
+    "underlying_trade_events": 4000,
+    "aggregator_pushes": 16000,
+    "completed_bars": 7000,
+    "partial_hour_bars": 1000,
+    "scanner_statuses": {
+      "VALID": 7000
+    },
+    "elapsed_seconds": 3.101,
+    "limitations": [
+      "only two fixture sessions and sparse synthetic trades",
+      "same underlying complete-trade events across timeframes",
+      "does not test live provider transport, corrections, or exchange OHLC equivalence"
+    ]
+  },
+  "correction_restart": {
+    "status": "PASS_FOR_TESTED_FIXTURE",
+    "data_mode": "SYNTHETIC",
+    "uninterrupted": {
+      "hash": "80ad217e5898b4c5a0906e3f2d1a8c7afb6cfce331c4a9dbd5776d86215fd7f0",
+      "corrected_contexts": 12,
+      "duplicate_corrections": 12,
+      "retractions": 24
+    },
+    "interrupted": {
+      "hash": "80ad217e5898b4c5a0906e3f2d1a8c7afb6cfce331c4a9dbd5776d86215fd7f0",
+      "corrected_contexts": 12,
+      "duplicate_corrections": 12,
+      "retractions": 24
+    },
+    "restart_after_corrections": 6,
+    "elapsed_seconds": 13.505,
+    "coverage": "500 instruments and 2000 persisted contexts; 12 corrected contexts across 3 instruments and 4 timeframes",
+    "compared": "all technical states and histories, fundamental snapshots, settings/version records, acknowledged alerts and corrected candles",
+    "limitations": [
+      "not a combined 20,000-update stream with corrections",
+      "no financial revision or provider network interruption",
+      "synthetic fixture calendar"
+    ]
   },
   "limitations": [
-    "one local synthetic run",
-    "client policies and expiry unset",
-    "not live market or exchange latency",
-    "fixture calendar unverified; no authorized provider data"
+    "Workloads were separately executed; not one fully integrated adversarial run."
   ]
 }

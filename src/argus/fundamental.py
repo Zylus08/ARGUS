@@ -27,6 +27,14 @@ _CASH = {'operating_cash_flow', 'free_cash_flow', 'debt', 'capital_expenditure'}
 _OWNERSHIP = {'promoter_holding','institutional_ownership','fii_holding','dii_holding','mutual_fund_ownership','promoter_pledging'}
 
 
+def _requires_financial_policy(sector):
+    """Conservatively flag known and broad financial labels for manual policy."""
+    label=str(sector or '').strip().casefold()
+    if label in ('', 'unknown', 'unverified'):
+        return True
+    return any(fragment in label for fragment in ('bank', 'nbfc', 'financial', 'finance', 'insur'))
+
+
 def _timestamp(value):
     if isinstance(value, str):
         value = datetime.fromisoformat(value.replace('Z', '+00:00'))
@@ -70,7 +78,8 @@ def _result(name, state, *, value=None, period=None, unit=None, inputs=(), reaso
                             revision=o.get('revision'), source=o.get('source'),
                             source_field=o.get('source_field', o['field']),
                             basis=o.get('basis'), currency=o.get('currency'), unit=o.get('unit'),
-                            frequency=o.get('frequency')) for o in inputs],
+                            frequency=o.get('frequency'),category_definition=o.get('category_definition'),
+                            denominator_type=o.get('denominator_type')) for o in inputs],
             'reason': reason}
 
 
@@ -140,8 +149,7 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
     selected, warnings = _select(observations, decision)
     annual_dates = sorted({period for field, period, freq, scope in selected if freq == 'annual' and scope == basis})
     latest = annual_dates[-1] if annual_dates else None
-    sector_name = str(sector or 'unknown').strip().lower()
-    financial = sector_name in FINANCIAL_SECTORS or sector_name in ('unknown', 'unverified', '')
+    financial = _requires_financial_policy(sector)
 
     def get(field, period=None, frequency='annual'):
         if period is None:
@@ -264,8 +272,9 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
             value,row=get(name,frequency='quarterly')
             if row.get('unit') != 'percent' or not 0 <= value <= 100:
                 raise _Unavailable('INVALID', 'Ownership must be a percentage between 0 and 100.')
-            if name == 'institutional_ownership' and not row.get('category_definition'):
-                raise _Unavailable('UNVERIFIED', 'Institutional category definition is missing.')
+            denominator = 'promoter_shares' if name == 'promoter_pledging' else 'total_outstanding_shares'
+            if not row.get('category_definition') or row.get('denominator_type') != denominator:
+                raise _Unavailable('UNVERIFIED', f'Ownership category and denominator ({denominator}) must be explicit.')
             return value,[row]
         raise _Unavailable('UNSUPPORTED','Metric not supported.')
 
@@ -437,3 +446,64 @@ def strict_screen(snapshot, thresholds=None, policies=None):
     else: verdict='PASS'
     return {'verdict':verdict,'criteria':criteria,'policy_unset':unset,'evaluated_criteria':valid,
             'total_configured_criteria':len(criteria),'limitation':'Policies are configurable assumptions, not return predictions.'}
+
+
+def rank_quality(snapshot, *, thresholds=None, policies=None, weights=None, minimum_coverage=None):
+    """Transparent proposed weighted score, with no per-company reweighting.
+
+    Missing or invalid criteria contribute zero to a conservative lower-bound
+    score; applicable coverage is reported separately. No score is available
+    until all criterion policies and an explicit minimum coverage are supplied.
+    Scores are not probabilities or calibrated evidence of investment returns.
+    """
+    categories={
+        'profitability':('roe','roce','operating_profit_margin_trend','net_profit_margin_trend'),
+        'growth':('revenue_cagr','revenue_consistency','earnings_consistency','eps_growth_policy'),
+        'strength':('debt_to_equity','interest_coverage','free_cash_flow','operating_cash_flow_policy'),
+        'valuation':('reasonable_pe','reasonable_peg'),
+        'ownership':('promoter_ownership','institutional_ownership'),
+    }
+    configured={'profitability':Decimal('0.25'),'growth':Decimal('0.25'),
+                'strength':Decimal('0.25'),'valuation':Decimal('0.15'),'ownership':Decimal('0.10')}
+    if weights is not None:
+        if set(weights)!=set(categories): raise ValueError('all five category weights are required')
+        configured={k:_number(v) for k,v in weights.items()}
+    if any(x<=0 for x in configured.values()) or sum(configured.values())!=1:
+        raise ValueError('positive category weights must sum exactly to one')
+    if minimum_coverage is None:
+        return {'state':'UNAVAILABLE','score':None,'coverage':None,'data_completeness':None,
+                'eligibility':None,'reason':'An explicit minimum coverage policy is required.',
+                'weights':{k:str(v) for k,v in configured.items()}}
+    minimum=_number(minimum_coverage)
+    if not 0 < minimum <= 1: raise ValueError('minimum coverage must be in (0, 1]')
+    result=strict_screen(snapshot,thresholds=thresholds,policies=policies)
+    if result['policy_unset']:
+        return {'state':'UNAVAILABLE','score':None,'coverage':None,'data_completeness':None,
+                'eligibility':result['verdict'],'policy_unset':result['policy_unset'],
+                'reason':'All scoring and freshness policies must be explicitly configured.',
+                'weights':{k:str(v) for k,v in configured.items()}}
+    if (_requires_financial_policy(snapshot.get('sector'))
+        or any(item['state']=='UNSUPPORTED' for item in result['criteria'])):
+        return {'state':'UNSUPPORTED','score':None,'coverage':None,'data_completeness':None,
+                'eligibility':'UNSUPPORTED','reason':'No approved sector-specific scoring profile.',
+                'weights':{k:str(v) for k,v in configured.items()}}
+    criteria={x['metric']:x for x in result['criteria']}
+    score=Decimal(0); covered=Decimal(0); observed=0; details=[]
+    for category, names in categories.items():
+        per_criterion=configured[category]/len(names)
+        for name in names:
+            criterion=criteria.get(name)
+            verdict=criterion.get('passed') if criterion else None
+            if verdict is not None:
+                covered+=per_criterion
+                observed+=1
+                if verdict: score+=per_criterion
+            details.append({'category':category,'criterion':name,'weight':str(per_criterion),
+                            'state':criterion.get('state') if criterion else 'UNAVAILABLE',
+                            'passed':verdict})
+    state='VALID' if covered >= minimum else 'INSUFFICIENT'
+    return {'state':state,'score':str(score*100) if state=='VALID' else None,
+            'coverage':str(covered),'data_completeness':str(Decimal(observed)/len(details)),
+            'eligibility':result['verdict'],'minimum_coverage':str(minimum),
+            'weights':{k:str(v) for k,v in configured.items()},'criteria':details,
+            'reason':'Fixed-weight lower bound; missing criteria contribute zero; not a probability.'}

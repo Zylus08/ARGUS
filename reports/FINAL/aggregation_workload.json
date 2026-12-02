@@ -1,0 +1,24 @@
+{
+  "data_mode": "SYNTHETIC",
+  "instruments": 500,
+  "timeframes": [
+    "5m",
+    "15m",
+    "60m",
+    "1d"
+  ],
+  "sessions": 2,
+  "underlying_trade_events": 4000,
+  "aggregator_pushes": 16000,
+  "completed_bars": 7000,
+  "partial_hour_bars": 1000,
+  "scanner_statuses": {
+    "VALID": 7000
+  },
+  "elapsed_seconds": 3.101,
+  "limitations": [
+    "only two fixture sessions and sparse synthetic trades",
+    "same underlying complete-trade events across timeframes",
+    "does not test live provider transport, corrections, or exchange OHLC equivalence"
+  ]
+}

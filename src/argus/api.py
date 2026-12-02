@@ -14,6 +14,7 @@ from argus.storage import Store
 from argus.technical_service import query as query_technical
 from argus.product import fundamentals as query_fundamentals, opportunities as query_opportunities, alerts as query_alerts
 from argus.config import AppConfig
+from argus.settings import save_settings, projection_status, recompute_technical
 from argus.backtest import evaluate as evaluate_backtest, evaluate_saved_fixture
 
 
@@ -86,13 +87,30 @@ def create_app(path=None):
                 'last_update': None, 'provider_verification': 'UNVERIFIED',
                 'limitations': ['No authenticated provider validation', 'No live data'], **values}
 
+    def synthetic_replay_time(as_of):
+        if as_of is None:
+            return None
+        if as_of.tzinfo is None or as_of.utcoffset() is None:
+            raise HTTPException(422, 'Replay timestamp must be timezone aware')
+        with Store(db_path) as store:
+            demo=store.db.execute("SELECT 1 FROM records WHERE kind='demo_strategy' AND id='current'").fetchone()
+            invalid=store.db.execute("SELECT COUNT(*) FROM instruments WHERE COALESCE(json_extract(payload,'$.data_mode'),'UNAVAILABLE') != 'SYNTHETIC'").fetchone()[0]
+            invalid+=store.db.execute("SELECT COUNT(*) FROM candles WHERE COALESCE(json_extract(payload,'$.data_mode'),'UNAVAILABLE') != 'SYNTHETIC'").fetchone()[0]
+            invalid+=store.db.execute("SELECT COUNT(*) FROM records WHERE kind='fundamental_snapshot' AND COALESCE(json_extract(payload,'$.data_mode'),'UNAVAILABLE') != 'SYNTHETIC'").fetchone()[0]
+        if not demo or invalid:
+            raise HTTPException(403, 'Explicit synthetic demonstration dataset required for replay')
+        return as_of
+
     @app.get('/health')
     def health():
         return envelope(status='ok', observed_at=datetime.now(timezone.utc).isoformat())
 
     @app.get('/api/v1/system/status')
     def status():
-        return envelope(counts=view())
+        import json
+        with Store(db_path) as store:
+            demo=store.db.execute("SELECT payload FROM records WHERE kind='demo_strategy' AND id='current'").fetchone()
+        return envelope(counts=view(),demonstration_strategy=json.loads(demo[0]) if demo else None)
 
     @app.get('/api/v1/providers')
     def providers():
@@ -167,8 +185,11 @@ def create_app(path=None):
         return query_technical(db_path,kind='history',instrument=instrument,timeframe=timeframe,limit=limit,offset=offset)
 
     @app.get('/api/v1/fundamental/scanner')
-    def fundamental_scanner(instrument: str | None = None, search: str | None = None, limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0)):
-        return query_fundamentals(db_path,instrument=instrument,search=search,limit=limit,offset=offset)
+    def fundamental_scanner(instrument: str | None = None, search: str | None = None, limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0), as_of: datetime | None = None):
+        replay=synthetic_replay_time(as_of)
+        result=query_fundamentals(db_path,instrument=instrument,search=search,limit=limit,offset=offset,evaluation_at=replay)
+        if replay: result.update(evaluation_mode='SYNTHETIC_REPLAY',evaluation_at=replay.isoformat())
+        return result
 
     @app.get('/api/v1/fundamental/instruments/{instrument_id}')
     def fundamental_detail(instrument_id: str):
@@ -182,9 +203,12 @@ def create_app(path=None):
 
     @app.get('/api/v1/opportunities')
     def opportunities(mode: str = 'combined', timeframe: str | None = None, search: str | None = None,
-                      limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0)):
+                      limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0), as_of: datetime | None = None):
         try:
-            return query_opportunities(db_path,mode=mode,timeframe=timeframe,search=search,limit=limit,offset=offset)
+            replay=synthetic_replay_time(as_of)
+            result=query_opportunities(db_path,mode=mode,timeframe=timeframe,search=search,limit=limit,offset=offset,evaluation_at=replay)
+            if replay: result.update(evaluation_mode='SYNTHETIC_REPLAY',evaluation_at=replay.isoformat())
+            return result
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
 
@@ -193,18 +217,36 @@ def create_app(path=None):
         import json
         with Store(db_path) as store:
             row=store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
+            projection=projection_status(store)
         config=AppConfig.model_validate_json(row[0]) if row else AppConfig()
         return {'config':config.model_dump(mode='json'),'fingerprint':config.fingerprint(),
-                'limitations':['Changes are provisional; existing technical projections are not recalculated automatically.']}
+                'projection_status':projection,
+                'limitations':['Technical policy changes require calendar-backed reconstruction.']}
 
     @app.put('/api/v1/settings')
     def put_settings(config: AppConfig):
         with Store(db_path) as store:
-            with store.transaction():
-                store.db.execute("INSERT INTO records(kind,id,payload) VALUES('settings','current',?) ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload",
-                                 (config.model_dump_json(),))
+            projection=save_settings(store,config)
+            if projection['technical_projection_status'] == 'RECOMPUTATION_REQUIRED':
+                try:
+                    projection=recompute_technical(store)
+                except ValueError as exc:
+                    projection={**projection,'recomputation_error':str(exc)}
+                except Exception:
+                    # The settings transaction has already marked projections
+                    # stale. Never expose internal errors or claim reconstruction.
+                    projection={**projection,'recomputation_error':'Reconstruction failed; projections remain stale.'}
         return {'config':config.model_dump(mode='json'),'fingerprint':config.fingerprint(),
-                'limitations':['Existing projections need explicit recomputation.']}
+                'projection_status':projection,
+                'limitations':['Technical policy changes require calendar-backed reconstruction.']}
+
+    @app.post('/api/v1/settings/recompute')
+    def recompute_settings():
+        try:
+            with Store(db_path) as store:
+                return recompute_technical(store)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from None
 
     @app.get('/api/v1/watchlists')
     def get_watchlists():

@@ -1,19 +1,18 @@
 {
-  "starting_sha": "8d1fba40b06942ba71cd580a9838be5f5ebb5349",
-  "status": "PARTIAL",
-  "phases": {
-    "technical": "synthetic tested; full-scale adversarial correction incomplete",
-    "fundamental": "fixture implemented; authentic coverage and approved policies missing",
-    "providers": "partial; no complete live adapter or authorized feed",
-    "combined_backend": "synthetic integrated; configurable strategies incomplete",
-    "frontend": "static assets built and actual browser exercised; incomplete product scope",
-    "replay_backtesting": "limited synthetic technical replay and next-bar backtest",
-    "release": "not ready"
-  },
+  "baseline_commit": "72c8378d2ae7d4ba3eb50629eb8ffda43f5ace86",
+  "status": "INCOMPLETE",
   "acceptance_counts": {
-    "PASS": 47,
+    "PASS": 48,
     "PARTIAL": 36,
-    "BLOCKED": 10,
-    "FAIL": 1
-  }
+    "BLOCKED": 10
+  },
+  "continuation": "CLOSURE_LEDGER.json",
+  "current_work": "synthetic replay, limited settings reconstruction, official schema offline tests, 500-instrument aggregation and correction restart comparisons",
+  "open_priorities": [
+    "finish provider event normalization and live recovery",
+    "complete strategies and sector profiles",
+    "finish settings and frontend acceptance",
+    "full combined adversarial workload",
+    "authorized data and client policy"
+  ]
 }

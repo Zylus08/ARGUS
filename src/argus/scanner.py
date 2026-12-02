@@ -6,11 +6,12 @@ from argus.temporal import expected_intervals
 
 
 class TechnicalScanner:
-    def __init__(self, store=None, *, sessions, gap_recovery=None):
+    def __init__(self, store=None, *, sessions, gap_recovery=None, rvol_lookback=20, rvol_threshold=1.5):
         if not sessions:
             raise ValueError('a versioned session calendar is required')
         self.sessions = list(sessions)
         self.gap_recovery = gap_recovery
+        self.rvol_lookback, self.rvol_threshold = rvol_lookback, rvol_threshold
         self._interval_cache = {}
         self._calendar_versions = {}
         self._specialized = any(s.instrument_id is not None for s in self.sessions)
@@ -55,7 +56,7 @@ class TechnicalScanner:
         if index is None:
             raise ValueError('candle does not match an eligible calendar interval')
         if key not in self.contexts:
-            self.contexts[key] = TechnicalContext(*key)
+            self.contexts[key] = TechnicalContext(*key, lookback=self.rvol_lookback, threshold=self.rvol_threshold)
         context = self.contexts[key]
         previous = self._last_index.get(key)
         if candle['finalized'] and previous is not None and index < previous:

@@ -11,9 +11,13 @@ dependencies = ["fastapi>=0.115,<1", "pydantic>=2.8,<3", "uvicorn>=0.30,<1", "tz
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "httpx>=0.27,<1", "ruff>=0.7,<1", "mypy>=1.13,<2"]
+live = ["websockets>=15,<16", "protobuf>=6.33.5,<7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"argus.schema" = ["*.proto", "UPSTOX_LICENSE.txt", "README.md"]
 
 [tool.setuptools.data-files]
 "share/argus/frontend" = ["frontend/index.html", "frontend/style.css", "frontend/app.js"]

@@ -44,9 +44,10 @@ def evaluate(technical, fundamental, *, decision_at, mode='combined', require_vo
             add('fundamental',state,f'Fundamental verdict: {verdict or "unavailable"}.')
     result='MATCH' if all(x['state']=='PASS' for x in conditions) else 'NO_MATCH' if any(x['state']=='FAIL' for x in conditions) else 'INSUFFICIENT_DATA'
     identity={'mode':mode,'decision_at':decision.isoformat(),'technical_events':[e.get('event_id') for e in (technical or {}).get('events',[])],
+              'instrument_id':(technical or {}).get('instrument_id') or (fundamental or {}).get('instrument_id'),
               'fundamental_as_of':(fundamental or {}).get('as_of')}
     signal_id=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
     return {'id':signal_id,'mode':mode,'decision_at':decision.isoformat(),'result':result,'conditions':conditions,
-            'data_mode':(technical or {}).get('data_mode','UNAVAILABLE'),'lifecycle':'EXPIRY_POLICY_UNSET',
+            'data_mode':(technical or {}).get('data_mode',(fundamental or {}).get('data_mode','UNAVAILABLE')),'lifecycle':'EXPIRY_POLICY_UNSET',
             'explanation':'; '.join(f"{x['condition']}: {x['state']}" for x in conditions),
             'limitations':['screening conditions are provisional; no forecast or guaranteed return','expiry policy is not approved']}

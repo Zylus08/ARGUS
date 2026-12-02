@@ -10,7 +10,7 @@ def evaluate(candles, signals, *, holding_bars=5, cost_bps='10', slippage_bps='5
     session calendar. Financial and current-universe filters are not applied.
     Observations with unknown historical availability cannot be evaluated.
     """
-    if not isinstance(holding_bars,int) or holding_bars<1: raise ValueError('holding_bars must be positive')
+    if type(holding_bars) is not int or holding_bars<1: raise ValueError('holding_bars must be positive')
     try: cost,slippage=Decimal(str(cost_bps)),Decimal(str(slippage_bps))
     except InvalidOperation: raise ValueError('invalid costs') from None
     if not cost.is_finite() or not slippage.is_finite() or cost<0 or slippage<0 or cost+slippage>=10000:
@@ -25,6 +25,7 @@ def evaluate(candles, signals, *, holding_bars=5, cost_bps='10', slippage_bps='5
         if signature!=context: raise ValueError('incompatible context or price basis')
         if i and instant(bar['start'])<=instant(bars[i-1]['start']): raise ValueError('duplicates or revisions require prior reconciliation')
     trades=[]
+    skipped=[]
     ordered=sorted(signals,key=lambda s:(instant(s['available_at']),s['event_id']))
     seen=set()
     for signal in ordered:
@@ -35,7 +36,9 @@ def evaluate(candles, signals, *, holding_bars=5, cost_bps='10', slippage_bps='5
         # Opening price is only realistically usable when the next bar starts
         # strictly after the signal became available.
         entry=next((i for i,b in enumerate(bars) if instant(b['start'])>available),None)
-        if entry is None or entry+holding_bars-1>=len(bars): continue
+        if entry is None or entry+holding_bars-1>=len(bars):
+            skipped.append({'signal_id':signal['event_id'],'reason':'insufficient_future_bars'})
+            continue
         exit_index=entry+holding_bars-1
         entry_price=Decimal(str(bars[entry]['open']))
         exit_price=Decimal(str(bars[exit_index]['close']))
@@ -46,16 +49,26 @@ def evaluate(candles, signals, *, holding_bars=5, cost_bps='10', slippage_bps='5
                        'entry_price':str(entry_price),'exit_price':str(exit_price),
                        'gross_return':str(gross),'net_return':str(net),'holding_bars':holding_bars})
     returns=[Decimal(t['net_return']) for t in trades]
+    gross_returns=[Decimal(t['gross_return']) for t in trades]
     equity=Decimal(1); peak=Decimal(1); drawdown=Decimal(0)
     for value in returns:
         equity*=1+value; peak=max(peak,equity); drawdown=min(drawdown,equity/peak-1)
+    gain=sum((x for x in returns if x>0),Decimal(0))
+    loss=-sum((x for x in returns if x<0),Decimal(0))
+    gross_equity=Decimal(1)
+    for value in gross_returns: gross_equity*=1+value
     return {'data_mode':'HISTORICAL_REPLAY','signal_count':len(seen),'trade_count':len(trades),'trades':trades,
+            'skipped_signals':skipped,
             'win_rate':str(Decimal(sum(x>0 for x in returns))/len(returns)) if returns else None,
+            'profit_factor':str(gain/loss) if loss else None,
+            'profit_factor_status':'UNDEFINED_NO_TRADES' if not returns else ('DEFINED' if loss else 'UNDEFINED_NO_LOSSES'),
+            'gross_compounded_return':str(gross_equity-1) if returns else None,
             'net_compounded_return':str(equity-1) if returns else None,
             'max_drawdown':str(drawdown) if returns else None,
             'assumptions':{'entry':'first bar open strictly after signal availability','exit':'holding period close',
                            'cost_bps_each_side':str(cost),'slippage_bps_each_side':str(slippage),
-                           'overlap':'independent signals; compounded in signal order, not a portfolio simulation'},
+                           'overlap':'independent signals; compounded in signal order, not a portfolio simulation',
+                           'profit_factor':'sum of positive net trade returns / absolute sum of negative net trade returns; equal notional assumption'},
             'limitations':['technical only','session continuity must be validated by caller',
                            'no point-in-time index membership or corporate-action certification','not an order execution system']}
 

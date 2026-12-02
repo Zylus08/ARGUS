@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "data_mode": "SYNTHETIC",
+  "contexts": 80,
+  "rvol_threshold": 2,
+  "elapsed_seconds": 3.49,
+  "projection_status": {
+    "technical_projection_status": "CURRENT",
+    "configuration_fingerprint": "e0b0c7ccd85000a33c0aeaf34197e60851c91457a77207712cfabfd181188f93",
+    "recomputed_contexts": 80
+  },
+  "limitation": "single small synthetic dataset; other strategy profiles are unsupported"
+}

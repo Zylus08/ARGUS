@@ -1,5 +1,5 @@
-# Security and reliability review
+# Targeted security review
 
-Verified: documented launch binds to loopback; middleware checks Host and same-origin on state-changing API requests; local HTTP smoke exercised the Host guard; no order functionality is provided; secrets are not required for fixtures; a dependency audit found no known vulnerabilities in the tested pinned environment. Generated databases and environment files are ignored. Provider preflight requires explicit authorization flags for real probes and bounds requests.
+Local launch binds to loopback, state-changing requests are protected by same-origin and Host checks, provider connections require explicit operator authorization, queues and retries are bounded, and no order execution exists. The provider schema and fake transport were tested without credentials. Generated databases and environment files are ignored.
 
-Limitations: this is not a penetration test or formal security review. Loopback Host/Origin checks are not user authentication. Do not expose the service publicly. Token handling, live network behavior, provider rights, deployment hardening and incident recovery require authorized operator verification. The pinned dependency file lacks hashes. A text-pattern secret scan is not proof that secrets are absent.
+The live adapter, token lifecycle, authentic transport and deployment hardening require further verification. Loopback checks are not user authentication. Do not expose the service publicly. The prior dependency audit did not include newly installed optional live dependencies. The dependency pins have no hashes. This is not a penetration test or security certification.

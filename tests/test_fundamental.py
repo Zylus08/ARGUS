@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 import pytest
-from argus.fundamental import compute_metrics, strict_screen
+from argus.fundamental import compute_metrics, strict_screen, rank_quality
 
 AS_OF=datetime(2026,1,1,tzinfo=timezone.utc)
 
@@ -28,8 +28,8 @@ def sample():
     rows.extend([obs('price_per_share',2024,50,frequency='current',unit='currency_per_share'),
                  obs('diluted_ttm_eps',2024,5,frequency='ttm',unit='currency_per_share'),
                  obs('forecast_eps_growth_percent',2024,20,frequency='current',unit='percent',forecast_horizon='1y'),
-                 obs('promoter_holding',2024,50,frequency='quarterly',unit='percent'),
-                 obs('institutional_ownership',2024,20,frequency='quarterly',unit='percent',category_definition='synthetic FII and DII')])
+                 obs('promoter_holding',2024,50,frequency='quarterly',unit='percent',category_definition='promoter',denominator_type='total_outstanding_shares'),
+                 obs('institutional_ownership',2024,20,frequency='quarterly',unit='percent',category_definition='synthetic FII and DII',denominator_type='total_outstanding_shares')])
     return rows
 
 
@@ -50,7 +50,7 @@ def test_known_metrics_and_five_year_trends():
 
 def test_growth_cash_conversion_and_ownership_missingness():
     rows=sample()
-    rows.append(obs('fii_holding',2024,12,frequency='quarterly',unit='percent'))
+    rows.append(obs('fii_holding',2024,12,frequency='quarterly',unit='percent',category_definition='foreign institutions',denominator_type='total_outstanding_shares'))
     result=compute_metrics(rows,as_of=AS_OF,sector='industrial')['metrics']
     assert Decimal(result['revenue_yoy']['value'])==100
     assert result['eps_cagr']['state']=='VALID'
@@ -151,3 +151,46 @@ def test_basis_selection_and_impossible_publication_timestamp():
     result=compute_metrics(rows,as_of=AS_OF,sector='industrial')
     assert result['latest_annual_period']=='2024-03-31'
     assert any('period ends after' in warning for warning in result['warnings'])
+
+
+def test_weighted_ranking_has_fixed_weights_and_explicit_coverage():
+    snapshot=compute_metrics(sample(),as_of=AS_OF,sector='industrial')
+    policies={'revenue_consistency':'strictly_increasing','earnings_consistency':'positive',
+              'eps_growth_policy':0,'margin_consistency':0,'reasonable_pe':20,'reasonable_peg':1,
+              'promoter_ownership':10,'institutional_ownership':10,'operating_cash_flow_policy':0,
+              'freshness_max_days':5000}
+    assert rank_quality(snapshot,policies=policies)['state']=='UNAVAILABLE'
+    assert rank_quality(snapshot,minimum_coverage='0.5')['state']=='UNAVAILABLE'
+    ranked=rank_quality(snapshot,policies=policies,minimum_coverage='0.9')
+    assert ranked['state']=='VALID' and Decimal(ranked['score'])==100
+    assert Decimal(ranked['coverage'])==1 and Decimal(ranked['data_completeness'])==1
+    incomplete=compute_metrics([x for x in sample() if x['field']!='promoter_holding'],as_of=AS_OF,sector='industrial')
+    lower=rank_quality(incomplete,policies=policies,minimum_coverage='0.5')
+    assert lower['state']=='VALID' and Decimal(lower['score']) < 100 and Decimal(lower['coverage']) < 1
+    assert rank_quality(incomplete,policies=policies,minimum_coverage='1')['state']=='INSUFFICIENT'
+    bank=compute_metrics(sample(),as_of=AS_OF,sector='bank')
+    assert rank_quality(bank,policies=policies,minimum_coverage='0.5')['state']=='UNSUPPORTED'
+    with pytest.raises(ValueError): rank_quality(snapshot,policies=policies,minimum_coverage='0.5',weights={'profitability':1})
+    with pytest.raises(ValueError): rank_quality(snapshot,policies=policies,minimum_coverage=0)
+
+
+def test_ownership_requires_source_category_and_correct_denominator():
+    rows=sample()
+    rows.append(obs('promoter_pledging',2024,3,frequency='quarterly',unit='percent',
+                    category_definition='pledged shares',denominator_type='total_outstanding_shares'))
+    result=compute_metrics(rows,as_of=AS_OF,sector='industrial')['metrics']
+    assert result['promoter_pledging']['state']=='UNVERIFIED'
+    rows[-1]['denominator_type']='promoter_shares'
+    assert compute_metrics(rows,as_of=AS_OF,sector='industrial')['metrics']['promoter_pledging']['state']=='VALID'
+    rows[-1]['category_definition']=''
+    assert compute_metrics(rows,as_of=AS_OF,sector='industrial')['metrics']['promoter_pledging']['state']=='UNVERIFIED'
+    promoter=next(x for x in rows if x['field']=='promoter_holding')
+    promoter.pop('denominator_type')
+    assert compute_metrics(rows,as_of=AS_OF,sector='industrial')['metrics']['promoter_holding']['state']=='UNVERIFIED'
+
+
+@pytest.mark.parametrize('sector',['Private sector bank','Financial Services','NBFCs','Life insurance','unknown'])
+def test_broad_financial_sector_labels_are_not_treated_as_corporates(sector):
+    result=compute_metrics(sample(),as_of=AS_OF,sector=sector)
+    assert result['metrics']['roce']['state']=='UNSUPPORTED'
+    assert result['metrics']['debt_to_equity']['state']=='UNSUPPORTED'

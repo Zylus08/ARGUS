@@ -1,10 +1,9 @@
 {
-  "scope": "Conservative assessment against user-provided global acceptance contract; passes are limited to stated synthetic evidence.",
+  "scope": "Reconciled against the same 94 acceptance gates. PASS is limited to documented offline evidence; authentic activation remains unverified.",
   "counts": {
-    "PASS": 47,
+    "PASS": 48,
     "PARTIAL": 36,
-    "BLOCKED": 10,
-    "FAIL": 1
+    "BLOCKED": 10
   },
   "gates": [
     {
@@ -100,8 +99,8 @@
     {
       "id": "C06",
       "requirement": "Streaming aggregation verified.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "reports/FINAL/aggregation_workload.json: 500 synthetic instruments, 4 timeframes, 2 sessions, 7000 independently checked bars."
     },
     {
       "id": "C07",
@@ -143,7 +142,7 @@
       "id": "D02",
       "requirement": "All requested financial metric computations implemented.",
       "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "evidence_or_limitation": "reports/FINAL/FINANCIAL_FIXTURE_EVIDENCE.json and tests/test_fundamental.py: metrics and explicit ownership semantics exercised; universal sector coverage not established."
     },
     {
       "id": "D03",
@@ -221,7 +220,7 @@
       "id": "E04",
       "requirement": "Configurable strategies operational.",
       "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "evidence_or_limitation": "Strict/weighted screening and explicit synthetic replay supported; multiple requested strategy profiles and alignment rules incomplete."
     },
     {
       "id": "E05",
@@ -269,7 +268,7 @@
       "id": "F04",
       "requirement": "Validated configuration management.",
       "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "evidence_or_limitation": "reports/FINAL/settings_http_evidence.json; tests/test_settings_lifecycle.py: supported RVOL/expiry changes can rebuild saved calendars; profile and other configuration semantics incomplete."
     },
     {
       "id": "F05",
@@ -353,7 +352,7 @@
       "id": "G12",
       "requirement": "Browser integration verified, conditionally dependent on runtime.",
       "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "evidence_or_limitation": "reports/FINAL/synthetic_replay_opportunities.png: actual browser exercised replay toggle and positive/negative results. Full requested browser acceptance remains incomplete."
     },
     {
       "id": "H01",
@@ -365,7 +364,7 @@
       "id": "H02",
       "requirement": "Technical backtesting operational.",
       "status": "PASS",
-      "evidence_or_limitation": "Automated tests and local implementation; see executive report for scope."
+      "evidence_or_limitation": "tests/test_backtest.py: completed winning and losing synthetic trades, costs, drawdown and next-observation timing."
     },
     {
       "id": "H03",
@@ -389,7 +388,7 @@
       "id": "I01",
       "requirement": "Complete synthetic full-system workflow.",
       "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "evidence_or_limitation": "reports/FINAL/closure_demo_http.json: 500 synthetic instruments with positive, negative and insufficient outcomes. Not all requested workflow and fault cases were combined."
     },
     {
       "id": "I02",
@@ -425,7 +424,7 @@
       "id": "I07",
       "requirement": "Correction and retraction integration.",
       "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "evidence_or_limitation": "reports/FINAL/correction_restart_workload.json: 12 corrected contexts and restart equivalence, but not a combined 20000-update correction stream or financial revision."
     },
     {
       "id": "I08",
@@ -473,7 +472,7 @@
       "id": "J05",
       "requirement": "Packaging.",
       "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "evidence_or_limitation": "Wheel built with schema, license and frontend; clean installed-wheel end-to-end verification for this version not yet completed."
     },
     {
       "id": "J06",
@@ -526,8 +525,8 @@
     {
       "id": "K04",
       "requirement": "Functional Upstox WebSocket/protobuf integration.",
-      "status": "FAIL",
-      "evidence_or_limitation": "src/argus/live.py implements an injected transport boundary, not a complete Upstox decoder"
+      "status": "PARTIAL",
+      "evidence_or_limitation": "Official schema snapshot and generated decoder, authorized URL boundary and fake WebSocket lifecycle tested; canonical event normalization, live gap recovery and authentic operation remain unverified or incomplete."
     },
     {
       "id": "K05",

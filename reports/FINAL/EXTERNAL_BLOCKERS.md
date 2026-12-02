@@ -1,8 +1,8 @@
-# Remaining blockers
+# Remaining engineering and external blockers
 
-- Engineering: complete and test the documented Upstox V3 WebSocket/protobuf transport, reconnect and schema handling; verify actual event aggregation, live lifecycle and recovery.
-- Engineering: finish requested strategy/ranking, sector coverage, notification, full UI and settings behavior; run full-scale correction/retraction and adversarial end-to-end workloads.
-- Client/operator: approve screening thresholds, expiry, sector applicability and scope. Without policies the system fails closed.
-- Data owner/operator: obtain authorized access, instrument and historical/financial datasets, official constituent history and verify point-in-time availability, coverage, market calendar and corporate actions.
-- Rights owner/client: obtain written permission for display, retention, derived signals and distribution; entitlement is not established.
-- Operator: exercise legitimate authentication and bounded read-only provider checks in an authorized environment. No live connectivity has been verified.
+- Engineering: complete real-feed normalization, end-to-end gap recovery, connection health and operational integration; offline schema and fake transport tests do not verify an authenticated feed.
+- Engineering: complete requested strategy profiles, sector-specific rules, full settings semantics, client-facing workflows and comprehensive browser acceptance.
+- Engineering: combine live-like aggregation, streaming, corrections, financial revisions, alerts, restart and adversarial cases in the requested full-system workload; verify a clean installed wheel.
+- Client: approve scope, strategy thresholds, freshness, expiry and sector rules. Synthetic demonstration policy is explicitly provisional.
+- Data owner/operator: provide authorized access and verify constituent history, historical and financial coverage, point-in-time semantics and market volume.
+- Rights owner/client: establish permission for display, retention and derived signals.

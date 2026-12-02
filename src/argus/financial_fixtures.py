@@ -8,6 +8,12 @@ from __future__ import annotations
 from decimal import Decimal
 
 SYNTHETIC_AS_OF = '2025-01-01T00:00:00Z'
+SYNTHETIC_SCREENING_POLICIES = {
+    'revenue_consistency':'strictly_increasing', 'earnings_consistency':'positive',
+    'eps_growth_policy':0, 'margin_consistency':0, 'reasonable_pe':20, 'reasonable_peg':1,
+    'promoter_ownership':10, 'institutional_ownership':10, 'operating_cash_flow_policy':0,
+    'freshness_max_days':365,
+}
 VARIANTS = ('complete', 'missing_cash_flow', 'recent_listing', 'bank', 'nbfc',
             'insurer', 'negative_earnings', 'mixed_basis', 'unknown_availability', 'restated')
 
@@ -64,9 +70,18 @@ def synthetic_observations(instrument_id, variant='complete'):
         row('diluted_ttm_eps',2024,Decimal('2.5'),frequency='ttm',unit='currency_per_share'),
         row('forecast_eps_growth_percent',2024,Decimal('20'),frequency='current',unit='percent',
             forecast_horizon='one-year synthetic forecast'),
-        row('promoter_holding',2024,Decimal('48'),frequency='quarterly',unit='percent'),
+        row('promoter_holding',2024,Decimal('48'),frequency='quarterly',unit='percent',
+            category_definition='synthetic promoter group',denominator_type='total_outstanding_shares'),
         row('institutional_ownership',2024,Decimal('22'),frequency='quarterly',unit='percent',
-            category_definition='synthetic, disjoint institution category')])
+            category_definition='synthetic FII plus DII; disjoint categories',denominator_type='total_outstanding_shares'),
+        row('fii_holding',2024,Decimal('8'),frequency='quarterly',unit='percent',
+            category_definition='synthetic foreign institutions; percent of total shares',denominator_type='total_outstanding_shares'),
+        row('dii_holding',2024,Decimal('14'),frequency='quarterly',unit='percent',
+            category_definition='synthetic domestic institutions; percent of total shares',denominator_type='total_outstanding_shares'),
+        row('mutual_fund_ownership',2024,Decimal('5'),frequency='quarterly',unit='percent',
+            category_definition='synthetic mutual funds; subset of DII, do not add to DII',denominator_type='total_outstanding_shares'),
+        row('promoter_pledging',2024,Decimal('3'),frequency='quarterly',unit='percent',
+            category_definition='synthetic pledged shares as percent of promoter holding',denominator_type='promoter_shares')])
     if variant=='restated':
         original=next(x for x in records if x['field']=='revenue' and x['period_end']=='2023-03-31')
         revision=dict(original,value=str(Decimal(original['value'])+Decimal('5')),

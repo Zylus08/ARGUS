@@ -19,6 +19,8 @@ def test_fixture_cases_exercise_valid_and_unavailable():
                                                    sector=company['sector']) for company in companies}
     assert snapshots['complete']['metrics']['roe']['state']=='VALID'
     assert snapshots['complete']['metrics']['revenue_cagr']['state']=='VALID'
+    for metric in ('fii_holding','dii_holding','mutual_fund_ownership','promoter_pledging'):
+        assert snapshots['complete']['metrics'][metric]['state']=='VALID'
     assert snapshots['missing_cash_flow']['metrics']['free_cash_flow']['state']=='MISSING'
     assert snapshots['recent_listing']['metrics']['revenue_cagr']['state']=='MISSING'
     assert snapshots['bank']['metrics']['roce']['state']=='UNSUPPORTED'

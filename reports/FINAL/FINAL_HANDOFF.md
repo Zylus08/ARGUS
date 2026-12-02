@@ -1,5 +1,5 @@
-# Handoff
+# Continuation handoff
 
-Start with the repository README for installation, synthetic seeding and launch. The canonical machine-readable gate matrix is FINAL_ACCEPTANCE_GATES.json. Raw integration and performance evidence and real browser screenshots are in this directory.
+Start with README.md and USER_MANUAL.md. Run `scripts/setup.ps1`, then `scripts/start.ps1` for a local synthetic demonstration. The replay toggle evaluates provisional fixture policies at the fixture date; it is not live data. Generated databases remain ignored under `data/`.
 
-Remaining work is in EXTERNAL_BLOCKERS.md. No provider token or real market data is included. The generated demo databases and verification environment live under ignored `data/` and can be regenerated. Do not use this build for real investment decisions or expose the local service to a network.
+The 94-gate matrix is FINAL_ACCEPTANCE_GATES.json; the remaining work is CLOSURE_LEDGER.json and EXTERNAL_BLOCKERS.md. Preserve the existing history. No production release or live provider claim is justified.
