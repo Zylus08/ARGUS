@@ -3,9 +3,9 @@
 
 ## 2026-12-03 evidence update
 
-The same 94-gate matrix is now 65 PASS, 19 PARTIAL and 10 BLOCKED. The 500-instrument synthetic integrated workload completed 27 scenario checks and produced matching interrupted/uninterrupted persisted-state hashes across 2,000 contexts. Its restart reopens the store and repository in the same process; it does not kill or restart the process, so the full restart and adversarial gates remain partial. See `integrated_adversarial_results.json`.
+The same 94-gate matrix is now 67 PASS, 17 PARTIAL and 10 BLOCKED. The 500-instrument synthetic integrated workload completed 27 scenario checks and produced matching interrupted/uninterrupted persisted-state hashes across 2,000 contexts. Its interrupted worker is killed after publishing a committed checkpoint, and a fresh process resumes the database and completes the assertions. See `integrated_adversarial_results.json`.
 
-A generation-specific cross-process ownership lock now makes authenticated-live projections stale immediately after owner death or before fallible gap persistence. Actual provider authorization, exchange semantics, entitlements and rights remain unverified. Historical candle availability is no earlier than retrieval. The current Python suite passed 194 tests and 3 subtests with one deprecation warning; the original three M0 reference tests and frontend build and smoke tests also passed.
+A generation-specific cross-process ownership lock now makes authenticated-live projections stale immediately after owner death or before fallible gap persistence. Actual provider authorization, exchange semantics, entitlements and rights remain unverified. Historical candle availability is no earlier than retrieval. The Python suite passed 195 tests and 3 subtests with one deprecation warning; the original three M0 reference tests and frontend build and smoke tests also passed.
 
 This update supersedes older performance and capability descriptions below where they conflict; the product and authentic deployment are not yet release-ready.
 **Engineering: INCOMPLETE. Offline product: PARTIALLY VERIFIED. Provider: PARTIALLY IMPLEMENTED. Authentic deployment: NOT READY.** No client acceptance or investment-use claim is supported.

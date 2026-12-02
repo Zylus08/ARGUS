@@ -125,8 +125,8 @@
       "action": "compare independently expected bars, corrected projections and restart histories",
       "acceptance_test": "compare independently expected bars, corrected projections and restart histories",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "reports/FINAL/integrated_adversarial_results.json: 500 synthetic instruments and 2,000 contexts; worker killed after committed checkpoint, fresh process resumes, all scenario outcomes and canonical record hashes match uninterrupted execution; authentic data not verified.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "C10",
@@ -391,8 +391,8 @@
       "action": "run the specified end-to-end workload and compare full state and history",
       "acceptance_test": "run the specified end-to-end workload and compare full state and history",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "reports/FINAL/integrated_adversarial_results.json: 500 synthetic instruments and 2,000 contexts; worker killed after committed checkpoint, fresh process resumes, all scenario outcomes and canonical record hashes match uninterrupted execution; authentic data not verified.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "I07",

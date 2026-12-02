@@ -1,8 +1,8 @@
 {
   "scope": "Reconciled against the same 94 acceptance gates. PASS is limited to documented offline evidence; authentic activation remains unverified.",
   "counts": {
-    "PASS": 65,
-    "PARTIAL": 19,
+    "PASS": 67,
+    "PARTIAL": 17,
     "BLOCKED": 10
   },
   "gates": [
@@ -117,8 +117,8 @@
     {
       "id": "C09",
       "requirement": "Restart equivalence verified.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "reports/FINAL/integrated_adversarial_results.json: 500 synthetic instruments and 2,000 contexts; worker killed after committed checkpoint, fresh process resumes, all scenario outcomes and canonical record hashes match uninterrupted execution; authentic data not verified."
     },
     {
       "id": "C10",
@@ -411,8 +411,8 @@
     {
       "id": "I05",
       "requirement": "Adversarial workload.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "reports/FINAL/integrated_adversarial_results.json: 500 synthetic instruments and 2,000 contexts; worker killed after committed checkpoint, fresh process resumes, all scenario outcomes and canonical record hashes match uninterrupted execution; authentic data not verified."
     },
     {
       "id": "I06",

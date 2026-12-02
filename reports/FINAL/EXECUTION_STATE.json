@@ -1,9 +1,9 @@
 {
-  "current_git_sha": "2d873aa46a4e27c7a27e68dc26818494a544d867",
-  "updated_at": "2026-12-02T20:40:49.117907+00:00",
+  "current_git_sha": "2cd5f243f0cbfa690eda68973e02037999334bc6",
+  "updated_at": "2026-12-02T20:54:33.168598+00:00",
   "acceptance_counts": {
-    "PASS": 65,
-    "PARTIAL": 19,
+    "PASS": 67,
+    "PARTIAL": 17,
     "BLOCKED": 10
   },
   "outstanding_engineering_gates": [
@@ -15,11 +15,6 @@
     {
       "id": "A04",
       "requirement": "Reproducible configuration and dependency declarations.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "C09",
-      "requirement": "Restart equivalence verified.",
       "status": "PARTIAL"
     },
     {
@@ -60,11 +55,6 @@
     {
       "id": "I01",
       "requirement": "Complete synthetic full-system workflow.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "I05",
-      "requirement": "Adversarial workload.",
       "status": "PARTIAL"
     },
     {
@@ -155,7 +145,7 @@
       "detail": "External evidence or client authorization unavailable."
     }
   ],
-  "current_work_package": "Provider recovery, real-process restart and integrated closure",
+  "current_work_package": "Remaining interface, browser and security acceptance",
   "completed_tasks": [
     "Persisted autonomous closure directive and verified baseline commit.",
     "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
@@ -179,7 +169,9 @@
     "Ran integrated 500-instrument, 27-scenario synthetic workload with matching persisted hashes; documented that restart reopens objects in the same process.",
     "Added process-generation ownership locks and retrieval-time availability; fixed alert pagination and failure-path cleanup.",
     "Fail closed on loss of the authorized-live owner process and unknown or oversized recovery bounds.",
-    "Repair setup interpreter selection and verify fresh installation and local server startup/restart."
+    "Repair setup interpreter selection and verify fresh installation and local server startup/restart.",
+    "Refactor the synthetic adversarial harness to kill a checkpointed worker and resume in a fresh process.",
+    "Verified 500-instrument, 2,000-context integrated workload with real worker kill, fresh-process resumption and matching canonical hashes."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
@@ -196,8 +188,11 @@
     "194 Python tests and 3 subtests passed with one deprecation warning; original 3 reference tests passed; frontend build and smoke passed; 500-instrument workload passed 27 synthetic scenarios.",
     "500-instrument synthetic adversarial workload passes with matching hashes; interruption currently reopens the store in the same process.",
     "Provider recovery and health focused suite: 14 passed; fresh setup and synthetic HTTP health verified.",
-    "Full regression on fresh environment: 195 passed, 3 subtests passed, 1 deprecation warning."
+    "Full regression on fresh environment: 195 passed, 3 subtests passed, 1 deprecation warning.",
+    "Integrated workload focused tests: 5 passed after the process interruption refactor; full workload is running.",
+    "Integrated adversarial workload: 27 scenarios, matching canonical and per-kind hashes, 470.493 seconds, temporary databases cleaned.",
+    "Frontend smoke checks passed after restart harness changes."
   ],
-  "next_executable_task": "Replace the same-process simulated interruption in scripts/integrated_adversarial.py with an actual terminated worker and resumed process, then rerun the complete 500-instrument equivalence workload; continue remaining partial gates.",
+  "next_executable_task": "Complete missing frontend overview, opportunity, company and strategy workflows with browser assertions; audit service interfaces and packaging/security gates, then rerun final verification.",
   "note": "SHA is HEAD at the time of this state update; inspect git status for uncommitted work."
 }

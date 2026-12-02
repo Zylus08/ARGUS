@@ -11,10 +11,13 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 import tempfile
-from time import perf_counter
+from time import perf_counter, sleep
 from typing import Any
 
 from pydantic import ValidationError
@@ -949,12 +952,89 @@ def _run_phase_2_live_protobuf_and_recovery(
     }
 
 
+def _finish_workload(db, repo, target, contexts_count, outcomes, meta_after_save,
+                     vol_emit, first_alert_id, opp_0009_count):
+    # Scenario 27 & 23b: Restart/resumption + recompute_technical rebuilds all contexts cleanly.
+    meta_recompute = recompute_technical(db)
+    assert meta_recompute['technical_projection_status'] == 'CURRENT'
+    assert meta_recompute['recomputed_contexts'] == contexts_count
+    assert projection_status(db)['technical_projection_status'] == 'CURRENT'
+    assert settings_history(db)['total'] == 1
+    outcomes['23_configuration_change'] = {
+        'after_save_status': meta_after_save['technical_projection_status'],
+        'after_recompute_status': meta_recompute['technical_projection_status'],
+        'recomputed_contexts': meta_recompute['recomputed_contexts'],
+    }
+
+    # Final post-restart volume correction retraction on SYN-FIN-0000 60m + Scenarios 21 & 22.
+    t_final_corr = datetime(2025, 1, 3, 10, 15, 0, tzinfo=timezone.utc)
+    t_final_sync = datetime(2025, 1, 3, 10, 16, 0, tzinfo=timezone.utc)
+    vol_retract_final = dict(
+        vol_emit, revision=vol_emit['revision'] + 1, volume=100, available_at=t_final_corr.isoformat()
+    )
+    r_final = repo.process(vol_retract_final, as_of=t_final_corr)
+    assert r_final['status'] == 'REBUILT'
+    assert r_final['projection']['snapshot']['volume_confirmation'] == 'UNCONFIRMED'
+    assert not r_final['projection']['active_opportunities']
+
+    sync1 = sync_opportunities(db, as_of=t_final_sync, mode='combined')
+    assert sync1['retracted'] >= 1
+    assert sync1['alerts_emitted'] >= 1
+    sync2 = sync_opportunities(db, as_of=t_final_sync, mode='combined')
+    assert sync2['retracted'] == 0 and sync2['emitted'] == 0 and sync2['alerts_emitted'] == 0
+
+    retracted_alerts = product_alerts(target, alert_type='RETRACTED_OPPORTUNITY', limit=500)
+    assert retracted_alerts['total'] >= 1
+    # Search the acknowledged subset instead of assuming a historical alert
+    # appears within the newest 500 entries of an expanding full-universe log.
+    acknowledged = query_alerts(db, acknowledged=True, limit=500)
+    assert any(a['id'] == first_alert_id for a in acknowledged['records'])
+    final_opps = product_opportunities(target, mode='combined', limit=500, evaluation_at=t_final_sync)
+    assert final_opps['total'] > 0
+
+    opp_0000_60m = [
+        json.loads(r[0])
+        for r in db.db.execute(
+            "SELECT payload FROM records WHERE kind='opportunity_state' "
+            "AND json_extract(payload,'$.instrument_id')='SYN-FIN-0000' "
+            "AND json_extract(payload,'$.timeframe')='60m'"
+        )
+    ]
+    assert opp_0000_60m and all(o['result'] == 'NO_MATCH' and o['lifecycle'] == 'RETRACTED' for o in opp_0000_60m)
+    opp_history_retracts = db.db.execute(
+        "SELECT COUNT(*) FROM records WHERE kind='opportunity_history' AND json_extract(payload,'$.action')='RETRACT'"
+    ).fetchone()[0]
+    assert opp_history_retracts >= 5
+
+    outcomes['21_combined_opportunity_invalidation'] = {
+        'syn_fin_0009_retracted': opp_0009_count,
+        'syn_fin_0000_60m_retracted': len(opp_0000_60m),
+    }
+    outcomes['22_opportunity_retraction'] = {
+        'opportunity_history_retracts': opp_history_retracts,
+        'retracted_alerts_total': retracted_alerts['total'],
+        'dedup_repeat_alerts_emitted': sync2['alerts_emitted'],
+    }
+    outcomes['27_restart_and_resumption'] = {
+        'resumed': True,
+        'final_opportunities_total': final_opps['total'],
+    }
+
+    digest = collect_db_digest(db)
+    return {
+        'contexts': contexts_count,
+        'digest': digest,
+        'scenarios': outcomes,
+    }
+
+
 def run_workload(
     source: Path | None,
     target: Path,
     *,
     interrupt: bool = False,
     instrument_count: int = 500,
+    checkpoint_path: Path | None = None,
 ) -> dict[str, Any]:
     """Execute the full 27-scenario integrated workload on `target`."""
     if source is not None:
@@ -1171,84 +1251,22 @@ def run_workload(
 
         outcomes['26_process_interruption'] = {'interrupted': interrupt, 'state_preserved': True}
 
-        # Scenario 27 & 23b: Restart/resumption + recompute_technical rebuilds all contexts cleanly.
-        meta_recompute = recompute_technical(db)
-        assert meta_recompute['technical_projection_status'] == 'CURRENT'
-        assert meta_recompute['recomputed_contexts'] == contexts_count
-        assert projection_status(db)['technical_projection_status'] == 'CURRENT'
-        assert settings_history(db)['total'] == 1
-        outcomes['23_configuration_change'] = {
-            'after_save_status': meta_after_save['technical_projection_status'],
-            'after_recompute_status': meta_recompute['technical_projection_status'],
-            'recomputed_contexts': meta_recompute['recomputed_contexts'],
-        }
+        if checkpoint_path is not None:
+            # Publish the checkpoint only after all SQLite transactions commit.
+            # The coordinator kills this process while its database handle is open.
+            checkpoint = {
+                'contexts_count': contexts_count, 'outcomes': outcomes,
+                'meta_after_save': meta_after_save, 'vol_emit': vol_emit,
+                'first_alert_id': first_alert_id, 'opp_0009_count': len(opp_0009),
+            }
+            temporary = checkpoint_path.with_suffix('.tmp')
+            temporary.write_text(json.dumps(checkpoint), encoding='utf-8')
+            os.replace(temporary, checkpoint_path)
+            while True:
+                sleep(1)
 
-        # Final post-restart volume correction retraction on SYN-FIN-0000 60m + Scenarios 21 & 22.
-        t_final_corr = datetime(2025, 1, 3, 10, 15, 0, tzinfo=timezone.utc)
-        t_final_sync = datetime(2025, 1, 3, 10, 16, 0, tzinfo=timezone.utc)
-        vol_retract_final = dict(
-            vol_emit, revision=vol_emit['revision'] + 1, volume=100, available_at=t_final_corr.isoformat()
-        )
-        r_final = repo.process(vol_retract_final, as_of=t_final_corr)
-        assert r_final['status'] == 'REBUILT'
-        assert r_final['projection']['snapshot']['volume_confirmation'] == 'UNCONFIRMED'
-        assert not r_final['projection']['active_opportunities']
-
-        sync1 = sync_opportunities(db, as_of=t_final_sync, mode='combined')
-        assert sync1['retracted'] >= 1
-        assert sync1['alerts_emitted'] >= 1
-        sync2 = sync_opportunities(db, as_of=t_final_sync, mode='combined')
-        assert sync2['retracted'] == 0 and sync2['emitted'] == 0 and sync2['alerts_emitted'] == 0
-
-        retracted_alerts = product_alerts(target, alert_type='RETRACTED_OPPORTUNITY', limit=500)
-        assert retracted_alerts['total'] >= 1
-        # Search the acknowledged subset instead of assuming a historical alert
-        # appears within the newest 500 entries of an expanding full-universe log.
-        acknowledged = query_alerts(db, acknowledged=True, limit=500)
-        assert any(a['id'] == first_alert_id for a in acknowledged['records'])
-        final_opps = product_opportunities(target, mode='combined', limit=500, evaluation_at=t_final_sync)
-        assert final_opps['total'] > 0
-
-        opp_0000_60m = [
-            json.loads(r[0])
-            for r in db.db.execute(
-                "SELECT payload FROM records WHERE kind='opportunity_state' "
-                "AND json_extract(payload,'$.instrument_id')='SYN-FIN-0000' "
-                "AND json_extract(payload,'$.timeframe')='60m'"
-            )
-        ]
-        assert opp_0000_60m and all(o['result'] == 'NO_MATCH' and o['lifecycle'] == 'RETRACTED' for o in opp_0000_60m)
-        opp_history_retracts = db.db.execute(
-            "SELECT COUNT(*) FROM records WHERE kind='opportunity_history' AND json_extract(payload,'$.action')='RETRACT'"
-        ).fetchone()[0]
-        assert opp_history_retracts >= 5
-
-        outcomes['21_combined_opportunity_invalidation'] = {
-            'syn_fin_0009_retracted': len(opp_0009),
-            'syn_fin_0000_60m_retracted': len(opp_0000_60m),
-        }
-        outcomes['22_opportunity_retraction'] = {
-            'opportunity_history_retracts': opp_history_retracts,
-            'retracted_alerts_total': retracted_alerts['total'],
-            'dedup_repeat_alerts_emitted': sync2['alerts_emitted'],
-        }
-        outcomes['27_restart_and_resumption'] = {
-            'resumed': True,
-            'final_opportunities_total': final_opps['total'],
-        }
-
-        digest = collect_db_digest(db)
-        db.close()
-        for store_handle in opened_stores:
-            _assert_store_closed(store_handle)
-        for svc_handle in opened_services:
-            assert svc_handle.store is None
-
-        return {
-            'contexts': contexts_count,
-            'digest': digest,
-            'scenarios': outcomes,
-        }
+        return _finish_workload(db, repo, target, contexts_count, outcomes, meta_after_save,
+                                vol_emit, first_alert_id, len(opp_0009))
 
     finally:
         # Release all runtime and SQLite handles even when an assertion fails.
@@ -1268,6 +1286,52 @@ def run_workload(
             except Exception: pass
 
 
+def resume_interrupted_workload(target: Path, checkpoint_path: Path) -> dict[str, Any]:
+    checkpoint = json.loads(checkpoint_path.read_text(encoding='utf-8'))
+    sessions = fixture_calendar(date(2024, 1, 1), date(2025, 1, 10), holidays=[date(2025, 1, 1)])
+    with Store(target) as db:
+        assert projection_status(db)['technical_projection_status'] == 'RECOMPUTATION_REQUIRED'
+        assert db.db.execute("SELECT 1 FROM records WHERE kind='alert_ack' AND id=?",
+                             (checkpoint['first_alert_id'],)).fetchone()
+        repo = TechnicalRepository(db, sessions, expiry_seconds=259200, rvol_threshold=1.25)
+        return _finish_workload(db, repo, target, checkpoint['contexts_count'], checkpoint['outcomes'],
+                                checkpoint['meta_after_save'], checkpoint['vol_emit'],
+                                checkpoint['first_alert_id'], checkpoint['opp_0009_count'])
+
+
+def run_with_process_interruption(source: Path | None, target: Path, checkpoint: Path,
+                                  instrument_count: int = 500) -> dict[str, Any]:
+    args = [sys.executable, '-m', 'scripts.integrated_adversarial', '--checkpoint-worker',
+            str(target), str(checkpoint), str(instrument_count), str(source) if source else '']
+    log_path = checkpoint.with_suffix('.log')
+    with log_path.open('w', encoding='utf-8') as log:
+        process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT)
+        deadline = perf_counter() + 900
+        try:
+            while not checkpoint.exists():
+                if process.poll() is not None:
+                    detail = log_path.read_text(encoding='utf-8', errors='replace')[-4000:]
+                    raise RuntimeError(f'interruption worker exited {process.returncode}: {detail}')
+                if perf_counter() >= deadline:
+                    raise TimeoutError(f'interruption worker did not reach checkpoint; see {log_path}')
+                sleep(0.2)
+            process.kill()
+            process.wait(timeout=30)
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=30)
+    result_path = checkpoint.with_suffix('.result.json')
+    completed = subprocess.run(
+        [sys.executable, '-m', 'scripts.integrated_adversarial', '--resume-worker',
+         str(target), str(checkpoint), str(result_path)],
+        capture_output=True, text=True, timeout=900,
+    )
+    if completed.returncode:
+        raise RuntimeError(f'resumption worker exited {completed.returncode}: {completed.stderr[-4000:]}')
+    return json.loads(result_path.read_text(encoding='utf-8'))
+
+
 def main() -> None:
     source = Path('data/closure_demo_500.sqlite')
     source_arg = source if source.exists() else None
@@ -1276,7 +1340,9 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix='argus-integrated-', dir='data') as directory:
         temp_dir_path = Path(directory)
         uninterrupted = run_workload(source_arg, temp_dir_path / 'uninterrupted.sqlite', interrupt=False)
-        interrupted = run_workload(source_arg, temp_dir_path / 'interrupted.sqlite', interrupt=True)
+        interrupted = run_with_process_interruption(
+            source_arg, temp_dir_path / 'interrupted.sqlite', temp_dir_path / 'checkpoint.json'
+        )
 
     assert not temp_dir_path.exists()
     assert uninterrupted['digest'] == interrupted['digest']
@@ -1335,7 +1401,7 @@ def main() -> None:
         'limitations': [
             'Synthetic fixture and offline protobuf frames; no authentic provider or exchange verification',
             'Compares canonical persisted domain tables and candles across uninterrupted and interrupted runs',
-            'Restart is simulated by reopening store and repository in the same process; no process kill occurs',
+            'The interrupted worker is killed after publishing a durable checkpoint; a new process resumes from the database',
         ],
     }
     write_json('reports/FINAL', 'integrated_adversarial_results.json', result)
@@ -1343,4 +1409,13 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == '--checkpoint-worker':
+        worker_target, worker_checkpoint, worker_count, worker_source = sys.argv[2:]
+        run_workload(Path(worker_source) if worker_source else None, Path(worker_target),
+                     interrupt=True, instrument_count=int(worker_count), checkpoint_path=Path(worker_checkpoint))
+    elif len(sys.argv) > 1 and sys.argv[1] == '--resume-worker':
+        worker_target, worker_checkpoint, worker_result = sys.argv[2:]
+        result = resume_interrupted_workload(Path(worker_target), Path(worker_checkpoint))
+        Path(worker_result).write_text(json.dumps(result), encoding='utf-8')
+    else:
+        main()

@@ -329,7 +329,7 @@
     "scenario_outcomes_match": true,
     "temp_dir_cleaned": true
   },
-  "elapsed_seconds": 287.935,
+  "elapsed_seconds": 470.493,
   "scenarios_covered": [
     "01_duplicate_market_event",
     "02_duplicate_completed_candle",
@@ -362,6 +362,6 @@
   "limitations": [
     "Synthetic fixture and offline protobuf frames; no authentic provider or exchange verification",
     "Compares canonical persisted domain tables and candles across uninterrupted and interrupted runs",
-    "Restart is simulated by reopening store and repository in the same process; no process kill occurs"
+    "The interrupted worker is killed after publishing a durable checkpoint; a new process resumes from the database"
   ]
 }
