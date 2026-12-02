@@ -39,10 +39,24 @@ class ScreeningConfig(Record):
 
 class StrategyProfile(Record):
     name: str = Field(min_length=1)
+    mode: Literal['technical', 'fundamental', 'combined'] = 'technical'
     entry_timeframe: Literal['5m', '15m', '60m', '1d']
     confirmation_timeframe: Literal['5m', '15m', '60m', '1d'] | None = None
     fundamental_required: bool = False
+    require_long_trend: bool = True
+    require_crossover: bool = True
+    require_volume: bool = True
+    freshness_seconds: int | None = Field(default=None, gt=0)
+    expiry_seconds: int | None = Field(default=None, gt=0)
     enabled: bool = False
+
+    @model_validator(mode='after')
+    def valid_alignment(self):
+        if self.confirmation_timeframe == self.entry_timeframe:
+            raise ValueError('confirmation timeframe must differ from entry timeframe')
+        if self.mode == 'fundamental' and self.confirmation_timeframe:
+            raise ValueError('fundamental mode cannot use technical confirmation')
+        return self
 
 
 class FundamentalPolicies(Record):
@@ -112,6 +126,8 @@ class AppConfig(Record):
             raise ValueError('fixture/replay cannot claim authorized market data')
         if len({p.name for p in self.strategies}) != len(self.strategies):
             raise ValueError('strategy names must be unique')
+        if any(p.entry_timeframe not in self.timeframes or (p.confirmation_timeframe and p.confirmation_timeframe not in self.timeframes) for p in self.strategies):
+            raise ValueError('strategy timeframes must be enabled')
         return self
 
     def fingerprint(self) -> str:

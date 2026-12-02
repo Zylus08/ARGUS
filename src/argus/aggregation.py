@@ -78,6 +78,12 @@ class CandleAggregator:
         if event.volume_semantics != self.volume_semantics: raise ValueError('event volume semantics mismatch')
         index, interval = self._interval(timestamp)
         fingerprint = event.model_dump(mode='json')
+        # Re-delivery of the same observation can have a new receive/transport
+        # timestamp; identity-bearing market data must still match exactly.
+        fingerprint.pop('received_at',None)
+        fingerprint.pop('available_at',None)
+        fingerprint.pop('provider_at',None)
+        fingerprint['provenance'].pop('retrieved_at',None)
         if event.event_id in self._seen:
             if self._seen[event.event_id] != fingerprint: raise ValueError('conflicting duplicate event ID')
             return 'DUPLICATE'

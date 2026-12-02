@@ -9,16 +9,15 @@ from argus.config import AppConfig
 def _technical_policy(config):
     return (config.timeframes, config.sma_periods, config.warmup_completed_candles,
             config.rvol_lookback, config.rvol_threshold,
-            config.opportunity_expiry_seconds,
-            tuple(p.model_dump_json() for p in config.strategies))
+            config.opportunity_expiry_seconds)
 
 
 def save_settings(store, config):
     """Commit a version and invalidate old projections atomically.
 
-    The canonical session calendar is not persisted, so reconstruction cannot be
-    safely inferred. Keep old projections and histories, but do not serve them as
-    current until an explicit calendar-backed rebuild has been implemented.
+    Indicator and expiry changes invalidate projections until calendar-backed
+    reconstruction succeeds. Strategy profiles are evaluated from current
+    projections at query time and do not change the underlying indicator values.
     """
     with store.transaction():
         saved = store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
@@ -57,8 +56,8 @@ def recompute_technical(store):
     with store.transaction():
         saved = store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
         config = AppConfig.model_validate_json(saved[0]) if saved else AppConfig()
-        if config.sma_periods != (5, 20, 50, 200) or config.strategies:
-            raise ValueError('Selected SMA periods or strategy profiles are not supported by reconstruction.')
+        if config.sma_periods != (5, 20, 50, 200):
+            raise ValueError('Selected SMA periods are not supported by reconstruction.')
         sessions = [MarketSession.model_validate_json(row[0]) for row in store.db.execute(
             "SELECT payload FROM records WHERE kind='market_session' ORDER BY id")]
         if not sessions:

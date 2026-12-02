@@ -11,7 +11,8 @@ def _instant(value):
     return value.astimezone(timezone.utc)
 
 
-def evaluate(technical, fundamental, *, decision_at, mode='combined', require_volume=True):
+def evaluate(technical, fundamental, *, decision_at, mode='combined', require_volume=True,
+             require_crossover=True, require_long_trend=True):
     if mode not in ('technical','fundamental','combined'): raise ValueError('unsupported strategy mode')
     decision=_instant(decision_at)
     conditions=[]
@@ -28,9 +29,13 @@ def evaluate(technical, fundamental, *, decision_at, mode='combined', require_vo
             else:
                 crosses=technical.get('events',[])
                 fresh=any(e.get('pair')=='5/20' and e.get('direction')=='BULLISH' for e in crosses)
-                add('bullish_crossover','PASS' if fresh else 'FAIL','Fresh 5/20 bullish crossover.')
+                if require_crossover:
+                    add('bullish_crossover','PASS' if fresh else 'FAIL','Fresh 5/20 bullish crossover.')
                 long=technical.get('trend',{}).get('50/200')
-                add('long_trend','UNAVAILABLE' if long in (None,'INSUFFICIENT_HISTORY') else 'PASS' if long=='BULLISH' else 'FAIL','50/200 trend.')
+                if require_long_trend:
+                    add('long_trend','UNAVAILABLE' if long in (None,'INSUFFICIENT_HISTORY') else 'PASS' if long=='BULLISH' else 'FAIL','50/200 trend.')
+                if not require_crossover and not require_long_trend and not require_volume:
+                    add('technical_validity','PASS','Completed technical observation is valid.')
                 if require_volume:
                     status=technical.get('volume_confirmation')
                     add('volume','PASS' if status=='CONFIRMED' else 'FAIL' if status=='UNCONFIRMED' else 'UNAVAILABLE','Completed candle relative volume confirmation.')

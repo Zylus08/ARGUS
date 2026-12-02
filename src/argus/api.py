@@ -207,10 +207,11 @@ def create_app(path=None):
 
     @app.get('/api/v1/opportunities')
     def opportunities(mode: str = 'combined', timeframe: str | None = None, search: str | None = None,
-                      limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0), as_of: datetime | None = None):
+                      limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0), as_of: datetime | None = None,
+                      profile: str | None = None):
         try:
             replay=synthetic_replay_time(as_of)
-            result=query_opportunities(db_path,mode=mode,timeframe=timeframe,search=search,limit=limit,offset=offset,evaluation_at=replay)
+            result=query_opportunities(db_path,mode=mode,timeframe=timeframe,search=search,limit=limit,offset=offset,evaluation_at=replay,profile=profile)
             if replay: result.update(evaluation_mode='SYNTHETIC_REPLAY',evaluation_at=replay.isoformat())
             return result
         except ValueError as exc:

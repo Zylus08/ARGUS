@@ -11,7 +11,7 @@ const pages = [
   ['settings', 'Strategy Settings', '⚙', 'View and configure screening assumptions.'],
   ['health', 'System Health', '◉', 'Understand provider status, data quality and operating mode.'],
 ];
-const state = { page: 'overview', requests: 0, cache: {}, search: '', timeframe: '', trend: '', offset: 0, pageSize: 50, replay: false };
+const state = { page: 'overview', requests: 0, cache: {}, search: '', timeframe: '', trend: '', offset: 0, pageSize: 50, replay: false, watchlist: 'Default' };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const text = (v, fallback = '—') => v === null || v === undefined || v === '' ? fallback : escapeHtml(v);
@@ -206,10 +206,12 @@ function unavailablePage(title, description, hint) {
 }
 function watchlistView(data) {
   const lists=rowData(data);
-  const list=lists.find(x=>x.name==='Default')||{name:'Default',instruments:[]};
+  state.watchlistNames=lists.map(x=>x.name);
+  if(lists.length && !lists.some(x=>x.name===state.watchlist)) state.watchlist=lists[0].name;
+  const list=lists.find(x=>x.name===state.watchlist)||{name:state.watchlist,instruments:[]};
   const instruments=Array.isArray(list.instruments)?list.instruments:[];
-  return panel('Default watchlist','Saved locally for this workspace',
-    `<div class="panel-body"><div class="callout">Enter instrument identifiers separated by commas. Saving replaces the Default watchlist.</div><div class="toolbar" style="padding-left:0;border:0"><label class="field search-field">Instrument identifiers<input id="watchlist-instruments" value="${escapeHtml(instruments.join(', '))}" placeholder="e.g. SYN-DEMO"></label><button class="button primary" data-action="save-watchlist">Save watchlist</button><span id="watchlist-message" class="message" role="status"></span></div></div>`+
+  return panel('Watchlists','Saved locally for this workspace',
+    `<div class="panel-body"><div class="callout">Enter instrument identifiers separated by commas. Saving replaces the selected list.</div><div class="toolbar" style="padding-left:0;border:0"><label class="field">Watchlist<select id="watchlist-select">${(lists.length?lists:[list]).map(x=>`<option value="${escapeHtml(x.name)}" ${x.name===state.watchlist?'selected':''}>${escapeHtml(x.name)}</option>`).join('')}</select></label><button class="button" data-action="select-watchlist">Open list</button><label class="field">New name<input id="watchlist-name" maxlength="80"></label><button class="button" data-action="create-watchlist">Create</button><button class="button" data-action="rename-watchlist">Rename</button><button class="button" data-action="delete-watchlist">Delete</button></div><div class="toolbar" style="padding-left:0;border:0"><label class="field search-field">Instrument identifiers<input id="watchlist-instruments" value="${escapeHtml(instruments.join(', '))}" placeholder="e.g. SYN-DEMO"></label><button class="button primary" data-action="save-watchlist">Save watchlist</button><span id="watchlist-message" class="message" role="status"></span></div></div>`+
     (instruments.length?`<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Details</th></tr></thead><tbody>${instruments.map(id=>`<tr><td class="symbol">${text(id)}</td><td><a class="panel-link" href="#company/${encodeURIComponent(id)}">Inspect</a></td></tr>`).join('')}</tbody></table></div>`:empty('Watchlist is empty','Add one or more instrument identifiers above to save them.'))+
     '<div class="note">Identifiers are saved locally; inclusion does not imply an investment recommendation.</div>');
 }
@@ -339,9 +341,28 @@ document.addEventListener('click',async event=>{
     const message=$('#watchlist-message');
     if(values.length>500){message.textContent='Maximum 500 identifiers.';return;}
     button.disabled=true;
-    const response=await put('/api/v1/watchlists/Default',{instruments:[...new Set(values)]});
+    const response=await put('/api/v1/watchlists/'+encodeURIComponent(state.watchlist),{instruments:[...new Set(values)]});
     button.disabled=false;
     if(response.ok)render();else message.textContent='Could not save watchlist. Check the backend and retry.';
+  }
+  if(action==='select-watchlist'){state.watchlist=$('#watchlist-select').value;render();}
+  if(action==='create-watchlist'){
+    const name=$('#watchlist-name').value.trim(), message=$('#watchlist-message');
+    if(!name || state.watchlistNames.includes(name)){message.textContent='Enter a new, unused watchlist name.';return;}
+    const response=await put('/api/v1/watchlists/'+encodeURIComponent(name),{instruments:[]});
+    if(response.ok){state.watchlist=name;render();}else message.textContent='Could not create watchlist.';
+  }
+  if(action==='rename-watchlist'){
+    const name=$('#watchlist-name').value.trim(), message=$('#watchlist-message');
+    if(!name){message.textContent='Enter a new name.';return;}
+    const response=await post('/api/v1/watchlists/'+encodeURIComponent(state.watchlist)+'/rename',{name});
+    if(response.ok){state.watchlist=name;render();}else message.textContent=response.data?.detail || 'Could not rename watchlist.';
+  }
+  if(action==='delete-watchlist'){
+    const message=$('#watchlist-message');
+    try { const response=await fetch('/api/v1/watchlists/'+encodeURIComponent(state.watchlist),{method:'DELETE'});
+      if(response.ok){state.watchlist='Default';render();}else message.textContent='Could not delete watchlist.';
+    } catch {message.textContent='Could not delete watchlist.';}
   }
   if(action==='reset-settings'){
     const values={roe_percent_gt:15,roce_percent_gt:15,revenue_cagr_percent_gt:10,debt_equity_lt:1,interest_coverage_gt:3,rvol_threshold:1.5,rvol_lookback:20,market_seconds:120,fundamentals_days:120};

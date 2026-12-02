@@ -96,7 +96,8 @@ class UpstoxV3Stream:
     """
     def __init__(self, provider, decoder, *, connector=_websocket_connect, queue_size=1000,
                  max_attempts=3, timeout=10, stale_after=60, gap_recovery=None,
-                 sleep=time.sleep, random_value=random.random, monotonic=time.monotonic):
+                 sleep=time.sleep, random_value=random.random, monotonic=time.monotonic,
+                 instrument_mapping=None, data_mode='SYNTHETIC', utcnow=None):
         if queue_size < 1 or not 1 <= max_attempts <= 5 or not 0 < timeout <= 30 or stale_after <= 0:
             raise ValueError('invalid feed settings')
         if not callable(getattr(decoder,'decode',None)):
@@ -105,6 +106,12 @@ class UpstoxV3Stream:
         self.queue=Queue(maxsize=queue_size)
         self.max_attempts,self.timeout,self.stale_after=max_attempts,timeout,stale_after
         self.gap_recovery=gap_recovery
+        self.instrument_mapping=instrument_mapping
+        self.data_mode=data_mode
+        if utcnow is None:
+            from datetime import datetime, timezone
+            utcnow=lambda: datetime.now(timezone.utc)
+        self.utcnow=utcnow
         self.sleep,self.random_value,self.monotonic=sleep,random_value,monotonic
         self._connection=None
         self._keys=()
@@ -146,34 +153,49 @@ class UpstoxV3Stream:
             raw=self._connection.recv(timeout=self.timeout)
             item=self.decoder.decode(raw)
             if not isinstance(item,dict): raise ValueError
-            self.queue.put_nowait({'provider':'upstox','verification':'UNVERIFIED',
+            entry={'provider':'upstox','verification':'UNVERIFIED',
                                    'source_kind':'SAMPLED_UPDATE_NOT_COMPLETE_TRADE',
-                                   'volume_semantics':'UNVERIFIED','payload':item})
+                                   'volume_semantics':'UNVERIFIED','payload':item}
+            if self.instrument_mapping is not None:
+                from argus.live_normalization import normalize_upstox_frame
+                normalized=normalize_upstox_frame(item,self.instrument_mapping,received_at=self.utcnow(),data_mode=self.data_mode)
+                entry['events']=[event.model_dump(mode='json') for event in normalized['events']]
+                entry['issues']=normalized['issues']
+                entry['kind']=normalized['kind']
+            self.queue.put_nowait(entry)
             self.last_event_at=self.monotonic()
             return 'QUEUED'
         except Full:
-            self.gap=True
-            self.state='STALE'
+            self._signal_gap('BACKPRESSURE')
             return 'BACKPRESSURE'
         except TimeoutError:
             if self.last_event_at is None or self.monotonic()-self.last_event_at >= self.stale_after:
-                self.gap=True
-                self.state='STALE'
+                self._signal_gap('TIMEOUT')
             return 'TIMEOUT'
         except Exception:
-            self.gap=True
-            self.state='STALE'
+            self._signal_gap('FEED_ERROR')
             return 'FEED_ERROR'
+
+    def _signal_gap(self, reason):
+        self.gap=True
+        self.state='STALE'
+        if self.gap_recovery is not None:
+            try:
+                self.gap_recovery({'status':'RECOVERY_REQUIRED','reason':reason,
+                                   'instrument_keys':self._keys})
+            except Exception:
+                # The stream remains stale if the recovery callback fails.
+                pass
 
     def reconnect(self, *, operator_authorized=False):
         if self._connection is not None:
             try: self._connection.close()
             except Exception: pass
             self._connection=None
-        self.gap=True
-        if self.gap_recovery is not None:
-            self.gap_recovery({'status':'RECOVERY_REQUIRED','instrument_count':len(self._keys)})
-        return self.connect(self._keys,operator_authorized=operator_authorized)
+        self._signal_gap('DISCONNECT')
+        connected=self.connect(self._keys,operator_authorized=operator_authorized)
+        if connected: self.state='STALE'
+        return connected
 
     def close(self):
         try:
