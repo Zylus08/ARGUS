@@ -279,7 +279,8 @@ function overview(system, providers, scanner, opportunities, coverage, fundament
     ['Combined records', combined ? number(combined.total, 0) : 'Unavailable'],
   ];
   const feedHealthStatus = quality?.feed_health?.status || system?.feed_recovery?.status || 'UNAVAILABLE';
-  const gapCount = techCov.feed_gap_count ?? system?.feed_recovery?.affected_contexts ?? 0;
+  const gapCount = techCov.feed_gap_count ?? system?.feed_recovery?.affected_contexts;
+  const session = system?.market_session;
   const shortcuts = pages
     .filter(([id]) => id !== 'overview')
     .map(([id, title, icon, desc]) => `<a class="shortcut-card" href="#${id}"><strong>${icon} ${escapeHtml(title)}</strong><small>${escapeHtml(desc)}</small></a>`)
@@ -293,9 +294,10 @@ function overview(system, providers, scanner, opportunities, coverage, fundament
     ${panel('Screening overview', 'Current coverage and local workspace state', `<div class="summary-rows">${summaries.map(([k, v]) => `<div class="summary-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('')}</div><div class="note">Counts are based on locally stored records. A missing metric is shown as unavailable rather than zero.</div>`, '<a class="panel-link" href="#opportunities">Open opportunity scanner</a>')}
     ${panel('Data & system status', 'Connection, feed health and source visibility', `<div class="panel-body">
       <div class="health-row"><span>Operating mode</span>${tag(currentMode(system))}</div>
+      <div class="health-row"><span>Market session</span><span>${tag(session?.status || 'UNAVAILABLE')} <span class="mono muted">${escapeHtml(session?.data_mode || '')} ${escapeHtml(session?.verification || '')}</span></span></div>
       <div class="health-row"><span>Market feed</span>${tag(provider?.status || 'UNVERIFIED')}</div>
-      <div class="health-row"><span>Feed health / gaps</span><span>${tag(feedHealthStatus)} <span class="mono muted">${number(gapCount, 0)} gaps</span></span></div>
-      <div class="health-row"><span>Projection status</span>${tag(projStatus || 'CURRENT')}</div>
+      <div class="health-row"><span>Feed health / gaps</span><span>${tag(feedHealthStatus)} <span class="mono muted">${gapCount == null ? 'Gap count unavailable' : `${number(gapCount, 0)} gaps`}</span></span></div>
+      <div class="health-row"><span>Projection status</span>${tag(projStatus || 'UNAVAILABLE')}</div>
       <div class="health-row"><span>Coverage audit</span>${tag(coverage?.status || 'UNAVAILABLE')}</div>
       <div class="health-row"><span>Last update</span><span class="mono">${timestamp(system?.last_update)}</span></div>
       </div><div class="note">Authentication, licensing and live feed availability require independent verification.</div>`, '<a class="panel-link" href="#health">View system health</a>')}

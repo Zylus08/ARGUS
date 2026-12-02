@@ -1,6 +1,6 @@
 {
-  "current_git_sha": "2cd5f243f0cbfa690eda68973e02037999334bc6",
-  "updated_at": "2026-12-02T20:54:33.168598+00:00",
+  "current_git_sha": "e34d24bea517e9f65050c9e5148417cb71a777e8",
+  "updated_at": "2026-12-02T21:02:15.578003+00:00",
   "acceptance_counts": {
     "PASS": 67,
     "PARTIAL": 17,
@@ -145,7 +145,7 @@
       "detail": "External evidence or client authorization unavailable."
     }
   ],
-  "current_work_package": "Remaining interface, browser and security acceptance",
+  "current_work_package": "Remaining browser and service acceptance",
   "completed_tasks": [
     "Persisted autonomous closure directive and verified baseline commit.",
     "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
@@ -171,7 +171,8 @@
     "Fail closed on loss of the authorized-live owner process and unknown or oversized recovery bounds.",
     "Repair setup interpreter selection and verify fresh installation and local server startup/restart.",
     "Refactor the synthetic adversarial harness to kill a checkpointed worker and resume in a fresh process.",
-    "Verified 500-instrument, 2,000-context integrated workload with real worker kill, fresh-process resumption and matching canonical hashes."
+    "Verified 500-instrument, 2,000-context integrated workload with real worker kill, fresh-process resumption and matching canonical hashes.",
+    "Added calendar-backed market session status with explicit synthetic/unverified provenance and fail-closed ambiguous or missing calendars."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
@@ -191,8 +192,10 @@
     "Full regression on fresh environment: 195 passed, 3 subtests passed, 1 deprecation warning.",
     "Integrated workload focused tests: 5 passed after the process interruption refactor; full workload is running.",
     "Integrated adversarial workload: 27 scenarios, matching canonical and per-kind hashes, 470.493 seconds, temporary databases cleaned.",
-    "Frontend smoke checks passed after restart harness changes."
+    "Frontend smoke checks passed after restart harness changes.",
+    "Session status and product route tests: 3 passed; frontend smoke and actual browser unavailable-calendar check passed.",
+    "Calendar-backed overview: 197 Python tests and 3 subtests passed; frontend smoke and actual browser unavailable-calendar check passed."
   ],
-  "next_executable_task": "Complete missing frontend overview, opportunity, company and strategy workflows with browser assertions; audit service interfaces and packaging/security gates, then rerun final verification.",
+  "next_executable_task": "Complete company intelligence, opportunity, strategy settings and watchlist browser workflows, repair defects and reconcile remaining partial gates.",
   "note": "SHA is HEAD at the time of this state update; inspect git status for uncommitted work."
 }

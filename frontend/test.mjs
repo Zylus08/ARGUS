@@ -261,6 +261,26 @@ assert.match(node('#view').innerHTML, /Unacknowledged alerts/);
 assert.match(node('#view').innerHTML, /Watchlists/);
 assert.match(node('#view').innerHTML, /75%/);
 assert.match(node('#view').innerHTML, /Workspace workflows/);
+assert.match(node('#view').innerHTML, /Market session/);
+
+// Missing operational information must not be displayed as a healthy zero/current state.
+const savedFeed = routes['/api/v1/system/status'].feed_recovery;
+const savedGapCount = routes['/api/v1/data/coverage'].technical.feed_gap_count;
+const savedQualityProjection = routes['/api/v1/data/quality'].projection_status;
+const savedSettingsProjection = routes['/api/v1/settings'].projection_status;
+delete routes['/api/v1/system/status'].feed_recovery;
+delete routes['/api/v1/data/coverage'].technical.feed_gap_count;
+delete routes['/api/v1/data/quality'].projection_status;
+delete routes['/api/v1/settings'].projection_status;
+context.location.hash = '#overview';
+listeners['window:hashchange']();
+await settle();
+assert.match(node('#view').innerHTML, /Gap count unavailable/);
+assert.match(node('#view').innerHTML, /Projection status<\/span>[^]*?UNAVAILABLE/);
+routes['/api/v1/system/status'].feed_recovery = savedFeed;
+routes['/api/v1/data/coverage'].technical.feed_gap_count = savedGapCount;
+routes['/api/v1/data/quality'].projection_status = savedQualityProjection;
+routes['/api/v1/settings'].projection_status = savedSettingsProjection;
 
 // Overview RECOMPUTATION_REQUIRED warning banner
 routes['/api/v1/settings'].projection_status = { technical_projection_status: 'RECOMPUTATION_REQUIRED' };

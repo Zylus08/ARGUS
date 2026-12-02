@@ -18,6 +18,7 @@ from argus.config import AppConfig
 from argus.coverage import audit_store_coverage
 from argus.live_health import read_feed_health
 from argus.live_service import LiveMarketService
+from argus.market_status import market_session_status
 from argus.opportunities import sync_opportunities
 from argus.product import (
     alerts as query_alerts,
@@ -141,9 +142,11 @@ def create_app(path=None):
             demo = store.db.execute("SELECT payload FROM records WHERE kind='demo_strategy' AND id='current'").fetchone()
             gaps = store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]
             health_info = read_feed_health(store)
+            session_info = market_session_status(store)
         return envelope(
             counts=view(),
             demonstration_strategy=json.loads(demo[0]) if demo else None,
+            market_session=session_info,
             feed_recovery={
                 'status': 'RECOVERY_REQUIRED' if gaps else 'NO_RECORDED_GAPS',
                 'affected_contexts': gaps,
