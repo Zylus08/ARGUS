@@ -1,0 +1,256 @@
+{
+  "current_git_sha": "0e87405ecba4b5eef15d19b873976bc3bdbabe6e",
+  "updated_at": "2026-12-02T15:42:44.262632+00:00",
+  "acceptance_counts": {
+    "PASS": 48,
+    "PARTIAL": 36,
+    "BLOCKED": 10
+  },
+  "outstanding_engineering_gates": [
+    {
+      "id": "A03",
+      "requirement": "One coherent canonical processing pipeline.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "A04",
+      "requirement": "Reproducible configuration and dependency declarations.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "B03",
+      "requirement": "Session-aware historical ingestion operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "B04",
+      "requirement": "Revision-aware persistence operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "B05",
+      "requirement": "Continuity-aware warm-up operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C05",
+      "requirement": "Continuity automatically enforced.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C07",
+      "requirement": "Full-universe scanner operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C09",
+      "requirement": "Restart equivalence verified.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C10",
+      "requirement": "Signal lifecycle operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "D01",
+      "requirement": "Financial statement normalization operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "D02",
+      "requirement": "All requested financial metric computations implemented.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "D07",
+      "requirement": "Sector applicability handled.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "D08",
+      "requirement": "Strict fundamental screening operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "D10",
+      "requirement": "Financial coverage audit operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "E04",
+      "requirement": "Configurable strategies operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "E07",
+      "requirement": "Opportunity persistence and invalidation verified.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "F01",
+      "requirement": "Complete service interfaces.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "F03",
+      "requirement": "Search, sorting, filtering and pagination.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "F04",
+      "requirement": "Validated configuration management.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "G01",
+      "requirement": "Complete frontend implementation.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "G02",
+      "requirement": "Overview page operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "G03",
+      "requirement": "Opportunity scanner operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "G06",
+      "requirement": "Company intelligence operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "G08",
+      "requirement": "Strategy settings operational.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "G12",
+      "requirement": "Browser integration verified, conditionally dependent on runtime.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "I01",
+      "requirement": "Complete synthetic full-system workflow.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "I05",
+      "requirement": "Adversarial workload.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "I07",
+      "requirement": "Correction and retraction integration.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "I10",
+      "requirement": "Resource cleanup and rollback.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "J01",
+      "requirement": "Secret redaction.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "J02",
+      "requirement": "Safe authorization controls.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "J05",
+      "requirement": "Packaging.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "J07",
+      "requirement": "User documentation.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "J08",
+      "requirement": "Operator activation checklist.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "J10",
+      "requirement": "Final Git and evidence integrity.",
+      "status": "PARTIAL"
+    },
+    {
+      "id": "K04",
+      "requirement": "Functional Upstox WebSocket/protobuf integration.",
+      "status": "PARTIAL"
+    }
+  ],
+  "external_blockers": [
+    {
+      "id": "K01",
+      "requirement": "Authentic official constituent reconciliation.",
+      "detail": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K02",
+      "requirement": "Authorized brokerage authentication.",
+      "detail": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K03",
+      "requirement": "Historical market coverage.",
+      "detail": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K05",
+      "requirement": "Authorized live feed verification.",
+      "detail": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K06",
+      "requirement": "Authentic volume and candle semantics verification.",
+      "detail": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K07",
+      "requirement": "Authentic financial statement coverage.",
+      "detail": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K08",
+      "requirement": "Authentic fundamental metric computability.",
+      "detail": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K09",
+      "requirement": "Provider entitlement.",
+      "detail": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K10",
+      "requirement": "Written usage-rights clearance.",
+      "detail": "External evidence or client authorization unavailable."
+    },
+    {
+      "id": "K11",
+      "requirement": "Client approval of scope and strategy settings.",
+      "detail": "External evidence or client authorization unavailable."
+    }
+  ],
+  "current_work_package": "A: provider canonical pipeline; C: strategy alignment; E: watchlist UI",
+  "completed_tasks": [
+    "Persisted autonomous closure directive and verified baseline commit.",
+    "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
+    "Restored official generated protobuf module after an interrupted concurrent edit."
+  ],
+  "actual_test_evidence": [
+    "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
+    "tests/test_watchlist_workflow.py: 1 passed, 1 dependency deprecation warning.",
+    "Full regression: 128 passed, 3 subtests passed, 1 dependency deprecation warning."
+  ],
+  "next_executable_task": "Implement and verify Upstox canonical event normalization and recovery; wire watchlist rename UI and complete strategy profiles.",
+  "note": "SHA is HEAD at the time of this state update; inspect git status for uncommitted work."
+}

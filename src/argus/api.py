@@ -22,6 +22,10 @@ class WatchlistInput(BaseModel):
     instruments: list[str] = Field(max_length=1000)
 
 
+class WatchlistRename(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
 class BacktestInput(BaseModel):
     candles: list[dict] = Field(max_length=10000)
     signals: list[dict] = Field(max_length=10000)
@@ -274,6 +278,22 @@ def create_app(path=None):
                 deleted=store.db.execute("DELETE FROM records WHERE kind='watchlist' AND id=?",(name,)).rowcount
         if not deleted: raise HTTPException(404,'Watchlist not found')
         return {'deleted':True}
+
+    @app.post('/api/v1/watchlists/{name}/rename')
+    def rename_watchlist(name: str, payload: WatchlistRename):
+        import json
+        new_name=payload.name
+        if not new_name.strip(): raise HTTPException(422,'Invalid watchlist name')
+        with Store(db_path) as store:
+            with store.transaction():
+                row=store.db.execute("SELECT payload FROM records WHERE kind='watchlist' AND id=?",(name,)).fetchone()
+                if not row: raise HTTPException(404,'Watchlist not found')
+                if name != new_name and store.db.execute("SELECT 1 FROM records WHERE kind='watchlist' AND id=?",(new_name,)).fetchone():
+                    raise HTTPException(409,'A watchlist with that name already exists')
+                value=json.loads(row[0]); value['name']=new_name
+                store.db.execute("UPDATE records SET id=?,payload=? WHERE kind='watchlist' AND id=?",
+                                 (new_name,json.dumps(value),name))
+        return value
 
     @app.post('/api/v1/backtest')
     def backtest(payload: BacktestInput):
