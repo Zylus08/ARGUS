@@ -256,7 +256,7 @@ function stat(label, value, sub, kind = '') {
   return `<article class="stat"><div class="stat-label">${escapeHtml(label)}</div><div class="stat-value">${text(value)}</div><div class="stat-sub ${kind}">${escapeHtml(sub)}</div></article>`;
 }
 
-function overview(system, providers, scanner, opportunities, coverage, fundamentals, combined, settings, unackAlerts, watchlists, quality) {
+function overview(system, providers, scanner, opportunities, coverage, fundamentals, combined, settings, unackAlerts, watchlists, quality, eligible, technicalMatches, combinedMatches, staleContexts) {
   const counts = system?.counts || {};
   const providerList = providers?.providers || [];
   const provider = providerList.find((p) => p.id === 'upstox') || providerList[0];
@@ -277,6 +277,10 @@ function overview(system, providers, scanner, opportunities, coverage, fundament
     ['Fundamental snapshots', fundCov.instruments_with_snapshots != null ? number(fundCov.instruments_with_snapshots, 0) : fundamentals ? number(fundamentals.total, 0) : 'Unavailable'],
     ['Fundamental PASS verdicts', fundCov.verdict_counts?.PASS != null ? number(fundCov.verdict_counts.PASS, 0) : 'Unavailable'],
     ['Combined records', combined ? number(combined.total, 0) : 'Unavailable'],
+    ['Eligible fundamentals (evaluation time)', eligible ? number(eligible.total, 0) : 'Unavailable'],
+    ['Technical matches (evaluation contexts)', technicalMatches ? number(technicalMatches.total, 0) : 'Unavailable'],
+    ['Combined matches (evaluation contexts)', combinedMatches ? number(combinedMatches.total, 0) : 'Unavailable'],
+    ['Instruments with currently stale technical contexts', staleContexts?.distinct_instruments != null ? number(staleContexts.distinct_instruments, 0) : 'Unavailable'],
   ];
   const feedHealthStatus = quality?.feed_health?.status || system?.feed_recovery?.status || 'UNAVAILABLE';
   const gapCount = techCov.feed_gap_count ?? system?.feed_recovery?.affected_contexts;
@@ -808,7 +812,7 @@ async function render() {
   let html = '';
 
   if (state.page === 'overview') {
-    const [providers, scanner, opportunities, coverage, fundamentals, combined, settings, unackAlerts, watchlists, quality] = await Promise.all([
+    const [providers, scanner, opportunities, coverage, fundamentals, combined, settings, unackAlerts, watchlists, quality, eligible, technicalMatches, combinedMatches, staleContexts] = await Promise.all([
       optional('/api/v1/providers'),
       optional('/api/v1/technical/scanner', { limit: 1 }),
       optional('/api/v1/technical/opportunities', { limit: 1 }),
@@ -819,8 +823,12 @@ async function render() {
       optional('/api/v1/alerts', { acknowledged: 'false', limit: 1 }),
       optional('/api/v1/watchlists'),
       optional('/api/v1/data/quality'),
+      optional('/api/v1/fundamental/scanner', { verdict: 'PASS', limit: 1, ...replayParams }),
+      optional('/api/v1/opportunities', { mode: 'technical', result: 'MATCH', limit: 1, ...replayParams }),
+      optional('/api/v1/opportunities', { mode: 'combined', result: 'MATCH', limit: 1, ...replayParams }),
+      optional('/api/v1/technical/scanner', { freshness: 'STALE', limit: 1 }),
     ]);
-    html = overview(system, providers, scanner, opportunities, coverage, fundamentals, combined, settings, unackAlerts, watchlists, quality);
+    html = overview(system, providers, scanner, opportunities, coverage, fundamentals, combined, settings, unackAlerts, watchlists, quality, eligible, technicalMatches, combinedMatches, staleContexts);
   } else if (state.page === 'technical') {
     const response = await get('/api/v1/technical/scanner', {
       search: state.search,
@@ -1384,7 +1392,11 @@ document.addEventListener('click', async (event) => {
         ? 'Settings saved. Technical projections are stale until rebuilt.'
         : 'Settings saved.';
     } else {
-      message.textContent = 'Settings were not saved. Check the values and retry.';
+      const detail = response.data?.detail;
+      const errors = Array.isArray(detail)
+        ? detail.map((item) => `${(item.loc || []).filter((part) => part !== 'body').join('.')}: ${item.msg || 'Invalid value'}`).join('; ')
+        : (typeof detail === 'string' ? detail : 'Check the values and retry.');
+      message.textContent = `Settings were not saved. ${errors}`;
     }
   }
 });

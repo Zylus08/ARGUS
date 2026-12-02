@@ -1,8 +1,8 @@
 {
   "scope": "Reconciled against the same 94 acceptance gates. PASS is limited to documented offline evidence; authentic activation remains unverified.",
   "counts": {
-    "PASS": 67,
-    "PARTIAL": 17,
+    "PASS": 68,
+    "PARTIAL": 16,
     "BLOCKED": 10
   },
   "gates": [
@@ -291,8 +291,8 @@
     {
       "id": "G02",
       "requirement": "Overview page operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "Calendar-backed system status and backend-filtered fundamental, technical, combined and distinct stale-instrument counts are shown in the overview. tests/test_market_status.py, tests/test_overview_counts.py, frontend smoke and actual synthetic browser comparison passed; authentic market calendar remains unverified."
     },
     {
       "id": "G03",

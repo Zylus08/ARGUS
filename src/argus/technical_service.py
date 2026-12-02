@@ -171,6 +171,7 @@ def query(
     rows.sort(key=key, reverse=descending)
     return {
         'total': len(rows),
+        'distinct_instruments': len({row.get('instrument_id') for row in rows if row.get('instrument_id')}),
         'offset': offset,
         'limit': limit,
         'records': rows[offset:offset + limit],

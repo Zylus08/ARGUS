@@ -307,8 +307,8 @@
       "action": "exercise each required workflow against real local backend",
       "acceptance_test": "exercise each required workflow against real local backend",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "Calendar-backed system status and backend-filtered fundamental, technical, combined and distinct stale-instrument counts are shown in the overview. tests/test_market_status.py, tests/test_overview_counts.py, frontend smoke and actual synthetic browser comparison passed; authentic market calendar remains unverified.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "G03",

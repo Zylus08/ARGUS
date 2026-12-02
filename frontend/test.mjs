@@ -209,6 +209,7 @@ let lastPost = null;
 let lastGet = null;
 let getRequests = [];
 let postHandler = null;
+let putHandler = null;
 
 const context = {
   document: { querySelector: node, addEventListener: (name, fn) => { listeners[name] = fn; } },
@@ -217,6 +218,7 @@ const context = {
     const parsed = new URL(url, 'http://localhost');
     if (options.method === 'PUT') {
       lastWrite = { url: parsed.pathname, body: JSON.parse(options.body) };
+      if (putHandler) return putHandler(parsed.pathname, lastWrite.body);
       return { ok: true, status: 200, json: async () => ({ config: lastWrite.body, projection_status: { technical_projection_status: 'CURRENT' } }) };
     }
     if (options.method === 'POST') {
@@ -411,6 +413,13 @@ assert.equal(lastWrite.body.screening.pe_max, 25);
 assert.equal(lastWrite.body.screening.peg_max, 1.5);
 assert.equal(lastWrite.body.screening.promoter_min_percent, 40);
 assert.equal(lastWrite.body.screening.institutional_min_percent, 10);
+
+putHandler = async () => ({ ok: false, status: 422, json: async () => ({ detail: [
+  { loc: ['body', 'screening', 'roe_percent_gt'], msg: 'Input should be less than or equal to 15' },
+] }) });
+await clickAction('save-settings');
+assert.match(node('#settings-message').textContent, /screening\.roe_percent_gt: Input should be less than or equal to 15/);
+putHandler = null;
 
 // Profile editor including broader_timeframe, crossover_pair, crossover_direction
 for (const [key, value] of Object.entries({

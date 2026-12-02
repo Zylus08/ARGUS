@@ -1,9 +1,9 @@
 {
-  "current_git_sha": "e34d24bea517e9f65050c9e5148417cb71a777e8",
-  "updated_at": "2026-12-02T21:02:15.578003+00:00",
+  "current_git_sha": "2cfb88f7cbc7e4795688fe70f89a67d7a1bea827",
+  "updated_at": "2026-12-02T21:17:32.650333+00:00",
   "acceptance_counts": {
-    "PASS": 67,
-    "PARTIAL": 17,
+    "PASS": 68,
+    "PARTIAL": 16,
     "BLOCKED": 10
   },
   "outstanding_engineering_gates": [
@@ -25,11 +25,6 @@
     {
       "id": "G01",
       "requirement": "Complete frontend implementation.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "G02",
-      "requirement": "Overview page operational.",
       "status": "PARTIAL"
     },
     {
@@ -145,7 +140,7 @@
       "detail": "External evidence or client authorization unavailable."
     }
   ],
-  "current_work_package": "Remaining browser and service acceptance",
+  "current_work_package": "Opportunity scanner and remaining browser acceptance",
   "completed_tasks": [
     "Persisted autonomous closure directive and verified baseline commit.",
     "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
@@ -172,7 +167,10 @@
     "Repair setup interpreter selection and verify fresh installation and local server startup/restart.",
     "Refactor the synthetic adversarial harness to kill a checkpointed worker and resume in a fresh process.",
     "Verified 500-instrument, 2,000-context integrated workload with real worker kill, fresh-process resumption and matching canonical hashes.",
-    "Added calendar-backed market session status with explicit synthetic/unverified provenance and fail-closed ambiguous or missing calendars."
+    "Added calendar-backed market session status with explicit synthetic/unverified provenance and fail-closed ambiguous or missing calendars.",
+    "Verified watchlist create, add, remove, rename and delete through the browser and persisted HTTP state.",
+    "Verified settings change automatically rebuilds 12 demo contexts and invalid settings are rejected; improved validation feedback.",
+    "Completed calendar-backed overview with backend-derived eligible, match and stale-instrument counts."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
@@ -194,8 +192,10 @@
     "Integrated adversarial workload: 27 scenarios, matching canonical and per-kind hashes, 470.493 seconds, temporary databases cleaned.",
     "Frontend smoke checks passed after restart harness changes.",
     "Session status and product route tests: 3 passed; frontend smoke and actual browser unavailable-calendar check passed.",
-    "Calendar-backed overview: 197 Python tests and 3 subtests passed; frontend smoke and actual browser unavailable-calendar check passed."
+    "Calendar-backed overview: 197 Python tests and 3 subtests passed; frontend smoke and actual browser unavailable-calendar check passed.",
+    "Frontend smoke passed; real browser verified settings persistence, automatic rebuild, invalid threshold error and complete watchlist lifecycle.",
+    "Full regression: 198 passed, 3 subtests, 1 deprecation warning. Real synthetic browser compared overview counts directly with HTTP services; watchlists, strategy profile and alert acknowledgement exercised."
   ],
-  "next_executable_task": "Complete company intelligence, opportunity, strategy settings and watchlist browser workflows, repair defects and reconcile remaining partial gates.",
+  "next_executable_task": "Implement and verify missing opportunity scanner columns, sector and fundamental/technical filters, then continue company and settings acceptance.",
   "note": "SHA is HEAD at the time of this state update; inspect git status for uncommitted work."
 }
