@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from argus.feed_recovery import mark_gap, recover_gap
+from argus.live_health import mark_gap_persistence_failure, read_feed_health, verified_live_health, write_feed_health
 from argus.storage import Store
 from argus.technical_repository import TechnicalRepository
 from test_technical_repository import inputs
@@ -85,3 +86,27 @@ def test_disconnect_marks_gap_reconnects_and_recovery_clears_it(tmp_path):
         assert recovered['snapshot']['status']=='VALID'
         assert store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]==0
         stream.close()
+
+
+def test_feed_health_helpers_and_active_gap_gate(tmp_path):
+    sessions,rows=inputs(); rows=rows[:201]
+    path=tmp_path/'health_helpers.sqlite'
+    now=datetime.fromisoformat(rows[-1]['available_at'])
+    with Store(path) as store:
+        with store.transaction():
+            store.put_instrument({'id':'A'})
+        write_feed_health(store,state='CONNECTED',verified=True,gap_persistence_ok=True,
+                          heartbeat_at=now,valid_until=now+timedelta(seconds=60),subscriptions=['NSE_EQ|A'])
+        assert verified_live_health(store,now) is True
+        assert read_feed_health(store,now)['verified_live'] is True
+
+        mark_gap(store,'A','1d',start=rows[-1]['start'],end=rows[-1]['end'])
+        assert verified_live_health(store,now) is False
+        status=read_feed_health(store,now)
+        assert status['verified_live'] is False and status['active_gaps']==1
+
+        mark_gap_persistence_failure(store,reason='simulated failure',now=now)
+        assert verified_live_health(store,now) is False
+        failed=read_feed_health(store,now)
+        assert failed['state']=='STALE' and failed['gap_persistence_ok'] is False
+        assert store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_issue'").fetchone()[0]==1

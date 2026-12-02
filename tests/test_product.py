@@ -54,3 +54,57 @@ def test_fundamental_only_identity_and_decision_time_are_instrument_specific(tmp
     assert all(row['decision_at']==when.isoformat() for row in records)
     later=opportunities(path,mode='fundamental',evaluation_at=datetime(2024,2,2,tzinfo=timezone.utc))['records']
     assert [row['id'] for row in later]==[row['id'] for row in records]
+
+
+def test_screening_config_policies_priority_sector_profiles_and_sorting(tmp_path):
+    from decimal import Decimal
+    from argus.config import FundamentalPolicies, RankingConfig, ScreeningConfig, SectorProfile
+    from argus.financial_fixtures import SYNTHETIC_SCREENING_POLICIES, synthetic_observations
+
+    path=tmp_path/'screening_sort.sqlite'
+    obs_a=synthetic_observations('IND-A','complete')
+    obs_b=synthetic_observations('IND-B','negative_earnings')
+    obs_bank=synthetic_observations('BNK-1','bank')
+    snap_a=compute_metrics(obs_a,as_of=SYNTHETIC_AS_OF,sector='industrial')
+    snap_b=compute_metrics(obs_b,as_of=SYNTHETIC_AS_OF,sector='industrial')
+    snap_bank=compute_metrics(obs_bank,as_of=SYNTHETIC_AS_OF,sector='bank')
+
+    # ScreeningConfig sets pe_max=5 (would fail pe=10), while explicit fundamental_policies sets reasonable_pe=20 (takes priority)
+    policies=dict(SYNTHETIC_SCREENING_POLICIES)
+    config=AppConfig(
+        screening=ScreeningConfig(pe_max=5,peg_max=2,promoter_min_percent=10,institutional_min_percent=10),
+        fundamental_policies=FundamentalPolicies(**policies),
+        ranking=RankingConfig(minimum_coverage=Decimal('0.8')),
+        sector_profiles=[SectorProfile(sector='bank',enabled=False,supported_metrics=('roe',))],
+    )
+    with Store(path) as db:
+        with db.transaction():
+            db.put_record('fundamental_snapshot','IND-A',{**snap_a,'instrument_id':'IND-A','symbol':'INDA'})
+            db.put_record('fundamental_snapshot','IND-B',{**snap_b,'instrument_id':'IND-B','symbol':'INDB'})
+            db.put_record('fundamental_snapshot','BNK-1',{**snap_bank,'instrument_id':'BNK-1','symbol':'BNK1'})
+            db.put_record('settings','current',config.model_dump(mode='json'))
+
+    eval_time=datetime(2025,1,1,0,0,tzinfo=timezone.utc)
+    passed=fundamentals(path,verdict='PASS',evaluation_at=eval_time)
+    assert [r['instrument_id'] for r in passed['records']]==['IND-A']
+
+    bank_only=fundamentals(path,sector='bank',evaluation_at=eval_time)
+    assert bank_only['total']==1
+    assert bank_only['records'][0]['screen']['verdict']=='UNSUPPORTED'
+
+    sorted_by_score=fundamentals(path,order_by='score',descending=True,limit=2,offset=0,evaluation_at=eval_time)
+    assert sorted_by_score['total']==3
+    assert sorted_by_score['records'][0]['instrument_id']=='IND-A'
+    assert sorted_by_score['records'][1]['instrument_id']=='IND-B'
+
+    # Now drop explicit reasonable_pe from fundamental_policies so ScreeningConfig.pe_max=5 takes effect -> IND-A fails pe
+    policies_no_pe={k:v for k,v in policies.items() if k!='reasonable_pe'}
+    config2=AppConfig(
+        screening=ScreeningConfig(pe_max=5,peg_max=2,promoter_min_percent=10,institutional_min_percent=10),
+        fundamental_policies=FundamentalPolicies(**policies_no_pe),
+        ranking=RankingConfig(minimum_coverage=Decimal('0.8')),
+    )
+    with Store(path) as db:
+        with db.transaction():
+            db.db.execute("UPDATE records SET payload=? WHERE kind='settings' AND id='current'",(config2.model_dump_json(),))
+    assert fundamentals(path,verdict='PASS',evaluation_at=eval_time)['total']==0

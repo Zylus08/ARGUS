@@ -1,8 +1,8 @@
 {
   "scope": "Reconciled against the same 94 acceptance gates. PASS is limited to documented offline evidence; authentic activation remains unverified.",
   "counts": {
-    "PASS": 48,
-    "PARTIAL": 36,
+    "PASS": 65,
+    "PARTIAL": 19,
     "BLOCKED": 10
   },
   "gates": [
@@ -45,20 +45,20 @@
     {
       "id": "B03",
       "requirement": "Session-aware historical ingestion operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_live_service.py::test_reconcile_historical_backfill_revisions_missing_intervals_and_warmup and integrated_adversarial_results.json: calendar-bound historical ingestion and validation; authentic exchange calendar remains unverified."
     },
     {
       "id": "B04",
       "requirement": "Revision-aware persistence operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_fundamental_normalization.py and tests/test_technical_repository.py; integrated_adversarial_results.json: immutable revisions, correction reconstruction and preserved history."
     },
     {
       "id": "B05",
       "requirement": "Continuity-aware warm-up operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_temporal.py, tests/test_scanner_continuity.py and tests/test_live_service.py: trailing calendar-aware warm-up rejects gaps, incompatible basis and provisional bars."
     },
     {
       "id": "B06",
@@ -93,8 +93,8 @@
     {
       "id": "C05",
       "requirement": "Continuity automatically enforced.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_scanner_continuity.py and integrated_adversarial_results.json: eligible-interval gaps automatically invalidate technical continuity and trigger stale/recovery handling."
     },
     {
       "id": "C06",
@@ -105,8 +105,8 @@
     {
       "id": "C07",
       "requirement": "Full-universe scanner operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "reports/FINAL/integrated_adversarial_results.json: 500 synthetic issuers and 2000 technical contexts processed; authenticated constituent identity remains K01."
     },
     {
       "id": "C08",
@@ -123,8 +123,8 @@
     {
       "id": "C10",
       "requirement": "Signal lifecycle operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_opportunity_lifecycle.py; tests/test_technical_repository.py; integrated_adversarial_results.json: active, stale, expiry and retraction transitions with persistent history."
     },
     {
       "id": "C11",
@@ -135,14 +135,14 @@
     {
       "id": "D01",
       "requirement": "Financial statement normalization operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_fundamental_normalization.py: canonical field mapping, fiscal periods, basis, unit conversion, missing availability and revision propagation. Actual provider semantics remain unverified."
     },
     {
       "id": "D02",
       "requirement": "All requested financial metric computations implemented.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "reports/FINAL/FINANCIAL_FIXTURE_EVIDENCE.json and tests/test_fundamental.py: metrics and explicit ownership semantics exercised; universal sector coverage not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_fundamental.py and FINANCIAL_FIXTURE_EVIDENCE.json: requested corporate metrics, growth, valuation and ownership with invalid/missing handling; authentic field coverage remains K07-K08."
     },
     {
       "id": "D03",
@@ -171,14 +171,14 @@
     {
       "id": "D07",
       "requirement": "Sector applicability handled.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_fundamental.py::test_configurable_sector_profiles_restrict_and_enable_explicit_metrics: sector policies opt in explicitly and unsupported sectors fail closed."
     },
     {
       "id": "D08",
       "requirement": "Strict fundamental screening operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_fundamental.py and integrated_adversarial_results.json: explicit strict policies and PASS, FAIL, INSUFFICIENT and UNSUPPORTED decisions, including revision reevaluation."
     },
     {
       "id": "D09",
@@ -189,8 +189,8 @@
     {
       "id": "D10",
       "requirement": "Financial coverage audit operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_coverage_recovery.py::test_audit_store_coverage_empty_and_populated; tests/test_api_filters.py: persisted financial coverage audited and exposed; authentic coverage remains blocked."
     },
     {
       "id": "D11",
@@ -219,8 +219,8 @@
     {
       "id": "E04",
       "requirement": "Configurable strategies operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Strict/weighted screening and explicit synthetic replay supported; multiple requested strategy profiles and alignment rules incomplete."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_strategy_profiles.py; tests/test_strategy_http.py; actual browser profile creation/selection: named modes, entry/confirmation timeframes and configurable rules; policies remain provisional."
     },
     {
       "id": "E05",
@@ -237,8 +237,8 @@
     {
       "id": "E07",
       "requirement": "Opportunity persistence and invalidation verified.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_opportunity_lifecycle.py and integrated_adversarial_results.json: persisted opportunity state, financial and candle invalidation, retraction and deduplicated alert history."
     },
     {
       "id": "E08",
@@ -261,14 +261,14 @@
     {
       "id": "F03",
       "requirement": "Search, sorting, filtering and pagination.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_api_filters.py: HTTP search, sorting, filters and pagination on instruments, technical, fundamental, opportunities and alerts."
     },
     {
       "id": "F04",
       "requirement": "Validated configuration management.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "reports/FINAL/settings_http_evidence.json; tests/test_settings_lifecycle.py: supported RVOL/expiry changes can rebuild saved calendars; profile and other configuration semantics incomplete."
+      "status": "PASS",
+      "evidence_or_limitation": "tests/test_settings_lifecycle.py; tests/test_strategy_http.py; integrated_adversarial_results.json: validation, version history, stale marking and calendar-backed rebuild."
     },
     {
       "id": "F05",
@@ -423,8 +423,8 @@
     {
       "id": "I07",
       "requirement": "Correction and retraction integration.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "reports/FINAL/correction_restart_workload.json: 12 corrected contexts and restart equivalence, but not a combined 20000-update correction stream or financial revision."
+      "status": "PASS",
+      "evidence_or_limitation": "integrated_adversarial_results.json: actual 500-instrument fixture correction, financial revision and combined-opportunity retraction with persistent histories."
     },
     {
       "id": "I08",
@@ -441,8 +441,8 @@
     {
       "id": "I10",
       "requirement": "Resource cleanup and rollback.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "integrated_adversarial_results.json and tests/test_integrated_workload.py::test_workload_releases_database_handle_after_failure: rollback and successful/failing-path cleanup."
     },
     {
       "id": "J01",
@@ -526,7 +526,7 @@
       "id": "K04",
       "requirement": "Functional Upstox WebSocket/protobuf integration.",
       "status": "PARTIAL",
-      "evidence_or_limitation": "Official schema snapshot and generated decoder, authorized URL boundary and fake WebSocket lifecycle tested; canonical event normalization, live gap recovery and authentic operation remain unverified or incomplete."
+      "evidence_or_limitation": "Official protobuf decoder, canonical normalization, mapped service lifecycle and bounded recovery are exercised with injected fixtures. Authenticated provider operation and complete production recovery remain unverified."
     },
     {
       "id": "K05",

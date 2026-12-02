@@ -1,5 +1,18 @@
-# Targeted security review
+# Targeted Security Review
 
-Local launch binds to loopback, state-changing requests are protected by same-origin and Host checks, provider connections require explicit operator authorization, queues and retries are bounded, and no order execution exists. The provider schema and fake transport were tested without credentials. Generated databases and environment files are ignored.
+## Verified controls (offline & local HTTP)
 
-The live adapter, token lifecycle, authentic transport and deployment hardening require further verification. Loopback checks are not user authentication. Do not expose the service publicly. The prior dependency audit did not include newly installed optional live dependencies. The dependency pins have no hashes. This is not a penetration test or security certification.
+- **Loopback & same-origin enforcement**: `create_app` binds locally via `uvicorn --host 127.0.0.1` and enforces `local_origin_guard` HTTP middleware. Automated tests over `TestClient` verify rejection (`403`) of non-loopback `Host` headers, userinfo in `Host`, and cross-origin or non-HTTP `Origin` headers (including on state-changing requests), while allowing valid `localhost`, `127.0.0.1`, and `[::1]` requests.
+- **Fail-closed authorization gates**: `UpstoxProvider.authorize_market_feed`, `UpstoxV3Stream.connect`, `UpstoxV3Stream.reconnect`, `LiveRecoveryCoordinator.recover`/`recover_all`, `recover_gap`, `LiveMarketService.start`, and `argus.tools.provider_preflight.run` all fail closed without explicit boolean authorization (`operator_authorized=True` / `authorized=True` / `--authorized`) and perform zero transport/network calls when unauthorized.
+- **Secret redaction & safe error boundaries**: `AuthorizedFeedEndpoint.__repr__` returns `<AuthorizedFeedEndpoint REDACTED>` and `consume()` is single-use. `UpstoxProvider` strips upstream HTTP 401/403/429/500 bodies, bearer tokens, URLs, and transport exceptions before raising `ProviderError`. `LiveRecoveryCoordinator.recover`, `provider_preflight.run`, and FastAPI HTTP error responses (`403`/`404`/`409`/`422`) do not expose tokens, stack traces, or filesystem paths. `_url_transport` disables HTTP redirects (`NoRedirect`) so bearer tokens are never forwarded across redirects.
+- **Source & asset hygiene**: Automated scanning across `src/argus/` and `frontend/` (including `frontend/dist/`) found zero hardcoded tokens, passwords, OTPs, or private keys. Built wheels (`argus_local-0.1.0-py3-none-any.whl`) exclude `.sqlite`/`.db`, `.desc`, `.env`, and key files.
+- **No brokerage order execution**: Inspection of `app.openapi()['paths']` and `UpstoxProvider` confirms zero order placement, modification, cancellation, or account-trading endpoints or methods.
+- **SQLite injection resistance**: Parameterized SQLite queries across instrument, technical, fundamental, opportunity, and alert endpoints were tested with SQL injection payloads (`'; DROP TABLE instruments; --`, `' OR 1=1 --`, `"; DELETE FROM records; --`) and did not execute injected SQL or corrupt stored tables.
+- **Dependency audit (`pip_audit`)**: Running `pip_audit` in the verification environment (`verify_venv`) found 0 known vulnerabilities across all ARGUS runtime, dev, and optional-live dependencies (`fastapi==0.165.0`, `pydantic==2.14.4`, `starlette==1.10.0`, `uvicorn==0.55.0`, `protobuf==6.33.6`, `websockets==15.0.1`, `httpx==0.29.0`, `pytest==9.2.0`, `ruff==0.17.6`, `mypy==1.20.2`), and 12 known advisories on the environment's `pip==24.3.1` installer tool itself. Running `pip_audit -r requirements-lock-win-py312.txt` reported `No known vulnerabilities found`.
+
+## Residual risks & unverified areas
+
+- Loopback `Host`/`Origin` checks are CSRF/local-rebinding mitigations, not multi-user authentication; do not expose the local service to untrusted local users or external networks.
+- `requirements-lock-win-py312.txt` pins versions without cryptographic package hashes (`--hash`).
+- Authentic Upstox OAuth token lifecycle, live TLS/WebSocket connectivity, and live provider payload handling have not been tested against real provider endpoints.
+- This targeted review and automated test suite (`tests/test_security_controls.py`) do not constitute a formal penetration test or security certification.

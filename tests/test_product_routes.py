@@ -27,3 +27,7 @@ def test_local_product_routes_without_http_transport(tmp_path):
     ack=endpoint('/api/v1/alerts/{alert_id}/acknowledge','POST')
     assert ack('alert1')['acknowledged'] and ack('alert1')['acknowledged']
     assert alerts(True,100,0)['records'][0]['id']=='alert1'
+    openapi=app.openapi()['paths']
+    for expected in ('/api/v1/opportunities/sync','/api/v1/opportunities/{opportunity_id}',
+                     '/api/v1/settings/history','/api/v1/data/coverage','/api/v1/data/quality','/api/v1/providers'):
+        assert expected in openapi

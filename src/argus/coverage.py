@@ -1,6 +1,7 @@
 """Conservative source-field availability audit, not a financial screen."""
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
+import json
 import math
 
 REQUIREMENTS = {
@@ -165,3 +166,218 @@ def stratified_sample(instruments):
     categories = ('large_industrial', 'mid_cap', 'recent_listing', 'bank', 'nbfc', 'insurer', 'technology', 'negative_earnings')
     return {category: next((i['id'] for i in sorted(instruments, key=lambda x: x['id']) if category in i.get('audit_categories', [])), None)
             for category in categories}
+
+
+def _aware_utc(value):
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError('as_of must be timezone aware')
+    return value.astimezone(timezone.utc)
+
+
+def audit_store_coverage(store, *, as_of=None) -> dict:
+    """Compute universe, technical, fundamental, and sector coverage from Store."""
+    decision = _aware_utc(as_of) if as_of is not None else None
+
+    instrument_rows = store.db.execute('SELECT id, payload FROM instruments ORDER BY id').fetchall()
+    instruments = {}
+    modes = set()
+    for iid, raw in instrument_rows:
+        payload = json.loads(raw)
+        instruments[iid] = payload
+        modes.add(payload.get('data_mode') or payload.get('mode') or 'UNAVAILABLE')
+
+    mapping_rows = store.db.execute('SELECT id, instrument_id, payload FROM mappings ORDER BY id').fetchall()
+    mapped_ids = {row[1] for row in mapping_rows}
+
+    candle_rows = store.db.execute(
+        'SELECT instrument_id, timeframe, available_at, payload FROM candles'
+    ).fetchall()
+    candle_count = 0
+    candle_instruments = set()
+    candles_by_tf = defaultdict(set)
+    for iid, tf, avail_raw, raw_payload in candle_rows:
+        if decision is not None and _aware_utc(avail_raw) > decision:
+            continue
+        candle_count += 1
+        candle_instruments.add(iid)
+        candles_by_tf[tf].add(iid)
+        modes.add(json.loads(raw_payload).get('data_mode') or 'UNAVAILABLE')
+
+    tech_rows = store.db.execute("SELECT id, payload FROM records WHERE kind='technical_state' ORDER BY id").fetchall()
+    tech_states = []
+    tech_instruments = set()
+    tech_by_tf = defaultdict(set)
+    valid_tech = 0
+    stale_or_invalid_tech = 0
+    for _, raw in tech_rows:
+        state = json.loads(raw)
+        state_as_of = state.get('as_of')
+        if decision is not None and state_as_of and _aware_utc(state_as_of) > decision:
+            continue
+        tech_states.append(state)
+        iid = state.get('instrument_id')
+        tf = state.get('timeframe')
+        if iid:
+            tech_instruments.add(iid)
+        if iid and tf:
+            tech_by_tf[tf].add(iid)
+        snap = state.get('snapshot') or {}
+        if snap.get('status') == 'VALID':
+            valid_tech += 1
+        else:
+            stale_or_invalid_tech += 1
+
+    snap_rows = store.db.execute(
+        "SELECT id, payload FROM records WHERE kind='fundamental_snapshot' ORDER BY id"
+    ).fetchall()
+    snapshots = {}
+    verdict_counts = Counter()
+    metric_state_counts = defaultdict(Counter)
+    for iid, raw in snap_rows:
+        snap = json.loads(raw)
+        snap_as_of = snap.get('as_of')
+        if decision is not None and snap_as_of and _aware_utc(snap_as_of) > decision:
+            continue
+        snapshots[iid] = snap
+        modes.add(snap.get('data_mode') or 'UNAVAILABLE')
+        verdict = (snap.get('screen') or {}).get('verdict') or snap.get('verdict') or 'UNAVAILABLE'
+        verdict_counts[verdict] += 1
+        for metric_name, metric_val in (snap.get('metrics') or {}).items():
+            if isinstance(metric_val, dict):
+                metric_state_counts[metric_name][metric_val.get('state') or 'UNAVAILABLE'] += 1
+
+    obs_rows = store.db.execute(
+        "SELECT id, payload FROM records WHERE kind='financial_observations' ORDER BY id"
+    ).fetchall()
+    obs_by_instrument = {}
+    missing_availability_observations = 0
+    for iid, raw in obs_rows:
+        payload = json.loads(raw)
+        rows = payload if isinstance(payload, list) else (payload.get('observations') or [])
+        obs_by_instrument[iid] = rows
+        for item in rows:
+            if not item.get('available_at'):
+                missing_availability_observations += 1
+
+    gap_rows = store.db.execute("SELECT id FROM records WHERE kind='feed_gap' ORDER BY id").fetchall()
+    gap_ids = [row[0] for row in gap_rows]
+
+    universe_ids = set(instruments.keys())
+    all_ids = universe_ids | set(snapshots.keys()) | set(obs_by_instrument.keys()) | tech_instruments | candle_instruments
+
+    sector_buckets = defaultdict(lambda: {
+        'instrument_count': 0,
+        'mapped_instruments': 0,
+        'with_candles': 0,
+        'with_technical_state': 0,
+        'with_fundamental_snapshot': 0,
+        'with_financial_observations': 0,
+        'verdict_counts': Counter(),
+    })
+    for iid in sorted(all_ids):
+        inst = instruments.get(iid) or {}
+        snap = snapshots.get(iid) or {}
+        sector = str(inst.get('sector') or snap.get('sector') or 'unknown').strip().lower() or 'unknown'
+        bucket = sector_buckets[sector]
+        if iid in universe_ids:
+            bucket['instrument_count'] += 1
+        if iid in mapped_ids:
+            bucket['mapped_instruments'] += 1
+        if iid in candle_instruments:
+            bucket['with_candles'] += 1
+        if iid in tech_instruments:
+            bucket['with_technical_state'] += 1
+        if iid in snapshots:
+            bucket['with_fundamental_snapshot'] += 1
+            verdict = (snap.get('screen') or {}).get('verdict') or snap.get('verdict') or 'UNAVAILABLE'
+            bucket['verdict_counts'][verdict] += 1
+        if iid in obs_by_instrument:
+            bucket['with_financial_observations'] += 1
+
+    sectors_summary = {
+        sector: {
+            **{k: v for k, v in data.items() if k != 'verdict_counts'},
+            'verdict_counts': dict(data['verdict_counts']),
+        }
+        for sector, data in sorted(sector_buckets.items())
+    }
+
+    inst_count = len(universe_ids)
+    mapped_count = len(universe_ids & mapped_ids)
+    with_candles_count = len(universe_ids & candle_instruments) if universe_ids else len(candle_instruments)
+    with_tech_count = len(universe_ids & tech_instruments) if universe_ids else len(tech_instruments)
+    with_snaps_count = len(universe_ids & set(snapshots.keys())) if universe_ids else len(snapshots)
+    with_obs_count = len(universe_ids & set(obs_by_instrument.keys())) if universe_ids else len(obs_by_instrument)
+
+    missing_counts = {
+        'unmapped_instruments': max(inst_count - mapped_count, 0),
+        'missing_candles_instruments': max(inst_count - with_candles_count, 0),
+        'missing_technical_state_instruments': max(inst_count - with_tech_count, 0),
+        'missing_fundamental_snapshot_instruments': max(inst_count - with_snaps_count, 0),
+        'missing_financial_observations_instruments': max(inst_count - with_obs_count, 0),
+        'feed_gaps': len(gap_ids),
+        'missing_availability_observations': missing_availability_observations,
+    }
+
+    if not all_ids and not candle_count:
+        data_mode = 'UNAVAILABLE'
+        status = 'EMPTY'
+    elif modes == {'SYNTHETIC'}:
+        data_mode = 'SYNTHETIC'
+        status = 'SYNTHETIC_AUDITED'
+    else:
+        data_mode = 'MIXED' if len(modes) > 1 else next(iter(modes), 'UNAVAILABLE')
+        status = 'UNVERIFIED'
+
+    all_tfs = sorted(candles_by_tf.keys() | tech_by_tf.keys())
+    timeframes_summary = {
+        tf: {
+            'instruments_with_candles': len(candles_by_tf[tf]),
+            'instruments_with_technical_state': len(tech_by_tf[tf]),
+        }
+        for tf in all_tfs
+    }
+
+    return {
+        'as_of': decision.isoformat() if decision else None,
+        'data_mode': data_mode,
+        'status': status,
+        'universe': {
+            'instrument_count': inst_count,
+            'mapped_instruments': mapped_count,
+            'unmapped_instruments': missing_counts['unmapped_instruments'],
+            'mapping_count': len(mapping_rows),
+            'mapping_coverage_ratio': round(mapped_count / inst_count, 6) if inst_count else 0.0,
+        },
+        'technical': {
+            'instruments_with_candles': with_candles_count,
+            'instruments_missing_candles': missing_counts['missing_candles_instruments'],
+            'candle_count': candle_count,
+            'technical_state_count': len(tech_states),
+            'instruments_with_technical_state': with_tech_count,
+            'valid_technical_states': valid_tech,
+            'stale_or_invalid_technical_states': stale_or_invalid_tech,
+            'timeframes': timeframes_summary,
+            'feed_gap_count': len(gap_ids),
+            'affected_feed_gap_contexts': gap_ids,
+        },
+        'fundamental': {
+            'instruments_with_snapshots': with_snaps_count,
+            'instruments_missing_snapshots': missing_counts['missing_fundamental_snapshot_instruments'],
+            'snapshot_count': len(snapshots),
+            'instruments_with_observations': with_obs_count,
+            'instruments_missing_observations': missing_counts['missing_financial_observations_instruments'],
+            'verdict_counts': dict(verdict_counts),
+            'metric_state_counts': {k: dict(v) for k, v in sorted(metric_state_counts.items())},
+            'missing_availability_observations': missing_availability_observations,
+        },
+        'sectors': sectors_summary,
+        'missing_counts': missing_counts,
+        'limitations': [
+            'Coverage is computed strictly from persisted local store records.',
+            'Synthetic fixtures do not establish authentic provider coverage or corporate-action completeness.',
+            'Point-in-time completeness requires verified availability timestamps and full revision history.',
+        ],
+    }

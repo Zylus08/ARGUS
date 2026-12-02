@@ -19,24 +19,28 @@ def save_settings(store, config):
     reconstruction succeeds. Strategy profiles are evaluated from current
     projections at query time and do not change the underlying indicator values.
     """
+    from argus.opportunities import invalidate_stale_opportunities
+
     with store.transaction():
         saved = store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
         previous = AppConfig.model_validate_json(saved[0]) if saved else AppConfig()
         meta_row = store.db.execute("SELECT payload FROM records WHERE kind='settings_meta' AND id='current'").fetchone()
-        meta = json.loads(meta_row[0]) if meta_row else {'technical_projection_status':'CURRENT'}
+        meta = json.loads(meta_row[0]) if meta_row else {'technical_projection_status': 'CURRENT'}
         changed = _technical_policy(previous) != _technical_policy(config)
+        now_dt = datetime.now(timezone.utc)
         if changed:
-            meta = {'technical_projection_status':'RECOMPUTATION_REQUIRED',
-                    'reason':'Technical policy changed; the versioned session calendar must be supplied for reconstruction.',
-                    'invalidated_by':config.fingerprint()}
+            meta = {'technical_projection_status': 'RECOMPUTATION_REQUIRED',
+                    'reason': 'Technical policy changed; the versioned session calendar must be supplied for reconstruction.',
+                    'invalidated_by': config.fingerprint()}
+            invalidate_stale_opportunities(store, as_of=now_dt, reason=meta['reason'])
         config_json = config.model_dump_json()
         for item in (previous, config):
             store.db.execute("INSERT OR IGNORE INTO records(kind,id,payload) VALUES('settings_version',?,?)",
                              (item.fingerprint(), item.model_dump_json()))
-        now = datetime.now(timezone.utc).isoformat()
-        change = {'previous':previous.fingerprint(),'current':config.fingerprint(),
-                  'changed_at':now,'technical_recomputation_required':meta['technical_projection_status'] != 'CURRENT'}
-        identity = hashlib.sha256(json.dumps(change,sort_keys=True).encode()).hexdigest()
+        now = now_dt.isoformat()
+        change = {'previous': previous.fingerprint(), 'current': config.fingerprint(),
+                  'changed_at': now, 'technical_recomputation_required': meta['technical_projection_status'] != 'CURRENT'}
+        identity = hashlib.sha256(json.dumps(change, sort_keys=True).encode()).hexdigest()
         store.put_record('settings_history', identity, change)
         store.db.execute("INSERT INTO records(kind,id,payload) VALUES('settings','current',?) ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload", (config_json,))
         store.db.execute("INSERT INTO records(kind,id,payload) VALUES('settings_meta','current',?) ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload", (json.dumps(meta),))
@@ -45,12 +49,43 @@ def save_settings(store, config):
 
 def projection_status(store):
     row = store.db.execute("SELECT payload FROM records WHERE kind='settings_meta' AND id='current'").fetchone()
-    return json.loads(row[0]) if row else {'technical_projection_status':'CURRENT'}
+    return json.loads(row[0]) if row else {'technical_projection_status': 'CURRENT'}
+
+
+def settings_history(store, *, limit=100, offset=0):
+    """Return persisted configuration change history enriched with version snapshots."""
+    if not 1 <= limit <= 500 or offset < 0:
+        raise ValueError('invalid pagination')
+    versions = {
+        row[0]: json.loads(row[1])
+        for row in store.db.execute("SELECT id, payload FROM records WHERE kind='settings_version'")
+    }
+    rows = [
+        (row[0], row[1], json.loads(row[2]))
+        for row in store.db.execute("SELECT rowid, id, payload FROM records WHERE kind='settings_history' ORDER BY rowid DESC")
+    ]
+    rows.sort(key=lambda item: (item[2].get('changed_at') or '', item[0]), reverse=True)
+    records = []
+    for _, identity, entry in rows:
+        records.append({
+            'id': identity,
+            **entry,
+            'previous_config': versions.get(entry.get('previous')),
+            'current_config': versions.get(entry.get('current')),
+        })
+    return {
+        'total': len(records),
+        'limit': limit,
+        'offset': offset,
+        'records': records[offset:offset + limit],
+    }
 
 
 def recompute_technical(store):
     """Rebuild all technical contexts atomically from saved canonical sessions."""
     from argus.domain import MarketSession
+    from argus.fundamental_service import recompute_all_fundamentals
+    from argus.opportunities import sync_opportunities
     from argus.technical_repository import TechnicalRepository
 
     with store.transaction():
@@ -76,9 +111,58 @@ def recompute_technical(store):
             if prior.get('snapshot') and not result['snapshot']:
                 raise ValueError('Canonical candles do not reconstruct an existing technical snapshot.')
             result['effective_config_fingerprint'] = config.fingerprint()
-            repository._write_projection(prior, result, {'type':'SETTINGS_REBUILD',
-                'as_of':as_of.isoformat(), 'configuration_fingerprint':config.fingerprint()})
-        meta = {'technical_projection_status':'CURRENT', 'configuration_fingerprint':config.fingerprint(),
-                'recomputed_contexts':len(states)}
+            repository._write_projection(prior, result, {'type': 'SETTINGS_REBUILD',
+                'as_of': as_of.isoformat(), 'configuration_fingerprint': config.fingerprint()})
+        meta = {'technical_projection_status': 'CURRENT', 'configuration_fingerprint': config.fingerprint(),
+                'recomputed_contexts': len(states)}
         store.db.execute("INSERT INTO records(kind,id,payload) VALUES('settings_meta','current',?) ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload", (json.dumps(meta),))
+
+    snap_rows = [
+        json.loads(r[0])
+        for r in store.db.execute("SELECT payload FROM records WHERE kind='fundamental_snapshot' ORDER BY id")
+    ]
+    obs_count = store.db.execute("SELECT COUNT(*) FROM records WHERE kind='financial_observations'").fetchone()[0]
+    has_computable_fundamentals = any(('metrics' in s and 'trends' in s) for s in snap_rows) or obs_count > 0
+    if has_computable_fundamentals:
+        snap_times = []
+        for snap in snap_rows:
+            raw_ts = snap.get('as_of')
+            if raw_ts:
+                try:
+                    dt = datetime.fromisoformat(raw_ts.replace('Z', '+00:00'))
+                    if dt.tzinfo is not None:
+                        snap_times.append(dt.astimezone(timezone.utc))
+                except ValueError:
+                    pass
+        fund_as_of = max(snap_times) if snap_times else datetime.now(timezone.utc)
+        recompute_all_fundamentals(store, as_of=fund_as_of, config=config)
+
+    existing_opps = [
+        json.loads(r[0])
+        for r in store.db.execute("SELECT payload FROM records WHERE kind='opportunity_state' ORDER BY id")
+    ]
+    enabled_profiles = {p.name for p in config.strategies if p.enabled}
+    scopes = set()
+    for opp in existing_opps:
+        opp_mode = opp.get('mode') or 'combined'
+        opp_profile = opp.get('strategy_profile')
+        if opp_mode in ('technical', 'fundamental', 'combined') and (opp_profile is None or opp_profile in enabled_profiles):
+            scopes.add((opp_mode, opp_profile))
+    if states and not scopes:
+        scopes.add(('combined', None))
+    if scopes:
+        tech_times = []
+        for st in states:
+            raw_ts = st.get('as_of')
+            if raw_ts:
+                try:
+                    dt = datetime.fromisoformat(raw_ts.replace('Z', '+00:00'))
+                    if dt.tzinfo is not None:
+                        tech_times.append(dt.astimezone(timezone.utc))
+                except ValueError:
+                    pass
+        sync_as_of = max(tech_times) if tech_times else datetime.now(timezone.utc)
+        for opp_mode, opp_profile in sorted(scopes, key=lambda x: (x[0], x[1] or '')):
+            sync_opportunities(store, as_of=sync_as_of, mode=opp_mode, profile=opp_profile)
+
     return meta

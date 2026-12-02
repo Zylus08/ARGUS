@@ -159,13 +159,22 @@ class UpstoxV3Stream:
             if not isinstance(item,dict): raise ValueError
             entry={'provider':'upstox','verification':'UNVERIFIED',
                                    'source_kind':'SAMPLED_UPDATE_NOT_COMPLETE_TRADE',
-                                   'volume_semantics':'UNVERIFIED','payload':item}
+                                   'volume_semantics':'UNVERIFIED','payload':item,
+                                   'issues':[]}
             if self.instrument_mapping is not None:
                 from argus.live_normalization import normalize_upstox_frame
                 normalized=normalize_upstox_frame(item,self.instrument_mapping,received_at=self.utcnow(),data_mode=self.data_mode)
                 entry['events']=[event.model_dump(mode='json') for event in normalized['events']]
                 entry['issues']=normalized['issues']
                 entry['kind']=normalized['kind']
+                if normalized.get('market_info') is not None:
+                    entry['market_info']=normalized['market_info']
+                if normalized.get('notes'):
+                    entry['notes']=normalized['notes']
+            elif item.get('type')=='market_info':
+                entry['kind']='MARKET_INFO'
+                if isinstance(item.get('marketInfo'),dict):
+                    entry['market_info']=item['marketInfo']
             self.queue.put_nowait(entry)
             self.last_event_at=self.monotonic()
             return 'QUEUED'
@@ -191,15 +200,24 @@ class UpstoxV3Stream:
                 # Do not resume this stream if stale-state persistence failed.
                 self.recovery_callback_failed=True
             else:
-                self.recovery_callback_failed=False
+                if not self.recovery_callback_failed:
+                    self.recovery_callback_failed=False
+
+    def clear_recovery_failure(self):
+        """Explicitly clear recovery_callback_failed after operator/service remediation."""
+        self.recovery_callback_failed=False
 
     def reconnect(self, *, operator_authorized=False):
         if self._connection is not None:
             try: self._connection.close()
             except Exception: pass
             self._connection=None
+        if self.recovery_callback_failed:
+            self.state='STALE'
+            return False
         self._signal_gap('DISCONNECT')
         if self.recovery_callback_failed:
+            self.state='STALE'
             return False
         connected=self.connect(self._keys,operator_authorized=operator_authorized)
         if connected: self.state='STALE'

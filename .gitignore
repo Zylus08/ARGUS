@@ -14,3 +14,4 @@ frontend/dist/
 *.egg-info/
 build/
 dist/
+*.live-owner*.lock

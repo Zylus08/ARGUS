@@ -1,21 +1,38 @@
 """Read-only local operational API. Synthetic mode is always labelled."""
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import json
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
+
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import RedirectResponse
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from urllib.parse import urlsplit
+
+from argus.alerts import acknowledge_alert_record
+from argus.backtest import evaluate as evaluate_backtest, evaluate_saved_fixture
+from argus.config import AppConfig
+from argus.coverage import audit_store_coverage
+from argus.live_health import read_feed_health
+from argus.live_service import LiveMarketService
+from argus.opportunities import sync_opportunities
+from argus.product import (
+    alerts as query_alerts,
+    fundamentals as query_fundamentals,
+    opportunities as query_opportunities,
+)
+from argus.providers import FixtureProvider, UpstoxProvider
+from argus.settings import (
+    projection_status,
+    recompute_technical,
+    save_settings,
+    settings_history as query_settings_history,
+)
 from argus.storage import Store
 from argus.technical_service import query as query_technical
-from argus.product import fundamentals as query_fundamentals, opportunities as query_opportunities, alerts as query_alerts
-from argus.config import AppConfig
-from argus.settings import save_settings, projection_status, recompute_technical
-from argus.backtest import evaluate as evaluate_backtest, evaluate_saved_fixture
 
 
 class WatchlistInput(BaseModel):
@@ -29,17 +46,17 @@ class WatchlistRename(BaseModel):
 class BacktestInput(BaseModel):
     candles: list[dict] = Field(max_length=10000)
     signals: list[dict] = Field(max_length=10000)
-    holding_bars: int = Field(default=5,ge=1,le=1000)
-    cost_bps: float = Field(default=10,ge=0,le=1000)
-    slippage_bps: float = Field(default=5,ge=0,le=1000)
+    holding_bars: int = Field(default=5, ge=1, le=1000)
+    cost_bps: float = Field(default=10, ge=0, le=1000)
+    slippage_bps: float = Field(default=5, ge=0, le=1000)
 
 
 class SavedBacktestInput(BaseModel):
-    instrument_id: str = Field(min_length=1,max_length=120)
+    instrument_id: str = Field(min_length=1, max_length=120)
     timeframe: str
-    holding_bars: int = Field(default=5,ge=1,le=1000)
-    cost_bps: float = Field(default=10,ge=0,le=1000)
-    slippage_bps: float = Field(default=5,ge=0,le=1000)
+    holding_bars: int = Field(default=5, ge=1, le=1000)
+    cost_bps: float = Field(default=10, ge=0, le=1000)
+    slippage_bps: float = Field(default=5, ge=0, le=1000)
 
 
 def create_app(path=None):
@@ -50,25 +67,29 @@ def create_app(path=None):
         app.state.db_path = db_path
         store = Store(db_path)
         store.close()
-        yield
+        app.state.live_service = LiveMarketService(db_path)
+        try:
+            yield
+        finally:
+            app.state.live_service.shutdown()
 
     app = FastAPI(title='ARGUS Foundation', version='0.1.0', lifespan=lifespan)
 
     @app.middleware('http')
     async def local_origin_guard(request: Request, call_next):
         # Explicit host checks reduce cross-origin local-service abuse.
-        host=request.headers.get('host','')
+        host = request.headers.get('host', '')
         try:
-            parsed=urlsplit('http://'+host)
-            if parsed.hostname not in ('localhost','127.0.0.1','::1') or parsed.username or parsed.password:
-                return JSONResponse({'detail':'Local host required'},status_code=403)
-            origin=request.headers.get('origin')
+            parsed = urlsplit('http://' + host)
+            if parsed.hostname not in ('localhost', '127.0.0.1', '::1') or parsed.username or parsed.password:
+                return JSONResponse({'detail': 'Local host required'}, status_code=403)
+            origin = request.headers.get('origin')
             if origin:
-                source=urlsplit(origin)
-                if source.scheme not in ('http','https') or source.netloc.lower()!=host.lower():
-                    return JSONResponse({'detail':'Same-origin requests required'},status_code=403)
+                source = urlsplit(origin)
+                if source.scheme not in ('http', 'https') or source.netloc.lower() != host.lower():
+                    return JSONResponse({'detail': 'Same-origin requests required'}, status_code=403)
         except ValueError:
-            return JSONResponse({'detail':'Invalid host'},status_code=403)
+            return JSONResponse({'detail': 'Invalid host'}, status_code=403)
         return await call_next(request)
 
     def view():
@@ -87,9 +108,14 @@ def create_app(path=None):
         finally:
             store.close()
         mode = 'SYNTHETIC' if modes == {'SYNTHETIC'} else 'UNAVAILABLE'
-        return {'data_mode': mode, 'provenance': 'local database; source details in records; no live feed',
-                'last_update': None, 'provider_verification': 'UNVERIFIED',
-                'limitations': ['No authenticated provider validation', 'No live data'], **values}
+        return {
+            'data_mode': mode,
+            'provenance': 'local database; source details in records; no live feed',
+            'last_update': None,
+            'provider_verification': 'UNVERIFIED',
+            'limitations': ['No authenticated provider validation', 'No live data'],
+            **values,
+        }
 
     def synthetic_replay_time(as_of):
         if as_of is None:
@@ -97,10 +123,10 @@ def create_app(path=None):
         if as_of.tzinfo is None or as_of.utcoffset() is None:
             raise HTTPException(422, 'Replay timestamp must be timezone aware')
         with Store(db_path) as store:
-            demo=store.db.execute("SELECT 1 FROM records WHERE kind='demo_strategy' AND id='current'").fetchone()
-            invalid=store.db.execute("SELECT COUNT(*) FROM instruments WHERE COALESCE(json_extract(payload,'$.data_mode'),'UNAVAILABLE') != 'SYNTHETIC'").fetchone()[0]
-            invalid+=store.db.execute("SELECT COUNT(*) FROM candles WHERE COALESCE(json_extract(payload,'$.data_mode'),'UNAVAILABLE') != 'SYNTHETIC'").fetchone()[0]
-            invalid+=store.db.execute("SELECT COUNT(*) FROM records WHERE kind='fundamental_snapshot' AND COALESCE(json_extract(payload,'$.data_mode'),'UNAVAILABLE') != 'SYNTHETIC'").fetchone()[0]
+            demo = store.db.execute("SELECT 1 FROM records WHERE kind='demo_strategy' AND id='current'").fetchone()
+            invalid = store.db.execute("SELECT COUNT(*) FROM instruments WHERE COALESCE(json_extract(payload,'$.data_mode'),'UNAVAILABLE') != 'SYNTHETIC'").fetchone()[0]
+            invalid += store.db.execute("SELECT COUNT(*) FROM candles WHERE COALESCE(json_extract(payload,'$.data_mode'),'UNAVAILABLE') != 'SYNTHETIC'").fetchone()[0]
+            invalid += store.db.execute("SELECT COUNT(*) FROM records WHERE kind='fundamental_snapshot' AND COALESCE(json_extract(payload,'$.data_mode'),'UNAVAILABLE') != 'SYNTHETIC'").fetchone()[0]
         if not demo or invalid:
             raise HTTPException(403, 'Explicit synthetic demonstration dataset required for replay')
         return as_of
@@ -111,17 +137,46 @@ def create_app(path=None):
 
     @app.get('/api/v1/system/status')
     def status():
-        import json
         with Store(db_path) as store:
-            demo=store.db.execute("SELECT payload FROM records WHERE kind='demo_strategy' AND id='current'").fetchone()
-            gaps=store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]
-        return envelope(counts=view(),demonstration_strategy=json.loads(demo[0]) if demo else None,
-                        feed_recovery={'status':'RECOVERY_REQUIRED' if gaps else 'NO_RECORDED_GAPS',
-                                       'affected_contexts':gaps,'live_connection':'UNVERIFIED'})
+            demo = store.db.execute("SELECT payload FROM records WHERE kind='demo_strategy' AND id='current'").fetchone()
+            gaps = store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]
+            health_info = read_feed_health(store)
+        return envelope(
+            counts=view(),
+            demonstration_strategy=json.loads(demo[0]) if demo else None,
+            feed_recovery={
+                'status': 'RECOVERY_REQUIRED' if gaps else 'NO_RECORDED_GAPS',
+                'affected_contexts': gaps,
+                'live_connection': health_info['state'],
+                'verified_live': health_info['verified_live'],
+            },
+        )
 
     @app.get('/api/v1/providers')
     def providers():
-        return envelope(providers=[{'id': 'fixture', 'status': 'SYNTHETIC'}, {'id': 'upstox', 'status': 'UNVERIFIED'}])
+        with Store(db_path) as store:
+            health_info = read_feed_health(store)
+            gaps = store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]
+        fixture_profile = FixtureProvider().capability_profile()
+        upstox_profile = UpstoxProvider().capability_profile()
+        return envelope(
+            feed_health=health_info,
+            providers=[
+                {
+                    'id': 'fixture',
+                    'status': 'SYNTHETIC',
+                    'capabilities': fixture_profile,
+                },
+                {
+                    'id': 'upstox',
+                    'status': health_info['state'],
+                    'verified_live': health_info['verified_live'],
+                    'active_gaps': gaps,
+                    'health': health_info,
+                    'capabilities': upstox_profile,
+                },
+            ],
+        )
 
     @app.get('/api/v1/universe')
     def universe():
@@ -132,121 +187,334 @@ def create_app(path=None):
         return envelope(counts=view(), authentic_reconciliation='UNVERIFIED')
 
     @app.get('/api/v1/instruments')
-    def instruments(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
-        import json
-        store = Store(db_path)
-        try:
-            records = [json.loads(r[0]) for r in store.db.execute('SELECT payload FROM instruments ORDER BY id LIMIT ? OFFSET ?', (limit, offset))]
-            return envelope(records=records, total=store.count('instruments'))
-        finally:
-            store.close()
+    def instruments(
+        search: str | None = None,
+        sector: str | None = None,
+        order_by: str = 'id',
+        descending: bool = False,
+        limit: int = Query(100, ge=1, le=500),
+        offset: int = Query(0, ge=0),
+    ):
+        if order_by not in ('id', 'symbol', 'name', 'sector'):
+            raise HTTPException(422, 'Unsupported order_by field')
+        with Store(db_path) as store:
+            rows = [json.loads(r[0]) for r in store.db.execute('SELECT payload FROM instruments ORDER BY id')]
+        if search:
+            search_cf = search.casefold()
+            rows = [
+                r for r in rows
+                if search_cf in ' '.join(
+                    str(r.get(k) or '') for k in ('id', 'symbol', 'name', 'sector')
+                ).casefold()
+            ]
+        if sector:
+            sector_cf = sector.strip().casefold()
+            rows = [r for r in rows if str(r.get('sector') or '').strip().casefold() == sector_cf]
+        rows.sort(key=lambda r: (str(r.get(order_by) or '').casefold(), str(r.get('id') or '')), reverse=descending)
+        total = len(rows)
+        return envelope(records=rows[offset:offset + limit], total=total, limit=limit, offset=offset)
 
     @app.get('/api/v1/instruments/{instrument_id}')
     def instrument(instrument_id: str):
-        import json
-        store = Store(db_path)
-        try:
+        with Store(db_path) as store:
             row = store.db.execute('SELECT payload FROM instruments WHERE id=?', (instrument_id,)).fetchone()
-            if not row:
-                raise HTTPException(404, 'Instrument not found')
-            return envelope(record=json.loads(row[0]))
-        finally:
-            store.close()
+        if not row:
+            raise HTTPException(404, 'Instrument not found')
+        return envelope(record=json.loads(row[0]))
 
     @app.get('/api/v1/data/coverage')
-    def coverage():
-        return envelope(counts=view(), status='UNVERIFIED', missing_data='not audited by API')
+    def coverage(as_of: datetime | None = None):
+        replay = synthetic_replay_time(as_of)
+        with Store(db_path) as store:
+            report = audit_store_coverage(store, as_of=replay)
+        payload = envelope(counts=view(), **report)
+        if replay:
+            payload.update(evaluation_mode='SYNTHETIC_REPLAY', evaluation_at=replay.isoformat())
+        return payload
 
     @app.get('/api/v1/data/quality')
     def quality():
-        return envelope(status='UNVERIFIED', issues=[], missing_data='quality records not yet exposed')
+        with Store(db_path) as store:
+            health_info = read_feed_health(store)
+            gap_rows = [json.loads(r[0]) for r in store.db.execute("SELECT payload FROM records WHERE kind='feed_gap' ORDER BY id")]
+            issue_rows = [json.loads(r[0]) for r in store.db.execute("SELECT payload FROM records WHERE kind='feed_issue' ORDER BY rowid DESC")]
+            proj = projection_status(store)
+        if gap_rows or issue_rows or proj.get('technical_projection_status') != 'CURRENT' or health_info.get('state') == 'STALE':
+            overall_status = 'DEGRADED'
+        elif health_info.get('verified_live'):
+            overall_status = 'VERIFIED_LIVE'
+        else:
+            overall_status = 'UNVERIFIED'
+        return envelope(
+            status=overall_status,
+            feed_health=health_info,
+            feed_gaps=gap_rows,
+            issues=issue_rows,
+            feed_issues=issue_rows,
+            gap_count=len(gap_rows),
+            issue_count=len(issue_rows),
+            projection_status=proj,
+        )
 
     @app.get('/api/v1/technical/signals')
     def technical_signals(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
-        import json
-        store = Store(db_path)
-        try:
+        with Store(db_path) as store:
             total = store.db.execute("SELECT COUNT(*) FROM records WHERE kind='technical_event'").fetchone()[0]
-            rows = store.db.execute("SELECT payload FROM records WHERE kind='technical_event' ORDER BY id LIMIT ? OFFSET ?", (limit,offset))
-            return envelope(total=total, records=[json.loads(row[0]) for row in rows],
-                            warning='Crossover events only; opportunity and revision history are not implemented')
-        finally:
-            store.close()
+            rows = store.db.execute("SELECT payload FROM records WHERE kind='technical_event' ORDER BY id LIMIT ? OFFSET ?", (limit, offset))
+            records = [json.loads(row[0]) for row in rows]
+        return envelope(
+            total=total,
+            records=records,
+            warning='Crossover events only; opportunity and revision history are not implemented',
+        )
 
     @app.get('/api/v1/technical/scanner')
-    def technical_scanner(timeframe: str | None = None, instrument: str | None = None, search: str | None = None,
-                          short_trend: str | None = None, long_trend: str | None = None,
-                          status: str | None = None, freshness: str | None = None, limit: int = Query(100,ge=1,le=500),
-                          offset: int = Query(0,ge=0)):
-        return query_technical(db_path,timeframe=timeframe,instrument=instrument,search=search,
-                               short_trend=short_trend,long_trend=long_trend,status=status,freshness=freshness,
-                               limit=limit,offset=offset)
-
-    @app.get('/api/v1/technical/opportunities')
-    def technical_opportunities(limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0)):
-        return query_technical(db_path,opportunity=True,limit=limit,offset=offset)
-
-    @app.get('/api/v1/technical/history')
-    def technical_history(instrument: str | None = None, timeframe: str | None = None,
-                          limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0)):
-        return query_technical(db_path,kind='history',instrument=instrument,timeframe=timeframe,limit=limit,offset=offset)
-
-    @app.get('/api/v1/fundamental/scanner')
-    def fundamental_scanner(instrument: str | None = None, search: str | None = None, limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0), as_of: datetime | None = None):
-        replay=synthetic_replay_time(as_of)
-        result=query_fundamentals(db_path,instrument=instrument,search=search,limit=limit,offset=offset,evaluation_at=replay)
-        if replay: result.update(evaluation_mode='SYNTHETIC_REPLAY',evaluation_at=replay.isoformat())
-        return result
-
-    @app.get('/api/v1/fundamental/instruments/{instrument_id}')
-    def fundamental_detail(instrument_id: str):
-        import json
-        result=query_fundamentals(db_path,instrument=instrument_id,limit=1)
-        if not result['records']: raise HTTPException(404,'Fundamental snapshot not found')
-        with Store(db_path) as store:
-            row=store.db.execute("SELECT payload FROM records WHERE kind='financial_observations' AND id=?",(instrument_id,)).fetchone()
-        return {'snapshot':result['records'][0], 'financial_observations':json.loads(row[0]) if row else None,
-                'limitations':['Source fields are unavailable where no financial observations were retained.']}
-
-    @app.get('/api/v1/opportunities')
-    def opportunities(mode: str = 'combined', timeframe: str | None = None, search: str | None = None,
-                      limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0), as_of: datetime | None = None,
-                      profile: str | None = None):
+    def technical_scanner(
+        timeframe: str | None = None,
+        instrument: str | None = None,
+        search: str | None = None,
+        short_trend: str | None = None,
+        long_trend: str | None = None,
+        direction: str | None = None,
+        volume_confirmation: str | None = None,
+        min_rvol: float | None = None,
+        opportunity: bool | None = None,
+        status: str | None = None,
+        freshness: str | None = None,
+        order_by: str = 'instrument_id',
+        descending: bool = False,
+        limit: int = Query(100, ge=1, le=500),
+        offset: int = Query(0, ge=0),
+    ):
         try:
-            replay=synthetic_replay_time(as_of)
-            result=query_opportunities(db_path,mode=mode,timeframe=timeframe,search=search,limit=limit,offset=offset,evaluation_at=replay,profile=profile)
-            if replay: result.update(evaluation_mode='SYNTHETIC_REPLAY',evaluation_at=replay.isoformat())
-            return result
+            return query_technical(
+                db_path,
+                timeframe=timeframe,
+                instrument=instrument,
+                search=search,
+                short_trend=short_trend,
+                long_trend=long_trend,
+                direction=direction,
+                volume_confirmation=volume_confirmation,
+                min_rvol=min_rvol,
+                opportunity=opportunity,
+                status=status,
+                freshness=freshness,
+                order_by=order_by,
+                descending=descending,
+                limit=limit,
+                offset=offset,
+            )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
 
+    @app.get('/api/v1/technical/opportunities')
+    def technical_opportunities(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
+        return query_technical(db_path, opportunity=True, limit=limit, offset=offset)
+
+    @app.get('/api/v1/technical/history')
+    def technical_history(
+        instrument: str | None = None,
+        timeframe: str | None = None,
+        action: str | None = None,
+        object_type: str | None = None,
+        search: str | None = None,
+        order_by: str = 'timestamp',
+        descending: bool = True,
+        limit: int = Query(100, ge=1, le=500),
+        offset: int = Query(0, ge=0),
+    ):
+        try:
+            return query_technical(
+                db_path,
+                kind='history',
+                instrument=instrument,
+                timeframe=timeframe,
+                action=action,
+                object_type=object_type,
+                search=search,
+                order_by=order_by,
+                descending=descending,
+                limit=limit,
+                offset=offset,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    @app.get('/api/v1/fundamental/scanner')
+    def fundamental_scanner(
+        instrument: str | None = None,
+        search: str | None = None,
+        verdict: str | None = None,
+        sector: str | None = None,
+        order_by: str = 'instrument_id',
+        descending: bool = False,
+        limit: int = Query(100, ge=1, le=500),
+        offset: int = Query(0, ge=0),
+        as_of: datetime | None = None,
+    ):
+        replay = synthetic_replay_time(as_of)
+        try:
+            result = query_fundamentals(
+                db_path,
+                instrument=instrument,
+                search=search,
+                verdict=verdict,
+                sector=sector,
+                order_by=order_by,
+                descending=descending,
+                limit=limit,
+                offset=offset,
+                evaluation_at=replay,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        if replay:
+            result.update(evaluation_mode='SYNTHETIC_REPLAY', evaluation_at=replay.isoformat())
+        return result
+
+    @app.get('/api/v1/fundamental/instruments/{instrument_id}')
+    def fundamental_detail(instrument_id: str, as_of: datetime | None = None):
+        replay = synthetic_replay_time(as_of)
+        result = query_fundamentals(db_path, instrument=instrument_id, limit=1, evaluation_at=replay)
+        if not result['records']:
+            raise HTTPException(404, 'Fundamental snapshot not found')
+        with Store(db_path) as store:
+            row = store.db.execute("SELECT payload FROM records WHERE kind='financial_observations' AND id=?", (instrument_id,)).fetchone()
+            hist_rows = [
+                json.loads(r[0])
+                for r in store.db.execute("SELECT payload FROM records WHERE kind='fundamental_history' ORDER BY rowid DESC")
+            ]
+        fundamental_history = []
+        for entry in hist_rows:
+            if entry.get('instrument_id') != instrument_id:
+                continue
+            if replay is not None and entry.get('as_of'):
+                try:
+                    entry_ts = datetime.fromisoformat(entry['as_of'].replace('Z', '+00:00'))
+                    if entry_ts > replay:
+                        continue
+                except ValueError:
+                    pass
+            fundamental_history.append(entry)
+        payload = {
+            'snapshot': result['records'][0],
+            'financial_observations': json.loads(row[0]) if row else None,
+            'fundamental_history': fundamental_history,
+            'limitations': ['Source fields are unavailable where no financial observations were retained.'],
+        }
+        if replay:
+            payload.update(evaluation_mode='SYNTHETIC_REPLAY', evaluation_at=replay.isoformat())
+        return payload
+
+    @app.get('/api/v1/opportunities')
+    def opportunities(
+        mode: str = 'combined',
+        timeframe: str | None = None,
+        search: str | None = None,
+        result: str | None = None,
+        lifecycle: str | None = None,
+        watchlist: str | None = None,
+        order_by: str = 'instrument_id',
+        descending: bool = False,
+        limit: int = Query(100, ge=1, le=500),
+        offset: int = Query(0, ge=0),
+        as_of: datetime | None = None,
+        profile: str | None = None,
+    ):
+        try:
+            replay = synthetic_replay_time(as_of)
+            payload = query_opportunities(
+                db_path,
+                mode=mode,
+                timeframe=timeframe,
+                search=search,
+                result_filter=result,
+                lifecycle_filter=lifecycle,
+                watchlist=watchlist,
+                order_by=order_by,
+                descending=descending,
+                limit=limit,
+                offset=offset,
+                evaluation_at=replay,
+                profile=profile,
+            )
+            if replay:
+                payload.update(evaluation_mode='SYNTHETIC_REPLAY', evaluation_at=replay.isoformat())
+            return payload
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    @app.post('/api/v1/opportunities/sync')
+    def sync_opportunities_endpoint(
+        mode: str = 'combined',
+        profile: str | None = None,
+        as_of: datetime | None = None,
+    ):
+        sync_at = synthetic_replay_time(as_of) if as_of is not None else datetime.now(timezone.utc)
+        try:
+            with Store(db_path) as store:
+                return sync_opportunities(store, as_of=sync_at, mode=mode, profile=profile)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    @app.get('/api/v1/opportunities/{opportunity_id}')
+    def opportunity_detail(opportunity_id: str):
+        with Store(db_path) as store:
+            state_row = store.db.execute(
+                "SELECT payload FROM records WHERE kind='opportunity_state' AND id=?",
+                (opportunity_id,),
+            ).fetchone()
+            hist_rows = [
+                json.loads(r[0])
+                for r in store.db.execute("SELECT payload FROM records WHERE kind='opportunity_history' ORDER BY rowid DESC")
+            ]
+        opp_history = [h for h in hist_rows if h.get('opportunity_id') == opportunity_id]
+        if not state_row and not opp_history:
+            raise HTTPException(404, 'Opportunity not found')
+        return {
+            'opportunity_id': opportunity_id,
+            'opportunity_state': json.loads(state_row[0]) if state_row else None,
+            'opportunity_history': opp_history,
+        }
+
     @app.get('/api/v1/settings')
     def get_settings():
-        import json
         with Store(db_path) as store:
-            row=store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
-            projection=projection_status(store)
-        config=AppConfig.model_validate_json(row[0]) if row else AppConfig()
-        return {'config':config.model_dump(mode='json'),'fingerprint':config.fingerprint(),
-                'projection_status':projection,
-                'limitations':['Technical policy changes require calendar-backed reconstruction.']}
+            row = store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
+            projection = projection_status(store)
+        config = AppConfig.model_validate_json(row[0]) if row else AppConfig()
+        return {
+            'config': config.model_dump(mode='json'),
+            'fingerprint': config.fingerprint(),
+            'projection_status': projection,
+            'limitations': ['Technical policy changes require calendar-backed reconstruction.'],
+        }
+
+    @app.get('/api/v1/settings/history')
+    def get_settings_history(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
+        with Store(db_path) as store:
+            return query_settings_history(store, limit=limit, offset=offset)
 
     @app.put('/api/v1/settings')
     def put_settings(config: AppConfig):
         with Store(db_path) as store:
-            projection=save_settings(store,config)
+            projection = save_settings(store, config)
             if projection['technical_projection_status'] == 'RECOMPUTATION_REQUIRED':
                 try:
-                    projection=recompute_technical(store)
+                    projection = recompute_technical(store)
                 except ValueError as exc:
-                    projection={**projection,'recomputation_error':str(exc)}
+                    projection = {**projection, 'recomputation_error': str(exc)}
                 except Exception:
                     # The settings transaction has already marked projections
                     # stale. Never expose internal errors or claim reconstruction.
-                    projection={**projection,'recomputation_error':'Reconstruction failed; projections remain stale.'}
-        return {'config':config.model_dump(mode='json'),'fingerprint':config.fingerprint(),
-                'projection_status':projection,
-                'limitations':['Technical policy changes require calendar-backed reconstruction.']}
+                    projection = {**projection, 'recomputation_error': 'Reconstruction failed; projections remain stale.'}
+        return {
+            'config': config.model_dump(mode='json'),
+            'fingerprint': config.fingerprint(),
+            'projection_status': projection,
+            'limitations': ['Technical policy changes require calendar-backed reconstruction.'],
+        }
 
     @app.post('/api/v1/settings/recompute')
     def recompute_settings():
@@ -258,88 +526,120 @@ def create_app(path=None):
 
     @app.get('/api/v1/watchlists')
     def get_watchlists():
-        import json
         with Store(db_path) as store:
-            rows=[json.loads(x[0]) for x in store.db.execute("SELECT payload FROM records WHERE kind='watchlist' ORDER BY id")]
-        return {'records':rows,'total':len(rows)}
+            rows = [json.loads(x[0]) for x in store.db.execute("SELECT payload FROM records WHERE kind='watchlist' ORDER BY id")]
+        return {'records': rows, 'total': len(rows)}
 
     @app.put('/api/v1/watchlists/{name}')
     def put_watchlist(name: str, payload: WatchlistInput):
-        import json
-        if not name.strip() or len(name)>80 or any(len(x)>120 or not x.strip() for x in payload.instruments):
-            raise HTTPException(422,'Invalid watchlist name or instrument')
-        value={'name':name,'instruments':sorted(set(payload.instruments))}
+        if not name.strip() or len(name) > 80 or any(len(x) > 120 or not x.strip() for x in payload.instruments):
+            raise HTTPException(422, 'Invalid watchlist name or instrument')
+        value = {'name': name, 'instruments': sorted(set(payload.instruments))}
         with Store(db_path) as store:
             with store.transaction():
-                store.db.execute("INSERT INTO records(kind,id,payload) VALUES('watchlist',?,?) ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload",
-                                 (name,json.dumps(value)))
+                store.db.execute(
+                    "INSERT INTO records(kind,id,payload) VALUES('watchlist',?,?) ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload",
+                    (name, json.dumps(value)),
+                )
         return value
 
     @app.delete('/api/v1/watchlists/{name}')
     def delete_watchlist(name: str):
         with Store(db_path) as store:
             with store.transaction():
-                deleted=store.db.execute("DELETE FROM records WHERE kind='watchlist' AND id=?",(name,)).rowcount
-        if not deleted: raise HTTPException(404,'Watchlist not found')
-        return {'deleted':True}
+                deleted = store.db.execute("DELETE FROM records WHERE kind='watchlist' AND id=?", (name,)).rowcount
+        if not deleted:
+            raise HTTPException(404, 'Watchlist not found')
+        return {'deleted': True}
 
     @app.post('/api/v1/watchlists/{name}/rename')
     def rename_watchlist(name: str, payload: WatchlistRename):
-        import json
-        new_name=payload.name
-        if not new_name.strip(): raise HTTPException(422,'Invalid watchlist name')
+        new_name = payload.name
+        if not new_name.strip():
+            raise HTTPException(422, 'Invalid watchlist name')
         with Store(db_path) as store:
             with store.transaction():
-                row=store.db.execute("SELECT payload FROM records WHERE kind='watchlist' AND id=?",(name,)).fetchone()
-                if not row: raise HTTPException(404,'Watchlist not found')
-                if name != new_name and store.db.execute("SELECT 1 FROM records WHERE kind='watchlist' AND id=?",(new_name,)).fetchone():
-                    raise HTTPException(409,'A watchlist with that name already exists')
-                value=json.loads(row[0]); value['name']=new_name
-                store.db.execute("UPDATE records SET id=?,payload=? WHERE kind='watchlist' AND id=?",
-                                 (new_name,json.dumps(value),name))
+                row = store.db.execute("SELECT payload FROM records WHERE kind='watchlist' AND id=?", (name,)).fetchone()
+                if not row:
+                    raise HTTPException(404, 'Watchlist not found')
+                if name != new_name and store.db.execute("SELECT 1 FROM records WHERE kind='watchlist' AND id=?", (new_name,)).fetchone():
+                    raise HTTPException(409, 'A watchlist with that name already exists')
+                value = json.loads(row[0])
+                value['name'] = new_name
+                store.db.execute(
+                    "UPDATE records SET id=?,payload=? WHERE kind='watchlist' AND id=?",
+                    (new_name, json.dumps(value), name),
+                )
         return value
 
     @app.post('/api/v1/backtest')
     def backtest(payload: BacktestInput):
         try:
-            return evaluate_backtest(payload.candles,payload.signals,holding_bars=payload.holding_bars,
-                                     cost_bps=str(payload.cost_bps),slippage_bps=str(payload.slippage_bps))
-        except (ValueError,KeyError,TypeError) as exc:
-            raise HTTPException(422,'Invalid backtest inputs: '+str(exc)) from None
+            return evaluate_backtest(
+                payload.candles,
+                payload.signals,
+                holding_bars=payload.holding_bars,
+                cost_bps=str(payload.cost_bps),
+                slippage_bps=str(payload.slippage_bps),
+            )
+        except (ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(422, 'Invalid backtest inputs: ' + str(exc)) from None
 
     @app.post('/api/v1/backtest/run')
     def saved_backtest(payload: SavedBacktestInput):
         try:
-            return evaluate_saved_fixture(db_path,payload.instrument_id,payload.timeframe,
-                    holding_bars=payload.holding_bars,cost_bps=str(payload.cost_bps),slippage_bps=str(payload.slippage_bps))
-        except (ValueError,KeyError,TypeError) as exc:
-            raise HTTPException(422,str(exc)) from None
+            return evaluate_saved_fixture(
+                db_path,
+                payload.instrument_id,
+                payload.timeframe,
+                holding_bars=payload.holding_bars,
+                cost_bps=str(payload.cost_bps),
+                slippage_bps=str(payload.slippage_bps),
+            )
+        except (ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(422, str(exc)) from None
 
     @app.get('/api/v1/alerts')
-    def alerts(acknowledged: bool | None = None, limit: int = Query(100,ge=1,le=500), offset: int = Query(0,ge=0)):
-        return query_alerts(db_path,acknowledged=acknowledged,limit=limit,offset=offset)
+    def alerts(
+        acknowledged: bool | None = None,
+        limit: int = Query(100, ge=1, le=500),
+        offset: int = Query(0, ge=0),
+        alert_type: str | None = None,
+        instrument: str | None = None,
+        search: str | None = None,
+    ):
+        try:
+            return query_alerts(
+                db_path,
+                acknowledged=acknowledged,
+                alert_type=alert_type,
+                instrument=instrument,
+                search=search,
+                limit=limit,
+                offset=offset,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
 
     @app.post('/api/v1/alerts/{alert_id}/acknowledge')
     def acknowledge_alert(alert_id: str):
         with Store(db_path) as store:
-            with store.transaction():
-                exists=store.db.execute("SELECT 1 FROM records WHERE kind='technical_history' AND id=?",(alert_id,)).fetchone()
-                if not exists: raise HTTPException(404,'Alert not found')
-                store.db.execute("INSERT OR IGNORE INTO records(kind,id,payload) VALUES('alert_ack',?,'{}')",(alert_id,))
-        return {'id':alert_id,'acknowledged':True}
+            try:
+                return acknowledge_alert_record(store, alert_id)
+            except LookupError:
+                raise HTTPException(404, 'Alert not found') from None
 
-    frontend=Path(__file__).resolve().parents[2]/'frontend'
+    frontend = Path(__file__).resolve().parents[2] / 'frontend'
     if not frontend.is_dir():
-        frontend=Path(sys.prefix)/'share'/'argus'/'frontend'
+        frontend = Path(sys.prefix) / 'share' / 'argus' / 'frontend'
     if frontend.is_dir():
         @app.get('/', include_in_schema=False)
         def index():
             return RedirectResponse('/app/')
-        app.mount('/app',StaticFiles(directory=frontend,html=True),name='app')
+
+        app.mount('/app', StaticFiles(directory=frontend, html=True), name='app')
 
     return app
 
 
 app = create_app()
-
-

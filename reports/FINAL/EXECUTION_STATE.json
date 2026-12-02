@@ -1,9 +1,9 @@
 {
-  "current_git_sha": "6a6c64c0faa671e97ebf3610980a8706429e8ff8",
-  "updated_at": "2026-12-02T16:29:38.293026+00:00",
+  "current_git_sha": "2d873aa46a4e27c7a27e68dc26818494a544d867",
+  "updated_at": "2026-12-02T20:40:49.117907+00:00",
   "acceptance_counts": {
-    "PASS": 48,
-    "PARTIAL": 36,
+    "PASS": 65,
+    "PARTIAL": 19,
     "BLOCKED": 10
   },
   "outstanding_engineering_gates": [
@@ -18,88 +18,13 @@
       "status": "PARTIAL"
     },
     {
-      "id": "B03",
-      "requirement": "Session-aware historical ingestion operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "B04",
-      "requirement": "Revision-aware persistence operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "B05",
-      "requirement": "Continuity-aware warm-up operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "C05",
-      "requirement": "Continuity automatically enforced.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "C07",
-      "requirement": "Full-universe scanner operational.",
-      "status": "PARTIAL"
-    },
-    {
       "id": "C09",
       "requirement": "Restart equivalence verified.",
       "status": "PARTIAL"
     },
     {
-      "id": "C10",
-      "requirement": "Signal lifecycle operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "D01",
-      "requirement": "Financial statement normalization operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "D02",
-      "requirement": "All requested financial metric computations implemented.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "D07",
-      "requirement": "Sector applicability handled.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "D08",
-      "requirement": "Strict fundamental screening operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "D10",
-      "requirement": "Financial coverage audit operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "E04",
-      "requirement": "Configurable strategies operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "E07",
-      "requirement": "Opportunity persistence and invalidation verified.",
-      "status": "PARTIAL"
-    },
-    {
       "id": "F01",
       "requirement": "Complete service interfaces.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "F03",
-      "requirement": "Search, sorting, filtering and pagination.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "F04",
-      "requirement": "Validated configuration management.",
       "status": "PARTIAL"
     },
     {
@@ -140,16 +65,6 @@
     {
       "id": "I05",
       "requirement": "Adversarial workload.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "I07",
-      "requirement": "Correction and retraction integration.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "I10",
-      "requirement": "Resource cleanup and rollback.",
       "status": "PARTIAL"
     },
     {
@@ -240,7 +155,7 @@
       "detail": "External evidence or client authorization unavailable."
     }
   ],
-  "current_work_package": "Live health enforcement and production service wiring",
+  "current_work_package": "Provider recovery, real-process restart and integrated closure",
   "completed_tasks": [
     "Persisted autonomous closure directive and verified baseline commit.",
     "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
@@ -256,7 +171,15 @@
     "Added strategy profile editor and selector, verified via actual browser and HTTP.",
     "Executed partial 500-instrument adversarial restart comparison; remaining scenarios explicitly documented.",
     "Committed recovery coordinator, strategy UI and partial adversarial workload as a local checkpoint.",
-    "Added fail-closed authenticated-live projection gate: absent, unverified, future or expired connection health marks signals stale."
+    "Added fail-closed authenticated-live projection gate: absent, unverified, future or expired connection health marks signals stale.",
+    "Committed fail-closed live-health gate; unverified authenticated-live projections are stale.",
+    "Added generation-specific cross-process live ownership; expired or dead owner invalidates live health and gap persistence failure drops authority before database writes.",
+    "Prevented historical provider observations from being available before retrieval time.",
+    "Reconciled 17 offline gates using existing and integrated evidence; authentic data access remains separately blocked.",
+    "Ran integrated 500-instrument, 27-scenario synthetic workload with matching persisted hashes; documented that restart reopens objects in the same process.",
+    "Added process-generation ownership locks and retrieval-time availability; fixed alert pagination and failure-path cleanup.",
+    "Fail closed on loss of the authorized-live owner process and unknown or oversized recovery bounds.",
+    "Repair setup interpreter selection and verify fresh installation and local server startup/restart."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
@@ -267,8 +190,14 @@
     "Full suite: 140 passed, 3 subtests passed, 1 warning; frontend build and smoke passed.",
     "Full Python suite: 149 passed, 3 subtests passed, 1 deprecation warning; frontend build and smoke passed; browser created and applied a provisional profile.",
     "149 Python tests passed, 3 subtests passed, one deprecation warning; frontend build and smoke passed; browser strategy and watchlist workflows exercised.",
-    "Targeted live-health, profile, product and scanner checks: 11 passed; synthetic-only evidence, no authenticated provider call."
+    "Targeted live-health, profile, product and scanner checks: 11 passed; synthetic-only evidence, no authenticated provider call.",
+    "Full regression: 150 passed, 3 subtests passed, 1 deprecation warning; frontend build and smoke passed.",
+    "Targeted live-service, cross-process ownership, and official schema normalization checks: 13 passed. Existing uncommitted implementation full baseline: 190 passed, 3 subtests passed, one warning.",
+    "194 Python tests and 3 subtests passed with one deprecation warning; original 3 reference tests passed; frontend build and smoke passed; 500-instrument workload passed 27 synthetic scenarios.",
+    "500-instrument synthetic adversarial workload passes with matching hashes; interruption currently reopens the store in the same process.",
+    "Provider recovery and health focused suite: 14 passed; fresh setup and synthetic HTTP health verified.",
+    "Full regression on fresh environment: 195 passed, 3 subtests passed, 1 deprecation warning."
   ],
-  "next_executable_task": "Connect a service-owned verified feed health heartbeat and durable recovery coordinator to authenticated operation; complete financial revision and integrated 500-instrument adversarial verification.",
+  "next_executable_task": "Replace the same-process simulated interruption in scripts/integrated_adversarial.py with an actual terminated worker and resumed process, then rerun the complete 500-instrument equivalence workload; continue remaining partial gates.",
   "note": "SHA is HEAD at the time of this state update; inspect git status for uncommitted work."
 }

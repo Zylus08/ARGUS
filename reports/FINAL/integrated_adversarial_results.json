@@ -1,0 +1,367 @@
+{
+  "status": "PASS_FOR_TESTED_SYNTHETIC_SCENARIOS",
+  "data_mode": "SYNTHETIC",
+  "source_database": "data\\closure_demo_500.sqlite",
+  "uninterrupted": {
+    "contexts": 2000,
+    "digest": {
+      "canonical_hash": "9a7b70c244b7957aa7e189d9ab876fe6809eea5abc926942a482e6db185ee373",
+      "counts": {
+        "technical_state": 2000,
+        "technical_history": 4698,
+        "fundamental_snapshot": 500,
+        "fundamental_history": 503,
+        "opportunity_state": 1334,
+        "opportunity_history": 2135,
+        "alert_event": 2147,
+        "alert_ack": 1,
+        "settings": 1,
+        "settings_version": 2,
+        "settings_history": 1,
+        "candles": 402011,
+        "revised_candles": 5
+      },
+      "hashes": {
+        "technical_state": "a8d3ae2403dbf1aa324825bde815f3625ee244c8173248ce8c089701562a3cbc",
+        "technical_history": "219788ddd3489c7bd09fc6362df080a19c461620e9969e33bcdcd448926823e4",
+        "fundamental_snapshot": "b630a509946194e6935270f0a375e04ad7643aab4bcad246a00c0f4f38e73565",
+        "fundamental_history": "2a4ec45da027d2a96a856fcadba4c3e02bbc5d6c7c54c288c12147d247940790",
+        "opportunity_state": "8636fba227371308dad0077f82a5ab978afeaebc800b2f255b8fa122af5a0d2c",
+        "opportunity_history": "0ee6baa38ccd7b89f62ecd0c06457ec1855402cd291235c88d2d6a5791268783",
+        "alert_event": "b34c6a5243f4d1a8f1a1de254522f4b482ea891c7f670efc2e24267002c2c47f",
+        "alert_ack": "7d6c56a257d0fddc37636e6bebaf0ee36fd2615a638a2975175a5be179dd1682",
+        "settings": "1c73383dc69f3af78d45fa57cb50f0d768b1e4f7ec40d30b92d0ef5d3d5a1cac",
+        "settings_version": "ac90ff209aa9142785c55ee6ab9ffa4bc46c23671fb6a8c2c88d63047a042c29",
+        "settings_history": "b9e10cd0868c79ba75d3e343ce4f1a9d3da4f6f83390ae1a0e8f391f3f999f7f",
+        "candles": "f1bc0ef18d2c24e695199e2d38db65dced482e54b5e55a031ae83a9be90918d3",
+        "revised_candles": "458dd2f1dac9de4bbd501327b8c515186d2c2f9509bde7426368e142c633bb22"
+      }
+    },
+    "scenarios": {
+      "01_duplicate_market_event": {
+        "aggregator_duplicate": true,
+        "bar_count": 1,
+        "live_protobuf_duplicate_events_pushed": 0
+      },
+      "10_out_of_order_event": {
+        "reordered_open": 102.0,
+        "reordered_close": 104.5,
+        "scanner_rejected_without_corrupting_sma": true
+      },
+      "04_scheduled_market_closure": {
+        "aggregator_rejected": true,
+        "pipeline_rejected": 2,
+        "live_protobuf_issue_recorded": true
+      },
+      "06_invalid_ohlc": {
+        "validate_rejected": true,
+        "pipeline_rejected": 1
+      },
+      "08_negative_volume": {
+        "candle_rejected": true,
+        "cumulative_bar_volume": null,
+        "negative_delta_issue": true
+      },
+      "02_duplicate_completed_candle": {
+        "status": "DUPLICATE",
+        "no_double_count": true
+      },
+      "05_provisional_observation": {
+        "status": "PROVISIONAL",
+        "provisional_interval_count": 1
+      },
+      "07_missing_volume": {
+        "volume_confirmation": "UNAVAILABLE",
+        "aggregator_bar_volume": null
+      },
+      "09_incompatible_adjustment_basis": {
+        "issue_kind": "INCOMPATIBLE_DATA_BASIS",
+        "opportunity_lifecycle": "STALE"
+      },
+      "03_missing_eligible_interval": {
+        "issue_kind": "MISSING_ELIGIBLE_INTERVALS",
+        "missing_count": 1,
+        "missing_interval": "2025-01-02T03:45:00+00:00"
+      },
+      "11_late_event": {
+        "events_pushed": 0,
+        "issue_code": "LATE_EVENT"
+      },
+      "12_provider_disconnect": {
+        "active_gaps": 1,
+        "verified": false,
+        "provider_disconnect_alerts": 1,
+        "stale_data_warning_alerts": 1
+      },
+      "13_provider_resubscription": {
+        "reconnected": true,
+        "stream_state": "STALE",
+        "verified_live": false
+      },
+      "14_authoritative_gap_recovery": {
+        "health_state": "CONNECTED",
+        "active_gaps": 0,
+        "provider_recovery_alerts": 1
+      },
+      "15_stale_connection_health": {
+        "expired_lease_verified_live": false,
+        "authorized_live_opportunity_lifecycle": "STALE",
+        "authorized_live_opportunity_result": "INSUFFICIENT_DATA"
+      },
+      "16_failed_durable_gap_persistence": {
+        "gap_persistence_ok": false,
+        "resubscription_blocked": true,
+        "gap_persistence_failure_issue": true
+      },
+      "17_historical_price_correction": {
+        "rebuilt_contexts": 2,
+        "duplicate_suppressed": true
+      },
+      "18_volume_correction": {
+        "retracted_confirmation": "UNCONFIRMED",
+        "reemitted_confirmation": "CONFIRMED"
+      },
+      "19_financial_statement_revision": {
+        "inserted": 3,
+        "previous_verdict": "PASS",
+        "new_verdict": "FAIL"
+      },
+      "20_fundamental_reevaluation": {
+        "history_action": "RETRACT",
+        "retracted_opportunities": 4
+      },
+      "25_persistence_transaction_failure": {
+        "rolled_back": true,
+        "records_unchanged": true
+      },
+      "24_failed_configuration_update": {
+        "rejected_count": 2,
+        "settings_unchanged": true
+      },
+      "26_process_interruption": {
+        "interrupted": false,
+        "state_preserved": true
+      },
+      "23_configuration_change": {
+        "after_save_status": "RECOMPUTATION_REQUIRED",
+        "after_recompute_status": "CURRENT",
+        "recomputed_contexts": 2000
+      },
+      "21_combined_opportunity_invalidation": {
+        "syn_fin_0009_retracted": 4,
+        "syn_fin_0000_60m_retracted": 2
+      },
+      "22_opportunity_retraction": {
+        "opportunity_history_retracts": 669,
+        "retracted_alerts_total": 1343,
+        "dedup_repeat_alerts_emitted": 0
+      },
+      "27_restart_and_resumption": {
+        "resumed": true,
+        "final_opportunities_total": 665
+      }
+    }
+  },
+  "interrupted": {
+    "contexts": 2000,
+    "digest": {
+      "canonical_hash": "9a7b70c244b7957aa7e189d9ab876fe6809eea5abc926942a482e6db185ee373",
+      "counts": {
+        "technical_state": 2000,
+        "technical_history": 4698,
+        "fundamental_snapshot": 500,
+        "fundamental_history": 503,
+        "opportunity_state": 1334,
+        "opportunity_history": 2135,
+        "alert_event": 2147,
+        "alert_ack": 1,
+        "settings": 1,
+        "settings_version": 2,
+        "settings_history": 1,
+        "candles": 402011,
+        "revised_candles": 5
+      },
+      "hashes": {
+        "technical_state": "a8d3ae2403dbf1aa324825bde815f3625ee244c8173248ce8c089701562a3cbc",
+        "technical_history": "219788ddd3489c7bd09fc6362df080a19c461620e9969e33bcdcd448926823e4",
+        "fundamental_snapshot": "b630a509946194e6935270f0a375e04ad7643aab4bcad246a00c0f4f38e73565",
+        "fundamental_history": "2a4ec45da027d2a96a856fcadba4c3e02bbc5d6c7c54c288c12147d247940790",
+        "opportunity_state": "8636fba227371308dad0077f82a5ab978afeaebc800b2f255b8fa122af5a0d2c",
+        "opportunity_history": "0ee6baa38ccd7b89f62ecd0c06457ec1855402cd291235c88d2d6a5791268783",
+        "alert_event": "b34c6a5243f4d1a8f1a1de254522f4b482ea891c7f670efc2e24267002c2c47f",
+        "alert_ack": "7d6c56a257d0fddc37636e6bebaf0ee36fd2615a638a2975175a5be179dd1682",
+        "settings": "1c73383dc69f3af78d45fa57cb50f0d768b1e4f7ec40d30b92d0ef5d3d5a1cac",
+        "settings_version": "ac90ff209aa9142785c55ee6ab9ffa4bc46c23671fb6a8c2c88d63047a042c29",
+        "settings_history": "b9e10cd0868c79ba75d3e343ce4f1a9d3da4f6f83390ae1a0e8f391f3f999f7f",
+        "candles": "f1bc0ef18d2c24e695199e2d38db65dced482e54b5e55a031ae83a9be90918d3",
+        "revised_candles": "458dd2f1dac9de4bbd501327b8c515186d2c2f9509bde7426368e142c633bb22"
+      }
+    },
+    "scenarios": {
+      "01_duplicate_market_event": {
+        "aggregator_duplicate": true,
+        "bar_count": 1,
+        "live_protobuf_duplicate_events_pushed": 0
+      },
+      "10_out_of_order_event": {
+        "reordered_open": 102.0,
+        "reordered_close": 104.5,
+        "scanner_rejected_without_corrupting_sma": true
+      },
+      "04_scheduled_market_closure": {
+        "aggregator_rejected": true,
+        "pipeline_rejected": 2,
+        "live_protobuf_issue_recorded": true
+      },
+      "06_invalid_ohlc": {
+        "validate_rejected": true,
+        "pipeline_rejected": 1
+      },
+      "08_negative_volume": {
+        "candle_rejected": true,
+        "cumulative_bar_volume": null,
+        "negative_delta_issue": true
+      },
+      "02_duplicate_completed_candle": {
+        "status": "DUPLICATE",
+        "no_double_count": true
+      },
+      "05_provisional_observation": {
+        "status": "PROVISIONAL",
+        "provisional_interval_count": 1
+      },
+      "07_missing_volume": {
+        "volume_confirmation": "UNAVAILABLE",
+        "aggregator_bar_volume": null
+      },
+      "09_incompatible_adjustment_basis": {
+        "issue_kind": "INCOMPATIBLE_DATA_BASIS",
+        "opportunity_lifecycle": "STALE"
+      },
+      "03_missing_eligible_interval": {
+        "issue_kind": "MISSING_ELIGIBLE_INTERVALS",
+        "missing_count": 1,
+        "missing_interval": "2025-01-02T03:45:00+00:00"
+      },
+      "11_late_event": {
+        "events_pushed": 0,
+        "issue_code": "LATE_EVENT"
+      },
+      "12_provider_disconnect": {
+        "active_gaps": 1,
+        "verified": false,
+        "provider_disconnect_alerts": 1,
+        "stale_data_warning_alerts": 1
+      },
+      "13_provider_resubscription": {
+        "reconnected": true,
+        "stream_state": "STALE",
+        "verified_live": false
+      },
+      "14_authoritative_gap_recovery": {
+        "health_state": "CONNECTED",
+        "active_gaps": 0,
+        "provider_recovery_alerts": 1
+      },
+      "15_stale_connection_health": {
+        "expired_lease_verified_live": false,
+        "authorized_live_opportunity_lifecycle": "STALE",
+        "authorized_live_opportunity_result": "INSUFFICIENT_DATA"
+      },
+      "16_failed_durable_gap_persistence": {
+        "gap_persistence_ok": false,
+        "resubscription_blocked": true,
+        "gap_persistence_failure_issue": true
+      },
+      "17_historical_price_correction": {
+        "rebuilt_contexts": 2,
+        "duplicate_suppressed": true
+      },
+      "18_volume_correction": {
+        "retracted_confirmation": "UNCONFIRMED",
+        "reemitted_confirmation": "CONFIRMED"
+      },
+      "19_financial_statement_revision": {
+        "inserted": 3,
+        "previous_verdict": "PASS",
+        "new_verdict": "FAIL"
+      },
+      "20_fundamental_reevaluation": {
+        "history_action": "RETRACT",
+        "retracted_opportunities": 4
+      },
+      "25_persistence_transaction_failure": {
+        "rolled_back": true,
+        "records_unchanged": true
+      },
+      "24_failed_configuration_update": {
+        "rejected_count": 2,
+        "settings_unchanged": true
+      },
+      "26_process_interruption": {
+        "interrupted": true,
+        "state_preserved": true
+      },
+      "23_configuration_change": {
+        "after_save_status": "RECOMPUTATION_REQUIRED",
+        "after_recompute_status": "CURRENT",
+        "recomputed_contexts": 2000
+      },
+      "21_combined_opportunity_invalidation": {
+        "syn_fin_0009_retracted": 4,
+        "syn_fin_0000_60m_retracted": 2
+      },
+      "22_opportunity_retraction": {
+        "opportunity_history_retracts": 669,
+        "retracted_alerts_total": 1343,
+        "dedup_repeat_alerts_emitted": 0
+      },
+      "27_restart_and_resumption": {
+        "resumed": true,
+        "final_opportunities_total": 665
+      }
+    }
+  },
+  "equivalence": {
+    "canonical_hash_match": true,
+    "counts_match": true,
+    "per_kind_hashes_match": true,
+    "scenario_outcomes_match": true,
+    "temp_dir_cleaned": true
+  },
+  "elapsed_seconds": 287.935,
+  "scenarios_covered": [
+    "01_duplicate_market_event",
+    "02_duplicate_completed_candle",
+    "03_missing_eligible_interval",
+    "04_scheduled_market_closure",
+    "05_provisional_observation",
+    "06_invalid_ohlc",
+    "07_missing_volume",
+    "08_negative_volume",
+    "09_incompatible_adjustment_basis",
+    "10_out_of_order_event",
+    "11_late_event",
+    "12_provider_disconnect",
+    "13_provider_resubscription",
+    "14_authoritative_gap_recovery",
+    "15_stale_connection_health",
+    "16_failed_durable_gap_persistence",
+    "17_historical_price_correction",
+    "18_volume_correction",
+    "19_financial_statement_revision",
+    "20_fundamental_reevaluation",
+    "21_combined_opportunity_invalidation",
+    "22_opportunity_retraction",
+    "23_configuration_change",
+    "24_failed_configuration_update",
+    "25_persistence_transaction_failure",
+    "26_process_interruption",
+    "27_restart_and_resumption"
+  ],
+  "limitations": [
+    "Synthetic fixture and offline protobuf frames; no authentic provider or exchange verification",
+    "Compares canonical persisted domain tables and candles across uninterrupted and interrupted runs",
+    "Restart is simulated by reopening store and repository in the same process; no process kill occurs"
+  ]
+}

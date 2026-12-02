@@ -4,6 +4,7 @@ import json
 import pytest
 
 from argus.live_coordinator import LiveRecoveryCoordinator
+from argus.live_health import read_feed_health, verified_live_health
 from argus.providers import ProviderError
 from argus.storage import Store
 from argus.technical_repository import TechnicalRepository
@@ -152,3 +153,52 @@ def test_actual_stream_callback_marks_gap_and_recovery_waits_for_reconnect(tmp_p
         assert store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]==0
         assert stream.gap  # feed remains explicitly unverified
         stream.close()
+
+
+def test_gap_persistence_failure_marks_feed_health_unhealthy_cross_process(tmp_path):
+    import sqlite3
+    db_path=tmp_path/'gap_fail_coord.sqlite'
+    with Store(db_path) as store:
+        sessions,rows=prepare(store)
+        interval=expected_intervals(sessions,'5m','A')[-1]
+        bounds={'1d':(rows[-1]['start'],rows[-1]['end']),'5m':(interval['start'],interval['end'])}
+        co=LiveRecoveryCoordinator(store,sessions,{'NSE_EQ|A':'A'},['1d','5m'],
+                                    bounds=lambda iid,tf,event:bounds[tf],fetch=lambda *_:[])
+        store.db.execute("CREATE TRIGGER reject_gap BEFORE INSERT ON records WHEN NEW.kind='feed_gap' AND NEW.id LIKE '%5m%' BEGIN SELECT RAISE(ABORT,'synthetic failure'); END")
+        with pytest.raises(sqlite3.IntegrityError):
+            co.on_gap({'status':'RECOVERY_REQUIRED','instrument_keys':['NSE_EQ|A']})
+        assert store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]==0
+
+    with Store(db_path) as reader:
+        assert not verified_live_health(reader)
+        health=read_feed_health(reader)
+        assert health['state']=='STALE' and health['verified'] is False and health['gap_persistence_ok'] is False
+        issues=reader.db.execute("SELECT payload FROM records WHERE kind='feed_issue'").fetchall()
+        assert any(json.loads(r[0])['code']=='GAP_PERSISTENCE_FAILURE' for r in issues)
+
+
+def test_recover_all_recovers_multiple_contexts_with_bounded_retries(tmp_path):
+    with Store(tmp_path/'multi.sqlite') as store:
+        sessions,rows=prepare(store)
+        rows_b=[{**r,'instrument_id':'B'} for r in rows]
+        with store.transaction():
+            store.put_instrument({'id':'B'})
+            for row in rows_b[:-1]: store.put_candle(row)
+        TechnicalRepository(store,sessions).restore('B','1d',as_of=datetime.fromisoformat(rows_b[-2]['available_at']))
+
+        calls={'count':0}
+        def fetch(key,tf,start,end):
+            calls['count']+=1
+            if calls['count']==1:
+                raise ProviderError('RATE_LIMITED','retryable',retryable=True,retry_after=0.0)
+            return rows[-1:] if key=='NSE_EQ|A' else rows_b[-1:]
+
+        co=LiveRecoveryCoordinator(store,sessions,{'NSE_EQ|A':'A','NSE_EQ|B':'B'},['1d'],
+                                    bounds=lambda iid,tf,event:(rows[-1]['start'],rows[-1]['end']),fetch=fetch,
+                                    feed_connected=lambda:True,max_attempts=2,sleep=lambda _:None)
+        co.on_gap({'status':'RECOVERY_REQUIRED','instrument_keys':['NSE_EQ|A','NSE_EQ|B']})
+        assert store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]==2
+        as_of=datetime.fromisoformat(rows[-1]['available_at'])
+        results=co.recover_all([('A','1d'),('B','1d')],as_of=as_of,authorized=True)
+        assert set(results.keys())=={('A','1d'),('B','1d')}
+        assert store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]==0

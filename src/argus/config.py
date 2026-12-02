@@ -42,6 +42,9 @@ class StrategyProfile(Record):
     mode: Literal['technical', 'fundamental', 'combined'] = 'technical'
     entry_timeframe: Literal['5m', '15m', '60m', '1d']
     confirmation_timeframe: Literal['5m', '15m', '60m', '1d'] | None = None
+    broader_timeframe: Literal['5m', '15m', '60m', '1d'] | None = None
+    crossover_pair: Literal['5/20', '50/200', 'either'] = '5/20'
+    crossover_direction: Literal['BULLISH', 'BEARISH'] = 'BULLISH'
     fundamental_required: bool = False
     require_long_trend: bool = True
     require_crossover: bool = True
@@ -54,9 +57,61 @@ class StrategyProfile(Record):
     def valid_alignment(self):
         if self.confirmation_timeframe == self.entry_timeframe:
             raise ValueError('confirmation timeframe must differ from entry timeframe')
+        if self.broader_timeframe is not None and self.broader_timeframe in (self.entry_timeframe, self.confirmation_timeframe):
+            raise ValueError('broader timeframe must differ from entry and confirmation timeframes')
         if self.mode == 'fundamental' and self.confirmation_timeframe:
             raise ValueError('fundamental mode cannot use technical confirmation')
+        if self.mode == 'fundamental' and self.broader_timeframe:
+            raise ValueError('fundamental mode cannot use broader timeframe')
         return self
+
+
+class SectorProfile(Record):
+    """Explicit opt-in metric policy for financial or specialized sectors."""
+
+    sector: str = Field(min_length=1)
+    enabled: bool = False
+    supported_metrics: tuple[str, ...] = ()
+    policy_note: str = ''
+
+    @model_validator(mode='after')
+    def non_empty_sector(self):
+        if not self.sector.strip():
+            raise ValueError('sector name must be non-empty')
+        return self
+
+
+def provisional_default_strategies() -> list[StrategyProfile]:
+    """Return disabled provisional strategy profiles for intraday, swing, and positional modes."""
+    return [
+        StrategyProfile(
+            name='intraday',
+            mode='technical',
+            entry_timeframe='5m',
+            confirmation_timeframe='15m',
+            broader_timeframe='60m',
+            fundamental_required=False,
+            enabled=False,
+        ),
+        StrategyProfile(
+            name='swing',
+            mode='technical',
+            entry_timeframe='60m',
+            confirmation_timeframe='1d',
+            broader_timeframe=None,
+            fundamental_required=False,
+            enabled=False,
+        ),
+        StrategyProfile(
+            name='positional',
+            mode='combined',
+            entry_timeframe='1d',
+            confirmation_timeframe=None,
+            broader_timeframe=None,
+            fundamental_required=True,
+            enabled=False,
+        ),
+    ]
 
 
 class FundamentalPolicies(Record):
@@ -107,6 +162,7 @@ class AppConfig(Record):
     fundamental_policies: FundamentalPolicies = Field(default_factory=FundamentalPolicies)
     ranking: RankingConfig = Field(default_factory=RankingConfig)
     strategies: list[StrategyProfile] = Field(default_factory=list)
+    sector_profiles: list[SectorProfile] = Field(default_factory=list)
 
     @model_validator(mode='after')
     def compatible(self) -> 'AppConfig':
@@ -126,8 +182,15 @@ class AppConfig(Record):
             raise ValueError('fixture/replay cannot claim authorized market data')
         if len({p.name for p in self.strategies}) != len(self.strategies):
             raise ValueError('strategy names must be unique')
-        if any(p.entry_timeframe not in self.timeframes or (p.confirmation_timeframe and p.confirmation_timeframe not in self.timeframes) for p in self.strategies):
+        if any(
+            p.entry_timeframe not in self.timeframes
+            or (p.confirmation_timeframe and p.confirmation_timeframe not in self.timeframes)
+            or (p.broader_timeframe and p.broader_timeframe not in self.timeframes)
+            for p in self.strategies
+        ):
             raise ValueError('strategy timeframes must be enabled')
+        if len({p.sector.strip().casefold() for p in self.sector_profiles}) != len(self.sector_profiles):
+            raise ValueError('sector profile names must be unique')
         return self
 
     def fingerprint(self) -> str:

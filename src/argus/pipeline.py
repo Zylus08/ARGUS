@@ -7,7 +7,9 @@ calendar resolver; this module never guesses candle boundaries or publication ti
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
+import inspect
+import json
 from typing import Any, Callable, Iterable
 import time
 
@@ -15,7 +17,10 @@ from pydantic import ValidationError
 
 from argus.domain import OHLCVCandle
 from argus.historical import instant, validate_candle
-from argus.providers import ProviderError
+from argus.live_normalization import upstox_candles_to_canonical
+from argus.providers import ProviderError, normalize_upstox_candles
+from argus.technical_repository import TechnicalRepository
+from argus.temporal import audit_warmup, expected_intervals
 
 
 def run_pipeline(
@@ -129,3 +134,113 @@ def run_pipeline(
             'coverage_status': 'UNVERIFIED' if audit_result is None else 'AUDITED',
             'continuity_audit': audit_result,
             'status': 'PARTIAL' if any(o['status'] != 'INGESTED' for o in outcomes) or audit_result is None else 'INGESTED_AUDITED'}
+
+
+def reconcile_historical_backfill(
+    store: Any,
+    sessions: list[Any],
+    instrument_id: str,
+    timeframe: str,
+    fetch: Callable[..., Any],
+    windows: Iterable[tuple[datetime, datetime]],
+    *,
+    as_of: datetime,
+    rvol_lookback: int = 20,
+    rvol_threshold: float = 1.5,
+    expiry_seconds: int | None = None,
+) -> dict[str, Any]:
+    """Ingest historical windows, audit continuity-aware warm-up, and restore technical state."""
+    if not sessions:
+        raise ValueError('a versioned session calendar is required')
+    if not isinstance(instrument_id, str) or not instrument_id:
+        raise ValueError('instrument_id is required')
+    if not isinstance(as_of, datetime) or as_of.tzinfo is None or as_of.utcoffset() is None:
+        raise ValueError('as_of must be an aware datetime')
+    if not callable(fetch):
+        raise ValueError('fetch must be callable')
+    now = as_of.astimezone(timezone.utc)
+
+    expected = expected_intervals(sessions, timeframe, instrument_id)
+    expected_keys = {(item['session_id'], item['start'], item['end']) for item in expected}
+
+    sig = inspect.signature(fetch)
+    positional = [
+        p for p in sig.parameters.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in sig.parameters.values())
+
+    def request(start: datetime, end: datetime) -> Any:
+        if not has_varargs and len(positional) == 4:
+            return fetch(instrument_id, timeframe, start, end)
+        return fetch(start, end)
+
+    def normalize(payload: Any) -> list[dict[str, Any]]:
+        if isinstance(payload, dict) and payload.get('status') == 'success' and isinstance(payload.get('data'), dict):
+            raw_rows = normalize_upstox_candles(payload, instrument_id, timeframe, data_mode='AUTHORIZED_HISTORICAL')
+            return upstox_candles_to_canonical(raw_rows, instrument_id, sessions, timeframe, data_mode='AUTHORIZED_HISTORICAL',retrieved_at=now)
+        items = list(payload)
+        out: list[dict[str, Any]] = []
+        for item in items:
+            if isinstance(item, dict) and 'timestamp' in item and 'start' not in item:
+                prov = item.get('provenance') if isinstance(item.get('provenance'), dict) else {}
+                mode = prov.get('data_mode')
+                if mode not in ('SYNTHETIC', 'HISTORICAL_REPLAY', 'AUTHORIZED_HISTORICAL'):
+                    mode = 'AUTHORIZED_HISTORICAL'
+                out.extend(upstox_candles_to_canonical(
+                    [item],
+                    instrument_id,
+                    sessions,
+                    timeframe,
+                    data_mode=mode,
+                    adjustment_basis=item.get('adjustment_basis') or 'UNVERIFIED',
+                    revision=item.get('revision', 1),
+                    finalized=item.get('finalized', True),
+                    retrieved_at=now,
+                ))
+            else:
+                out.append(item)
+        return out
+
+    def resolve_session(row: dict[str, Any]) -> bool:
+        if row.get('instrument_id') != instrument_id or row.get('timeframe') != timeframe:
+            return False
+        key = (row['session_id'], instant(row['start']), instant(row['end']))
+        return key in expected_keys
+
+    pipeline_result = run_pipeline(
+        store,
+        request,
+        normalize,
+        windows,
+        resolve_session,
+        audit=lambda accepted: audit_warmup(instrument_id, timeframe, accepted, sessions, now, rvol_lookback=rvol_lookback),
+    )
+
+    stored_candles = [
+        json.loads(row[0])
+        for row in store.db.execute(
+            'SELECT payload FROM candles WHERE instrument_id=? AND timeframe=? ORDER BY start, revision',
+            (instrument_id, timeframe),
+        )
+    ]
+    warmup_audit = audit_warmup(instrument_id, timeframe, stored_candles, sessions, now, rvol_lookback=rvol_lookback)
+    repository = TechnicalRepository(
+        store,
+        sessions,
+        expiry_seconds=expiry_seconds,
+        rvol_lookback=rvol_lookback,
+        rvol_threshold=rvol_threshold,
+    )
+    projection = repository.restore(instrument_id, timeframe, as_of=now)
+    return {
+        'pipeline': pipeline_result,
+        'warmup_audit': warmup_audit,
+        'projection': projection,
+        'warmup_ready': (
+            warmup_audit['valid_consecutive_closes'] >= 200
+            and bool(warmup_audit['rvol'])
+            and not warmup_audit['missing_intervals']
+            and not warmup_audit['invalid_records']
+        ),
+    }

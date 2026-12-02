@@ -10,6 +10,8 @@ import json
 import time
 
 from argus.feed_recovery import recover_gap
+from argus.live_health import mark_gap_persistence_failure
+from argus.storage import Store
 from argus.technical_repository import _key
 from argus.providers import ProviderError
 from argus.temporal import expected_intervals
@@ -88,20 +90,41 @@ class LiveRecoveryCoordinator:
         marked=[]
         # All affected contexts become stale atomically. A partial disconnect
         # marker could otherwise leave other contexts appearing fresh.
-        with self.store.transaction():
-            for iid,tf,start,end in planned:
-                identity=_key(iid,tf)
-                previous=self.store.db.execute(
-                    "SELECT payload FROM records WHERE kind='feed_gap' AND id=?", (identity,)).fetchone()
-                if previous:
-                    old=json.loads(previous[0])
-                    start=min(start,_utc(old['start'])); end=max(end,_utc(old['end']))
-                value={'instrument_id':iid,'timeframe':tf,'start':start.isoformat(),'end':end.isoformat(),
-                       'status':'RECOVERY_REQUIRED'}
-                self.store.db.execute("INSERT INTO records(kind,id,payload) VALUES('feed_gap',?,?) "
-                    "ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload",
-                    (identity,json.dumps(value,sort_keys=True)))
-                marked.append(value)
+        try:
+            with self.store.transaction():
+                for iid,tf,start,end in planned:
+                    identity=_key(iid,tf)
+                    previous=self.store.db.execute(
+                        "SELECT payload FROM records WHERE kind='feed_gap' AND id=?", (identity,)).fetchone()
+                    if previous:
+                        old=json.loads(previous[0])
+                        start=min(start,_utc(old['start'])); end=max(end,_utc(old['end']))
+                    value={'instrument_id':iid,'timeframe':tf,'start':start.isoformat(),'end':end.isoformat(),
+                           'status':'RECOVERY_REQUIRED'}
+                    self.store.db.execute("INSERT INTO records(kind,id,payload) VALUES('feed_gap',?,?) "
+                        "ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload",
+                        (identity,json.dumps(value,sort_keys=True)))
+                    marked.append(value)
+        except Exception as exc:
+            try:
+                if self.store.db.in_transaction:
+                    self.store.db.rollback()
+                mark_gap_persistence_failure(
+                    self.store,
+                    reason=f'Gap persistence failed ({type(exc).__name__})',
+                )
+            except Exception:
+                path = getattr(self.store, 'path', ':memory:')
+                if path and path != ':memory:':
+                    try:
+                        with Store(path) as fresh_store:
+                            mark_gap_persistence_failure(
+                                fresh_store,
+                                reason=f'Gap persistence failed ({type(exc).__name__})',
+                            )
+                    except Exception:
+                        pass
+            raise
         return marked
 
     def recover(self, instrument_id, timeframe, *, as_of, authorized=False):
@@ -135,3 +158,21 @@ class LiveRecoveryCoordinator:
             raise ProviderError('ENDPOINT_UNAVAILABLE','Authorized historical recovery failed') from last
 
         return recover_gap(self.store,self.sessions,instrument_id,timeframe,fetch=fetch,as_of=now,authorized=True)
+
+    def recover_all(self, contexts, *, as_of, authorized=False):
+        """Recover multiple (instrument_id, timeframe) contexts with bounded retries."""
+        if authorized is not True:
+            raise ValueError('explicit recovery authorization required')
+        if not self.feed_connected():
+            raise ValueError('feed connection must be restored before clearing a gap')
+        normalized = list(dict.fromkeys((iid, tf) for iid, tf in contexts))
+        if not normalized:
+            raise ValueError('at least one recovery context is required')
+        for iid, tf in normalized:
+            if iid not in self._reverse or tf not in self.timeframes:
+                raise ValueError('unknown recovery context')
+        now = _utc(as_of)
+        return {
+            (iid, tf): self.recover(iid, tf, as_of=now, authorized=True)
+            for iid, tf in normalized
+        }

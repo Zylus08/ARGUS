@@ -475,7 +475,7 @@ class UpstoxProvider(Provider):
                 'historical': 'DOCUMENTED_CONTRACT', 'income_statement': 'DOCUMENTED_CONTRACT',
                 'fundamental_documented_contracts': sorted(self._FUNDAMENTAL_ENDPOINTS),
                 'live':'AUTHORIZATION_AND_SUBSCRIPTION_CONTRACT_ONLY',
-                'feed_decoder':'NOT_IMPLEMENTED', 'feed_verification':'UNVERIFIED',
+                'feed_decoder':'OFFICIAL_V3_SNAPSHOT_BINDINGS', 'feed_verification':'UNVERIFIED',
                 'authentication': 'EXTERNAL_OAUTH_TOKEN', 'documentation': [_HISTORICAL_DOC, _FUNDAMENTALS_DOC, _FEED_DOCUMENT]}
 
     def health(self) -> dict[str, Any]:

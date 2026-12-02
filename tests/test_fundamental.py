@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 import pytest
+from argus.config import SectorProfile
 from argus.fundamental import compute_metrics, strict_screen, rank_quality
 
 AS_OF=datetime(2026,1,1,tzinfo=timezone.utc)
@@ -194,3 +195,42 @@ def test_broad_financial_sector_labels_are_not_treated_as_corporates(sector):
     result=compute_metrics(sample(),as_of=AS_OF,sector=sector)
     assert result['metrics']['roce']['state']=='UNSUPPORTED'
     assert result['metrics']['debt_to_equity']['state']=='UNSUPPORTED'
+
+
+def test_configurable_sector_profiles_restrict_and_enable_explicit_metrics():
+    policies={'revenue_consistency':'strictly_increasing','earnings_consistency':'positive',
+              'eps_growth_policy':0,'margin_consistency':0,'reasonable_pe':20,'reasonable_peg':1,
+              'promoter_ownership':10,'institutional_ownership':10,'operating_cash_flow_policy':0,
+              'freshness_max_days':5000}
+    disabled=[SectorProfile(sector='bank',enabled=False,supported_metrics=('roe','net_profit_margin'))]
+    empty=[SectorProfile(sector='bank',enabled=True,supported_metrics=())]
+    for profs in (None, disabled, empty):
+        snap=compute_metrics(sample(),as_of=AS_OF,sector='bank',sector_profiles=profs)
+        assert snap['metrics']['roe']['state']=='UNSUPPORTED'
+        assert strict_screen(snap,policies=policies,sector_profiles=profs)['verdict']=='UNSUPPORTED'
+        assert rank_quality(snap,policies=policies,minimum_coverage='0.1',sector_profiles=profs)['state']=='UNSUPPORTED'
+
+    partial=[SectorProfile(sector='bank',enabled=True,supported_metrics=('roe','net_profit_margin'))]
+    snap_partial=compute_metrics(sample(),as_of=AS_OF,sector='bank',sector_profiles=partial)
+    assert snap_partial['metrics']['roe']['state']=='VALID'
+    assert snap_partial['metrics']['net_profit_margin']['state']=='VALID'
+    assert snap_partial['metrics']['roce']['state']=='UNSUPPORTED'
+    assert snap_partial['metrics']['debt_to_equity']['state']=='UNSUPPORTED'
+    # Unconfigured corporate criteria still prevent a silent PASS.
+    assert strict_screen(snap_partial,policies=policies,sector_profiles=partial)['verdict']=='UNSUPPORTED'
+    ranked=rank_quality(snap_partial,policies=policies,minimum_coverage='0.2',sector_profiles=partial)
+    assert ranked['state']=='VALID'
+    assert Decimal('0.2') <= Decimal(ranked['coverage']) < Decimal('1')
+
+    full=SectorProfile(
+        sector='bank',
+        enabled=True,
+        supported_metrics=(
+            'roe','roce','operating_profit_margin','net_profit_margin','revenue_cagr',
+            'eps_growth','debt_to_equity','interest_coverage','operating_cash_flow',
+            'free_cash_flow','debt','revenue_yoy','eps_cagr','cash_conversion','capital_expenditure',
+        ),
+    )
+    snap_full=compute_metrics(sample(),as_of=AS_OF,sector='bank',sector_profiles=[full])
+    assert strict_screen(snap_full,policies=policies,sector_profiles=[full])['verdict']=='PASS'
+    assert rank_quality(snap_full,policies=policies,minimum_coverage='0.9',sector_profiles=[full])['state']=='VALID'
