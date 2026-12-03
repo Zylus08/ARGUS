@@ -24,6 +24,30 @@ from argus.tools import provider_preflight
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_validation_errors_do_not_echo_nested_secrets_or_unknown_keys(tmp_path):
+    token = 'SENTINEL_PRIVATE_VALUE'
+    unknown_key = 'SENTINEL_PRIVATE_KEY'
+    with TestClient(create_app(tmp_path / 'validation.sqlite'), base_url='http://127.0.0.1:8000') as client:
+        config = client.get('/api/v1/settings').json()['config']
+        config['screening'][unknown_key] = token
+        config['rate_limit']['max_concurrency'] = token
+        config['screening']['roe_percent_gt'] = 16
+        response = client.put('/api/v1/settings', json=config)
+        assert response.status_code == 422
+        assert token not in response.text and unknown_key not in response.text
+        details = response.json()['detail']
+        assert all('input' not in entry and 'ctx' not in entry for entry in details)
+        numeric = next(e for e in details if e['loc'][-1] == 'roe_percent_gt')
+        assert numeric['msg'] == 'Input exceeds the allowed maximum'
+        assert any(e['type'] == 'extra_forbidden' and e['loc'][-1] == '<field>' for e in details)
+        malformed = client.post('/api/v1/backtest', json={
+            'candles': [{'start': token}], 'signals': [],
+        })
+        assert malformed.status_code == 422 and token not in malformed.text
+        missing = client.post('/api/v1/backtest/run', json={'instrument_id': 'A', 'timeframe': '1d'})
+        assert missing.status_code == 422 and 'No stored candles for this context.' in missing.text
+
+
 class _NoWaitLimiter:
     def acquire(self) -> None:
         return None

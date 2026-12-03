@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -15,6 +16,7 @@ from pydantic import BaseModel, Field
 from argus.alerts import acknowledge_alert_record, query_alerts as query_unified_alerts
 from argus.backtest import evaluate as evaluate_backtest, evaluate_saved_fixture
 from argus.config import AppConfig
+import argus.config as config_models
 from argus.coverage import audit_store_coverage
 from argus.live_health import read_feed_health
 from argus.live_service import LiveMarketService
@@ -34,6 +36,30 @@ from argus.settings import (
 )
 from argus.storage import Store
 from argus.technical_service import query as query_technical
+
+
+_SAFE_API_ERRORS = frozenset({
+    'invalid pagination', 'unsupported query', 'unsupported order_by', 'invalid mode', 'invalid result filter',
+    'evaluation_at must be timezone aware', 'metric is required for metric filters',
+    'metric minimum must not exceed maximum', 'strategy profile not found or disabled',
+    'timeframe conflicts with strategy entry timeframe', 'signal availability must be timezone aware',
+    'holding_bars must be positive', 'invalid costs', 'completed bars required',
+    'incompatible context or price basis', 'duplicates or revisions require prior reconciliation',
+    'signal context mismatch', 'No stored candles for this context.',
+    'Only the synthetic fixture calendar is available for this backtest.',
+    'Revisions require point-in-time reconciliation before backtesting.',
+    'Stored candle is not on the fixture calendar.', 'Stored candles have a missing or incompatible fixture interval.',
+    'Signal corrections require point-in-time replay before backtesting.',
+    'Selected SMA periods are not supported by reconstruction.',
+    'No persisted versioned session calendar; reconstruction is unavailable.',
+    'Persisted session calendar does not match projection calendar.',
+    'Canonical candles do not reconstruct an existing technical snapshot.',
+})
+
+
+def _safe_api_error(exc):
+    message = str(exc)
+    return message if message in _SAFE_API_ERRORS else 'Invalid or unavailable input.'
 
 
 class WatchlistInput(BaseModel):
@@ -79,6 +105,33 @@ def create_app(path=None):
             app.state.live_service.shutdown()
 
     app = FastAPI(title='ARGUS Foundation', version='0.1.0', lifespan=lifespan)
+
+    # Pydantic errors contain raw input and custom exception context. Never
+    # reflect those values: a mistyped credential can otherwise reach the UI.
+    safe_fields = {'body', 'query', 'path', 'header'}
+    for value in list(vars(config_models).values()) + [WatchlistInput, WatchlistRename, WatchlistMember, BacktestInput, SavedBacktestInput]:
+        if isinstance(value, type) and issubclass(value, BaseModel):
+            safe_fields.update(value.model_fields)
+    messages = {
+        'less_than_equal': 'Input exceeds the allowed maximum',
+        'less_than': 'Input must be below the allowed maximum',
+        'greater_than_equal': 'Input is below the allowed minimum',
+        'greater_than': 'Input must exceed the allowed minimum',
+        'missing': 'Required field is missing',
+        'extra_forbidden': 'Unexpected field',
+    }
+
+    @app.exception_handler(RequestValidationError)
+    async def sanitized_validation_error(_request: Request, exc: RequestValidationError):
+        detail = []
+        for error in exc.errors():
+            kind = error.get('type', 'invalid')
+            loc = [part if isinstance(part, int) or (isinstance(part, str) and part in safe_fields)
+                   else '<field>' for part in error.get('loc', ())]
+            if kind == 'extra_forbidden' and loc:
+                loc[-1] = '<field>'
+            detail.append({'type': kind, 'loc': loc, 'msg': messages.get(kind, 'Invalid value')})
+        return JSONResponse({'detail': detail}, status_code=422)
 
     @app.middleware('http')
     async def local_origin_guard(request: Request, call_next):
@@ -373,7 +426,7 @@ def create_app(path=None):
                 offset=offset,
             )
         except ValueError as exc:
-            raise HTTPException(422, str(exc)) from None
+            raise HTTPException(422, _safe_api_error(exc)) from None
 
     @app.get('/api/v1/technical/opportunities')
     def technical_opportunities(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
@@ -406,7 +459,7 @@ def create_app(path=None):
                 offset=offset,
             )
         except ValueError as exc:
-            raise HTTPException(422, str(exc)) from None
+            raise HTTPException(422, _safe_api_error(exc)) from None
 
     @app.get('/api/v1/fundamental/scanner')
     def fundamental_scanner(
@@ -443,7 +496,7 @@ def create_app(path=None):
                 evaluation_at=replay,
             )
         except ValueError as exc:
-            raise HTTPException(422, str(exc)) from None
+            raise HTTPException(422, _safe_api_error(exc)) from None
         if replay:
             result.update(evaluation_mode='SYNTHETIC_REPLAY', evaluation_at=replay.isoformat())
         return result
@@ -534,7 +587,7 @@ def create_app(path=None):
                 payload.update(evaluation_mode='SYNTHETIC_REPLAY', evaluation_at=replay.isoformat())
             return payload
         except ValueError as exc:
-            raise HTTPException(422, str(exc)) from None
+            raise HTTPException(422, _safe_api_error(exc)) from None
 
     @app.post('/api/v1/opportunities/sync')
     def sync_opportunities_endpoint(
@@ -547,7 +600,7 @@ def create_app(path=None):
             with Store(db_path) as store:
                 return sync_opportunities(store, as_of=sync_at, mode=mode, profile=profile)
         except ValueError as exc:
-            raise HTTPException(422, str(exc)) from None
+            raise HTTPException(422, _safe_api_error(exc)) from None
 
     @app.get('/api/v1/opportunities/{opportunity_id}')
     def opportunity_detail(opportunity_id: str):
@@ -595,7 +648,7 @@ def create_app(path=None):
                 try:
                     projection = recompute_technical(store)
                 except ValueError as exc:
-                    projection = {**projection, 'recomputation_error': str(exc)}
+                    projection = {**projection, 'recomputation_error': _safe_api_error(exc)}
                 except Exception:
                     # The settings transaction has already marked projections
                     # stale. Never expose internal errors or claim reconstruction.
@@ -613,7 +666,7 @@ def create_app(path=None):
             with Store(db_path) as store:
                 return recompute_technical(store)
         except ValueError as exc:
-            raise HTTPException(409, str(exc)) from None
+            raise HTTPException(409, _safe_api_error(exc)) from None
 
     @app.get('/api/v1/watchlists')
     def get_watchlists():
@@ -694,7 +747,7 @@ def create_app(path=None):
                 slippage_bps=str(payload.slippage_bps),
             )
         except (ValueError, KeyError, TypeError) as exc:
-            raise HTTPException(422, 'Invalid backtest inputs: ' + str(exc)) from None
+            raise HTTPException(422, 'Invalid backtest inputs: ' + _safe_api_error(exc)) from None
 
     @app.post('/api/v1/backtest/run')
     def saved_backtest(payload: SavedBacktestInput):
@@ -708,7 +761,7 @@ def create_app(path=None):
                 slippage_bps=str(payload.slippage_bps),
             )
         except (ValueError, KeyError, TypeError) as exc:
-            raise HTTPException(422, str(exc)) from None
+            raise HTTPException(422, _safe_api_error(exc)) from None
 
     @app.get('/api/v1/alerts')
     def alerts(
@@ -730,7 +783,7 @@ def create_app(path=None):
                 offset=offset,
             )
         except ValueError as exc:
-            raise HTTPException(422, str(exc)) from None
+            raise HTTPException(422, _safe_api_error(exc)) from None
 
     @app.post('/api/v1/alerts/{alert_id}/acknowledge')
     def acknowledge_alert(alert_id: str):
