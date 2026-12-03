@@ -218,6 +218,211 @@ def test_service_driver_preserves_gap_and_closes_after_recovery_failure(tmp_path
         assert not verified_live_health(reader, now)
 
 
+def test_driver_decodes_official_protobuf_and_rejects_unverified_provider_backfill(tmp_path):
+    from argus.product import opportunities
+    path = tmp_path / 'driven_unverified_upstox.sqlite'
+    with Store(path) as store:
+        sessions, rows = _prepare_history(store, count=200)
+        prior = TechnicalRepository(store, sessions).active('A', '1d')
+    interval = expected_intervals(sessions, '1d', 'A')[200]
+    now = interval['end'] + timedelta(seconds=1)
+    frame = _make_ltpc_frame('NSE_EQ|A', 120, interval['start'] + timedelta(minutes=5), with_market_ff=True)
+    first = _ScriptedSocket([ConnectionError('synthetic disconnect')])
+    second = _ScriptedSocket([frame])
+    sockets = [first, second]
+    stream = UpstoxV3Stream(_FakeProvider(), SuppliedProtobufDecoder(schema),
+                            connector=lambda *_: sockets.pop(0), utcnow=lambda: now, max_attempts=1)
+    # Real documented provider shape, generated synthetic values. The provider
+    # normalizer does not certify volume semantics or grant data entitlement.
+    provider_payload = {'status': 'success', 'data': {'candles': [[
+        interval['start'].isoformat(), 120, 120, 120, 120, 150, 0,
+    ]]}}
+    normalized = normalize_upstox_candles(provider_payload, 'NSE_EQ|A', '1d', data_mode='SYNTHETIC')
+    normalized[0]['provenance']['retrieved_at'] = now.isoformat()
+    normalized[0]['adjustment_basis'] = rows[200]['adjustment_basis']
+    service = LiveMarketService(path, sessions, timeframes=('1d',), utcnow=lambda: now)
+    with pytest.raises(ValueError, match='continuous technical warm-up'):
+        service.run(stream, ['NSE_EQ|A'], mapping={'NSE_EQ|A': 'A'},
+                    historical_fetch=lambda *_: normalized, operator_authorized=True, max_steps=2)
+    assert first.closed and second.closed and service.store is None
+    with Store(path) as reader:
+        assert reader.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0] == 1
+        assert TechnicalRepository(reader, sessions).active('A', '1d') == prior
+        assert not verified_live_health(reader, now)
+    matches = opportunities(path, mode='technical', result_filter='MATCH', evaluation_at=now)
+    assert matches['total'] == 0
+
+
+def test_live_disconnect_and_recovery_synchronize_persisted_combined_lifecycle(tmp_path):
+    from argus.config import AppConfig, FreshnessConfig, FundamentalPolicies, StrategyProfile
+    from argus.financial_fixtures import SYNTHETIC_SCREENING_POLICIES, synthetic_observations
+    from argus.fundamental_service import ingest_financial_observations
+    from argus.opportunities import sync_opportunities
+    path = tmp_path / 'combined_lifecycle.sqlite'
+    with Store(path) as store:
+        sessions, rows = _prepare_history(store, count=200)
+        settings = AppConfig(opportunity_expiry_seconds=1000000,
+                             freshness=FreshnessConfig(market_seconds=1000000, fundamentals_days=365),
+                             fundamental_policies=FundamentalPolicies(**SYNTHETIC_SCREENING_POLICIES),
+                             strategies=(StrategyProfile(name='with-fundamentals', mode='technical',
+                                                         entry_timeframe='1d', fundamental_required=True,
+                                                         enabled=True),))
+        with store.transaction():
+            store.put_record('settings', 'current', settings.model_dump(mode='json'))
+            state_row = store.db.execute("SELECT id,payload FROM records WHERE kind='technical_state'").fetchone()
+            state = json.loads(state_row[1])
+            state['expiry_seconds'] = 1000000
+            store.db.execute("UPDATE records SET payload=? WHERE kind='technical_state' AND id=?",
+                             (store._json(state), state_row[0]))
+        spike = dict(rows[199], revision=2, open=120, high=120, low=120, close=120, volume=150)
+        t0 = datetime.fromisoformat(spike['available_at'])
+        TechnicalRepository(store, sessions, expiry_seconds=1000000).process(spike, as_of=t0)
+        ingest_financial_observations(store, 'A', synthetic_observations('A'), as_of=t0,
+                                      sector='industrial', config=settings)
+        sync_opportunities(store, as_of=t0, mode='combined')
+        sync_opportunities(store, as_of=t0, mode='technical', profile='with-fundamentals')
+        prior = [json.loads(row[0]) for row in store.db.execute(
+            "SELECT payload FROM records WHERE kind='opportunity_state'")]
+        assert any(row['result'] == 'MATCH' and row['lifecycle'] == 'ACTIVE' for row in prior)
+        assert any(row.get('strategy_profile') == 'with-fundamentals' and row['result'] == 'MATCH' for row in prior)
+    interval = expected_intervals(sessions, '1d', 'A')[200]
+    now = interval['end'] + timedelta(seconds=1)
+    frame = _make_ltpc_frame('NSE_EQ|A', 120, interval['start'] + timedelta(minutes=5))
+    sockets = [_ScriptedSocket([ConnectionError('disconnect')]), _ScriptedSocket([frame])]
+    stream = UpstoxV3Stream(_FakeProvider(), SuppliedProtobufDecoder(schema),
+                            connector=lambda *_: sockets.pop(0), utcnow=lambda: now, max_attempts=1)
+    service = LiveMarketService(path, sessions, timeframes=('1d',), utcnow=lambda: now)
+    try:
+        service.start(stream, ['NSE_EQ|A'], mapping={'NSE_EQ|A': 'A'},
+                      historical_fetch=lambda *_: [rows[200]], operator_authorized=True)
+        service.step()
+        with Store(path) as reader:
+            values = [json.loads(row[0]) for row in reader.db.execute(
+                "SELECT payload FROM records WHERE kind='opportunity_state'")]
+            assert values and all(row['result'] != 'MATCH' and row['lifecycle'] != 'ACTIVE' for row in values)
+            assert any(row.get('strategy_profile') == 'with-fundamentals' and row['lifecycle'] == 'STALE' for row in values)
+            history = [json.loads(row[0]) for row in reader.db.execute(
+                "SELECT payload FROM records WHERE kind='opportunity_history'")]
+            assert any(row['action'] == 'STALE' for row in history)
+        assert stream.reconnect(operator_authorized=True)
+        service.step()
+        service.reconcile_backfill('A', '1d', as_of=now, authorized=True)
+        with Store(path) as reader:
+            assert reader.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0] == 0
+            history = [json.loads(row[0]) for row in reader.db.execute(
+                "SELECT payload FROM records WHERE kind='opportunity_history'")]
+            assert any(row['action'] in ('REVISE', 'EMIT', 'RETRACT') and row['as_of'] == now.isoformat()
+                       for row in history)
+    finally:
+        service.shutdown()
+
+
+def test_live_sync_failure_invalidates_persisted_opportunities_and_fails_closed(tmp_path, monkeypatch):
+    import argus.opportunities as opportunity_service
+    path = tmp_path / 'sync_failure.sqlite'
+    with Store(path) as store:
+        sessions, rows = _prepare_history(store, count=200)
+        with store.transaction():
+            store.put_record('opportunity_state', 'prior', {
+                'id': 'prior', 'instrument_id': 'A', 'timeframe': '1d', 'mode': 'combined',
+                'result': 'MATCH', 'lifecycle': 'ACTIVE', 'conditions': [],
+            })
+    interval = expected_intervals(sessions, '1d', 'A')[200]
+    now = interval['end'] + timedelta(seconds=1)
+    socket = _ScriptedSocket([ConnectionError('disconnect')])
+    stream = UpstoxV3Stream(_FakeProvider(), SuppliedProtobufDecoder(schema),
+                            connector=lambda *_: socket, utcnow=lambda: now, max_attempts=1)
+    service = LiveMarketService(path, sessions, timeframes=('1d',), utcnow=lambda: now)
+    def fail(*args, **kwargs):
+        raise RuntimeError('synthetic sync failure')
+    monkeypatch.setattr(opportunity_service, 'sync_opportunities', fail)
+    with pytest.raises(RuntimeError, match='durable gap persistence failed'):
+        service.run(stream, ['NSE_EQ|A'], mapping={'NSE_EQ|A': 'A'},
+                    historical_fetch=lambda *_: [rows[200]], operator_authorized=True, max_steps=2)
+    with Store(path) as reader:
+        assert reader.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0] == 1
+        row = json.loads(reader.db.execute("SELECT payload FROM records WHERE kind='opportunity_state' AND id='prior'").fetchone()[0])
+        assert row['lifecycle'] == 'STALE' and row['result'] == 'INSUFFICIENT_DATA'
+        assert not verified_live_health(reader, now)
+
+
+def test_sync_rolls_back_all_scopes_before_fallback_invalidation(tmp_path, monkeypatch):
+    import argus.opportunities as opportunity_service
+    path = tmp_path / 'sync_atomic.sqlite'
+    service = LiveMarketService(path)
+    service.store = Store(path)
+    try:
+        with service.store.transaction():
+            service.store.put_record('opportunity_state', 'prior', {
+                'id': 'prior', 'instrument_id': 'A', 'timeframe': '1d', 'mode': 'technical',
+                'result': 'MATCH', 'lifecycle': 'ACTIVE', 'conditions': [],
+            })
+        calls = []
+        def failing_second(store, **kwargs):
+            calls.append(kwargs['mode'])
+            if len(calls) == 1:
+                store.put_record('sync_probe', 'partial', {'value': 'must roll back'})
+                return {}
+            raise RuntimeError('second scope failed')
+        original = opportunity_service.invalidate_stale_opportunities
+        def check_fallback(store, **kwargs):
+            assert store.db.execute("SELECT 1 FROM records WHERE kind='sync_probe'").fetchone() is None
+            return original(store, **kwargs)
+        monkeypatch.setattr(opportunity_service, 'sync_opportunities', failing_second)
+        monkeypatch.setattr(opportunity_service, 'invalidate_stale_opportunities', check_fallback)
+        with pytest.raises(RuntimeError, match='second scope'):
+            service._sync_screening(datetime.now(timezone.utc))
+        assert calls == ['combined', 'technical']
+        row = json.loads(service.store.db.execute("SELECT payload FROM records WHERE kind='opportunity_state' AND id='prior'").fetchone()[0])
+        assert row['lifecycle'] == 'STALE' and row['result'] == 'INSUFFICIENT_DATA'
+    finally:
+        service.store.close()
+        service.store = None
+
+
+def test_recovery_sync_failure_never_leaves_healthy_feed(tmp_path, monkeypatch):
+    import argus.opportunities as opportunity_service
+    path = tmp_path / 'recovery_sync_failure.sqlite'
+    with Store(path) as store:
+        sessions, rows = _prepare_history(store, count=200)
+    interval = expected_intervals(sessions, '1d', 'A')[200]
+    now = interval['end'] + timedelta(seconds=1)
+    frame = _make_ltpc_frame('NSE_EQ|A', 120, interval['start'] + timedelta(minutes=5))
+    sockets = [_ScriptedSocket([ConnectionError('disconnect')]), _ScriptedSocket([frame])]
+    stream = UpstoxV3Stream(_FakeProvider(), SuppliedProtobufDecoder(schema),
+                            connector=lambda *_: sockets.pop(0), utcnow=lambda: now, max_attempts=1)
+    service = LiveMarketService(path, sessions, timeframes=('1d',), utcnow=lambda: now)
+    try:
+        service.start(stream, ['NSE_EQ|A'], mapping={'NSE_EQ|A': 'A'},
+                      historical_fetch=lambda *_: [rows[200]], operator_authorized=True)
+        service.step()
+        assert stream.reconnect(operator_authorized=True)
+        service.step()
+        original = opportunity_service.sync_opportunities
+        def fail(*args, **kwargs): raise RuntimeError('synthetic synchronization failure')
+        monkeypatch.setattr(opportunity_service, 'sync_opportunities', fail)
+        with pytest.raises(RuntimeError, match='synchronization failure'):
+            service.reconcile_backfill('A', '1d', as_of=now, authorized=True)
+        with Store(path) as reader:
+            health = read_feed_health(reader, now=now)
+            assert health['state'] == 'STALE' and not health['verified_live']
+            assert reader.db.execute("SELECT 1 FROM records WHERE kind='feed_issue' AND id='opportunity_sync_required'").fetchone()
+    finally:
+        service.shutdown()
+    replacement = LiveMarketService(path, sessions, timeframes=('1d',), utcnow=lambda: now)
+    def make_stream():
+        return UpstoxV3Stream(_FakeProvider(), SuppliedProtobufDecoder(schema),
+                              connector=lambda *_: _ScriptedSocket([]), utcnow=lambda: now, max_attempts=1)
+    with pytest.raises(ValueError, match='repair required'):
+        replacement.run(make_stream(), ['NSE_EQ|A'], mapping={'NSE_EQ|A': 'A'},
+                        historical_fetch=lambda *_: [], operator_authorized=True, max_steps=1)
+    monkeypatch.setattr(opportunity_service, 'sync_opportunities', original)
+    replacement.repair_screening(operator_authorized=True)
+    with Store(path) as reader:
+        assert not reader.db.execute("SELECT 1 FROM records WHERE kind='feed_issue' AND id='opportunity_sync_required'").fetchone()
+    replacement.shutdown()
+
+
 def test_driver_startup_failure_does_not_overwrite_existing_live_owner(tmp_path):
     path = tmp_path / 'exclusive.sqlite'
     with Store(path) as store:

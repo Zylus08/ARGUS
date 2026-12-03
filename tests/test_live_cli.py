@@ -93,3 +93,30 @@ def test_runtime_inputs_reject_duplicate_calendar(tmp_path):
     now = _authorized_db(path, duplicate_calendar=True)
     with pytest.raises(ValueError, match='ambiguous sessions'):
         live_cli.load_runtime_inputs(path, ['A'], now=now)
+
+
+def test_cli_repairs_durable_screening_marker_without_provider_or_token(tmp_path, monkeypatch):
+    path = tmp_path / 'repair.sqlite'
+    with Store(path) as store:
+        with store.transaction():
+            store.put_record('feed_issue', 'opportunity_sync_required', {'code': 'OPPORTUNITY_SYNC_REQUIRED'})
+    monkeypatch.delenv('UPSTOX_ACCESS_TOKEN', raising=False)
+    monkeypatch.setattr(live_cli, 'UpstoxProvider', lambda *_: pytest.fail('unexpected provider construction'))
+    live_cli.main(['--authorized', '--repair-screening', '--database', str(path)])
+    with Store(path) as store:
+        assert not store.db.execute("SELECT 1 FROM records WHERE kind='feed_issue' AND id='opportunity_sync_required'").fetchone()
+
+
+def test_cli_failed_screening_repair_keeps_marker(tmp_path, monkeypatch):
+    import argus.opportunities as opportunity_service
+    path = tmp_path / 'failed-repair.sqlite'
+    with Store(path) as store:
+        with store.transaction():
+            store.put_record('feed_issue', 'opportunity_sync_required', {'code': 'OPPORTUNITY_SYNC_REQUIRED'})
+    def fail(*args, **kwargs): raise RuntimeError('fixture failure')
+    monkeypatch.setattr(opportunity_service, 'sync_opportunities', fail)
+    with pytest.raises(SystemExit) as error:
+        live_cli.main(['--authorized', '--repair-screening', '--database', str(path)])
+    assert error.value.code == 1
+    with Store(path) as store:
+        assert store.db.execute("SELECT 1 FROM records WHERE kind='feed_issue' AND id='opportunity_sync_required'").fetchone()

@@ -27,8 +27,8 @@
       "action": "verify ingestion, projection and packaging through one supported workflow",
       "acceptance_test": "verify ingestion, projection and packaging through one supported workflow",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "Windows/Python 3.12 version-pinned setup was installed into a fresh environment, checked with pip check and exercised through setup/start/restart. Lock has no artifact hashes; other Python platforms remain unpinned.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "B03",
@@ -251,8 +251,8 @@
       "action": "exercise configuration changes, rollback, historical records and HTTP filters",
       "acceptance_test": "exercise configuration changes, rollback, historical records and HTTP filters",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "Versioned system, universe snapshot/membership, sector, mapping, technical, fundamental, opportunity, configuration, watchlist, alert and replay interfaces exercised by HTTP tests; source and availability limitations remain explicit.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "F03",
@@ -293,8 +293,8 @@
       "action": "exercise each required workflow against real local backend",
       "acceptance_test": "exercise each required workflow against real local backend",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "Eleven pages and required local workflows were exercised in a real browser with synthetic data; scanner, company, settings, alerts, replay, polling and unavailable states use backend services.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "G02",
@@ -321,8 +321,8 @@
       "action": "exercise each required workflow against real local backend",
       "acceptance_test": "exercise each required workflow against real local backend",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "Actual synthetic browser and HTTP tests verified filtering, stable pagination, numeric sorting, explanations and atomic direct watchlist inclusion.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "G06",
@@ -335,8 +335,8 @@
       "action": "exercise each required workflow against real local backend",
       "acceptance_test": "exercise each required workflow against real local backend",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "Actual synthetic browser, HTTP and point-in-time tests verified company metadata, metric coverage, five-year financial and observed ownership trends, criteria, opportunities and history.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "G08",
@@ -349,8 +349,8 @@
       "action": "exercise each required workflow against real local backend",
       "acceptance_test": "exercise each required workflow against real local backend",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "Browser and HTTP tests verified threshold, weighted and strict modes, timeframes, profiles, RVOL, alert visibility, recomputation and validation; policies remain provisional.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "G12",
@@ -363,8 +363,8 @@
       "action": "exercise each required workflow against real local backend",
       "acceptance_test": "exercise each required workflow against real local backend",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": "reports/FINAL/synthetic_replay_opportunities.png: actual browser exercised replay toggle and positive/negative results. Full requested browser acceptance remains incomplete.",
-      "status": "OPEN"
+      "closure_evidence": "Real local browser sessions exercised the eleven pages and requested synthetic workflows, including success and failure states; see final_candidate_verification.json. No authentic provider data was used.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "I01",
@@ -433,8 +433,8 @@
       "action": "run targeted security and reproducible installation checks",
       "acceptance_test": "run targeted security and reproducible installation checks",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "Security tests and actual browser verification cover credential redaction in provider and API validation/backtest error paths; no real credentials were used.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "J02",
@@ -447,8 +447,8 @@
       "action": "run targeted security and reproducible installation checks",
       "acceptance_test": "run targeted security and reproducible installation checks",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "Offline tests verify explicit authorization, token isolation, local Host/Origin guard, mapping/calendar checks and absence of order routes. Actual brokerage authentication remains blocked.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "J05",
@@ -461,8 +461,8 @@
       "action": "run targeted security and reproducible installation checks",
       "acceptance_test": "run targeted security and reproducible installation checks",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": "Wheel built with schema, license and frontend; clean installed-wheel end-to-end verification for this version not yet completed.",
-      "status": "OPEN"
+      "closure_evidence": "Windows locked setup and isolated wheel installation tests passed, including frontend/schema contents, startup, restart, HTTP, failure paths and pip check; lock lacks hashes.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "J07",
@@ -475,8 +475,8 @@
       "action": "run targeted security and reproducible installation checks",
       "acceptance_test": "run targeted security and reproducible installation checks",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "USER_MANUAL.md and README.md cover setup, all workspace workflows, screening controls and explicit synthetic and provider limitations.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "J08",
@@ -489,8 +489,8 @@
       "action": "run targeted security and reproducible installation checks",
       "acceptance_test": "run targeted security and reproducible installation checks",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "CLIENT_ACTIVATION_CHECKLIST.md documents explicit live CLI prerequisites, authorized token handling, calendar and mappings, and external rights and approval requirements.",
+      "status": "CLOSED_OFFLINE"
     },
     {
       "id": "J10",

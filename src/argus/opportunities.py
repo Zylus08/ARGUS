@@ -614,6 +614,26 @@ def sync_opportunities(
     }
 
 
+def sync_configured_opportunities(store: Store, *, as_of, config: AppConfig) -> list[dict[str, Any]]:
+    """Synchronize active scopes atomically; disabled profiles remain stale."""
+    scopes = [('combined', None)]
+    existing = {row[0] for row in store.db.execute(
+        "SELECT json_extract(payload,'$.mode') FROM records WHERE kind='opportunity_state' "
+        "AND json_extract(payload,'$.strategy_profile') IS NULL")}
+    scopes.extend((mode, None) for mode in ('technical', 'fundamental') if mode in existing)
+    scopes.extend((profile.mode, profile.name) for profile in config.strategies if profile.enabled)
+    store.db.execute('SAVEPOINT argus_opportunity_sync')
+    try:
+        result = [sync_opportunities(store, as_of=as_of, mode=mode, profile=profile)
+                  for mode, profile in scopes]
+        store.db.execute('RELEASE SAVEPOINT argus_opportunity_sync')
+        return result
+    except Exception:
+        store.db.execute('ROLLBACK TO SAVEPOINT argus_opportunity_sync')
+        store.db.execute('RELEASE SAVEPOINT argus_opportunity_sync')
+        raise
+
+
 def invalidate_stale_opportunities(
     store: Store,
     *,

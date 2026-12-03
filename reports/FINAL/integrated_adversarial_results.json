@@ -1,6 +1,6 @@
 {
   "status": "PASS_FOR_TESTED_SYNTHETIC_SCENARIOS",
-  "source_revision": "34860581de783bd47dc1c8e93591d921c0a99356",
+  "source_revision": "7f65fa3f8131c8ef86c00865cd4abe7f60b31007",
   "source_tree_dirty_at_start": false,
   "data_mode": "SYNTHETIC",
   "source_database": "data\\closure_demo_500.sqlite",
@@ -331,7 +331,7 @@
     "scenario_outcomes_match": true,
     "temp_dir_cleaned": true
   },
-  "elapsed_seconds": 706.91,
+  "elapsed_seconds": 439.313,
   "scenarios_covered": [
     "01_duplicate_market_event",
     "02_duplicate_completed_candle",

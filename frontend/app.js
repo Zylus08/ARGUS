@@ -739,12 +739,13 @@ function settingsView(data, historyData) {
   ];
   const policies = c.fundamental_policies || {};
   const projection = data?.projection_status?.technical_projection_status;
+  const opportunitySync = data?.projection_status?.opportunity_sync_status;
   const recomputeError = data?.projection_status?.recomputation_error;
   const feedbackBanner = state.recomputeFeedback
     ? `<div class="callout ${state.recomputeOk ? 'good' : 'error'}" style="margin-bottom:12px">${escapeHtml(state.recomputeFeedback)}</div>`
     : '';
-  const projectionNotice = `<div id="projection-notice-slot">${projection === 'RECOMPUTATION_REQUIRED'
-    ? `<div class="callout warn" style="margin-bottom:12px">Technical settings changed. Existing technical projections are stale until they are rebuilt using the applicable session calendar.${recomputeError ? ' ' + escapeHtml(recomputeError) : ''}<div class="callout-actions"><button class="button primary" data-action="recompute-settings">Rebuild technical projections</button><span id="recompute-message" class="message" role="status"></span></div></div>`
+  const projectionNotice = `<div id="projection-notice-slot">${projection === 'RECOMPUTATION_REQUIRED' || opportunitySync === 'RECOMPUTATION_REQUIRED'
+    ? `<div class="callout warn" style="margin-bottom:12px">${projection === 'RECOMPUTATION_REQUIRED' ? 'Technical projections are stale until rebuilt using the applicable session calendar.' : 'Opportunity reevaluation failed; persisted results remain stale until rebuilt.'}${recomputeError ? ' ' + escapeHtml(recomputeError) : ''}<div class="callout-actions"><button class="button primary" data-action="recompute-settings">Rebuild technical projections</button><span id="recompute-message" class="message" role="status"></span></div></div>`
     : ''}</div>`;
   const profiles = c.strategies || [];
   const chosen = profiles.find((p) => p.name === state.profileEdit) || {};
@@ -1463,12 +1464,13 @@ document.addEventListener('click', async (event) => {
     button.disabled = false;
     state.recomputeFeedback = '';
     if (response.ok) {
-      const needsRebuild = response.data?.projection_status?.technical_projection_status === 'RECOMPUTATION_REQUIRED';
+      const technicalStale = response.data?.projection_status?.technical_projection_status === 'RECOMPUTATION_REQUIRED';
+      const needsRebuild = technicalStale || response.data?.projection_status?.opportunity_sync_status === 'RECOMPUTATION_REQUIRED';
       const slot = $('#projection-notice-slot');
       if (slot) {
-        const recErr = response.data?.projection_status?.recomputation_error;
+        const recErr = response.data?.projection_status?.recomputation_error || response.data?.projection_status?.opportunity_sync_error;
         slot.innerHTML = needsRebuild
-          ? `<div class="callout warn" style="margin-bottom:12px">Technical settings changed. Existing technical projections are stale until they are rebuilt using the applicable session calendar.${recErr ? ' ' + escapeHtml(recErr) : ''}<div class="callout-actions"><button class="button primary" data-action="recompute-settings">Rebuild technical projections</button><span id="recompute-message" class="message" role="status"></span></div></div>`
+          ? `<div class="callout warn" style="margin-bottom:12px">${technicalStale ? 'Technical projections are stale until rebuilt using the applicable session calendar.' : 'Opportunity reevaluation failed; persisted results remain stale until rebuilt.'}${recErr ? ' ' + escapeHtml(recErr) : ''}<div class="callout-actions"><button class="button primary" data-action="recompute-settings">Rebuild technical projections</button><span id="recompute-message" class="message" role="status"></span></div></div>`
           : '';
       }
       message.textContent = needsRebuild

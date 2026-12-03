@@ -3,6 +3,8 @@
 
 ## 2026-12-03 evidence update
 
+The current matrix is 80 PASS, 4 PARTIAL and 10 BLOCKED. The 500-instrument workload passed on clean source revision `7f65fa3f8131c8ef86c00865cd4abe7f60b31007` with 2,000 contexts and matching interrupted/uninterrupted hashes. Later API error-redaction changes passed 232 tests and three subtests, with one dependency deprecation warning. Automatic live opportunity synchronization is still being completed; this workload will be repeated if that change affects its tested path. See `final_candidate_verification.json` and `EVIDENCE_MANIFEST.json` for revision-specific scope. This paragraph supersedes the older counts and test totals below.
+
 The same 94-gate matrix is now 68 PASS, 16 PARTIAL and 10 BLOCKED. The 500-instrument synthetic integrated workload completed 27 scenario checks and produced matching interrupted/uninterrupted persisted-state hashes across 2,000 contexts. Its interrupted worker is killed after publishing a committed checkpoint, and a fresh process resumes the database and completes the assertions. See `integrated_adversarial_results.json`.
 
 A generation-specific cross-process ownership lock now makes authenticated-live projections stale immediately after owner death or before fallible gap persistence. Actual provider authorization, exchange semantics, entitlements and rights remain unverified. Historical candle availability is no earlier than retrieval. The Python suite passed 198 tests and 3 subtests with one deprecation warning; the original three M0 reference tests and frontend build and smoke tests also passed. The overview's calendar status and screening counts were verified in a browser against backend data.

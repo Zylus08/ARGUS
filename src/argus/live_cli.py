@@ -79,13 +79,28 @@ def load_runtime_inputs(path, instruments, *, now=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Run a bounded, explicitly authorized read-only Upstox feed')
     parser.add_argument('--authorized', action='store_true', help='Confirm operator authorization and entitlement')
+    parser.add_argument('--repair-screening', action='store_true', help='Repair durable screening synchronization locally without networking')
     parser.add_argument('--database', required=True)
-    parser.add_argument('--instrument', action='append', required=True)
-    parser.add_argument('--max-steps', type=int, required=True)
-    parser.add_argument('--timeframe', action='append', choices=('5m', '15m', '60m', '1d'), required=True)
+    parser.add_argument('--instrument', action='append')
+    parser.add_argument('--max-steps', type=int)
+    parser.add_argument('--timeframe', action='append', choices=('5m', '15m', '60m', '1d'))
     args = parser.parse_args(argv)
     if not args.authorized:
         parser.error('explicit --authorized is required; no network request was made')
+    if args.repair_screening:
+        if not Path(args.database).is_file():
+            parser.error('an existing database is required')
+        service = LiveMarketService(args.database)
+        try:
+            service.repair_screening(operator_authorized=True)
+        except Exception as exc:
+            parser.exit(1, f'Screening repair failed ({type(exc).__name__}); results remain stale.\n')
+        finally:
+            service.shutdown()
+        print('Screening repair completed locally; authenticate and reconnect separately if required.')
+        return
+    if not args.instrument or not args.timeframe or args.max_steps is None:
+        parser.error('--instrument, --timeframe and --max-steps are required for live operation')
     token = os.environ.get('UPSTOX_ACCESS_TOKEN')
     if not token:
         parser.error('UPSTOX_ACCESS_TOKEN must be supplied in the process environment')

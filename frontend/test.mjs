@@ -306,6 +306,14 @@ await settle();
 assert.match(node('#view').innerHTML, /Technical projection rebuild required/);
 routes['/api/v1/settings'].projection_status = { technical_projection_status: 'CURRENT' };
 
+routes['/api/v1/settings'].projection_status = { technical_projection_status: 'CURRENT', opportunity_sync_status: 'RECOMPUTATION_REQUIRED' };
+context.location.hash = '#settings';
+listeners['window:hashchange']();
+await settle();
+assert.match(node('#view').innerHTML, /Opportunity reevaluation failed/);
+assert.match(node('#view').innerHTML, /Rebuild technical projections/);
+routes['/api/v1/settings'].projection_status = { technical_projection_status: 'CURRENT' };
+
 // 2. Technical Screener: XSS escaping + new filters
 context.location.hash = '#technical';
 listeners['window:hashchange']();

@@ -182,6 +182,50 @@ class LiveMarketService:
         if self.store is not None:
             self.store.live_owner_token=None
 
+    def _sync_screening(self, now):
+        """Persist lifecycle changes for default and enabled technical scopes."""
+        from argus.config import AppConfig
+        from argus.opportunities import invalidate_stale_opportunities, sync_opportunities
+        row = self.store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
+        config = AppConfig.model_validate_json(row[0]) if row else AppConfig()
+        scopes = [('combined', None)]
+        if self.store.db.execute("SELECT 1 FROM records WHERE kind='opportunity_state' "
+                                 "AND json_extract(payload,'$.mode')='technical' "
+                                 "AND json_extract(payload,'$.strategy_profile') IS NULL LIMIT 1").fetchone():
+            scopes.append(('technical', None))
+        scopes.extend((profile.mode, profile.name) for profile in config.strategies
+                      if profile.enabled and profile.mode in ('technical', 'combined'))
+        savepoint_open = False
+        try:
+            self.store.db.execute('SAVEPOINT argus_live_sync')
+            savepoint_open = True
+            results = [sync_opportunities(self.store, as_of=now, mode=mode, profile=profile)
+                       for mode, profile in scopes]
+            self.store.db.execute("DELETE FROM records WHERE kind='feed_issue' AND id='opportunity_sync_required'")
+            self.store.db.execute('RELEASE SAVEPOINT argus_live_sync')
+            savepoint_open = False
+            return results
+        except Exception:
+            if savepoint_open:
+                try:
+                    self.store.db.execute('ROLLBACK TO SAVEPOINT argus_live_sync')
+                    self.store.db.execute('RELEASE SAVEPOINT argus_live_sync')
+                except Exception:
+                    pass
+            # If the projection transaction fails, invalidate persisted results
+            # conservatively when storage remains writable.
+            try:
+                with self.store.transaction():
+                    self.store.db.execute("INSERT INTO records(kind,id,payload) VALUES('feed_issue','opportunity_sync_required',?) "
+                                          "ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload",
+                                          (self.store._json({'code': 'OPPORTUNITY_SYNC_REQUIRED',
+                                                             'observed_at': now.isoformat()}),))
+                    invalidate_stale_opportunities(self.store, as_of=now,
+                                                   reason='Live opportunity synchronization failed')
+            except Exception:
+                pass
+            raise
+
     def start(self, stream=None, keys=(), *, mapping=None, historical_fetch=None, operator_authorized=False):
         try:
             return self._start(stream, keys, mapping=mapping, historical_fetch=historical_fetch,
@@ -244,6 +288,9 @@ class LiveMarketService:
         if self.store is None:
             self.store = Store(self.db_path)
 
+        if self.store.db.execute("SELECT 1 FROM records WHERE kind='feed_issue' AND id='opportunity_sync_required'").fetchone():
+            raise ValueError('opportunity synchronization repair required before connecting')
+
         if self.data_mode == 'AUTHORIZED_LIVE':
             from argus.live_owner import LiveOwnerLock
             self._owner_lock=LiveOwnerLock(self.db_path)
@@ -292,7 +339,9 @@ class LiveMarketService:
             if self.data_mode == 'AUTHORIZED_LIVE':
                 self._last_event_at=None
             self._drop_authority()
-            return self.coordinator.on_gap(event)
+            marked = self.coordinator.on_gap(event)
+            self._sync_screening(_utc(self.utcnow()))
+            return marked
         self.stream.gap_recovery = on_gap
         self.scanner = TechnicalScanner(sessions=self.sessions)
         self.aggregators = {
@@ -474,6 +523,18 @@ class LiveMarketService:
                 last_error=None,
                 data_mode=self.data_mode,
             )
+            if not prior_health['verified_live']:
+                try:
+                    self._sync_screening(now)
+                except Exception:
+                    self._drop_authority()
+                    try:
+                        write_feed_health(self.store, state='STALE', verified=False,
+                                          gap_persistence_ok=True, heartbeat_at=now,
+                                          last_error='Opportunity synchronization failed', data_mode=self.data_mode)
+                    except Exception:
+                        pass
+                    raise
         else:
             reason = (
                 poll_status if poll_status not in ('QUEUED', 'TIMEOUT')
@@ -522,6 +583,15 @@ class LiveMarketService:
     def poll_and_process(self, as_of=None):
         """Alias for step(as_of=as_of)."""
         return self.step(as_of=as_of)
+
+    def repair_screening(self, *, operator_authorized=False):
+        """Rebuild failed persisted screening state without opening a connection."""
+        if operator_authorized is not True:
+            raise ValueError('explicit operator authorization required')
+        store = self._open_existing_store()
+        if store is None:
+            raise ValueError('existing database is required')
+        return self._sync_screening(_utc(self.utcnow()))
 
     def run(self, stream, keys, *, mapping, historical_fetch, operator_authorized=False,
             max_steps, should_stop=None):
@@ -629,6 +699,17 @@ class LiveMarketService:
             )
             self._episode += 1
             self._emitted_outage_alerts.clear()
+            try:
+                self._sync_screening(now)
+            except Exception:
+                self._drop_authority()
+                try:
+                    write_feed_health(self.store, state='STALE', verified=False,
+                                      gap_persistence_ok=True, heartbeat_at=now,
+                                      last_error='Opportunity synchronization failed', data_mode=self.data_mode)
+                except Exception:
+                    pass
+                raise
         return projection
 
     def shutdown(self):

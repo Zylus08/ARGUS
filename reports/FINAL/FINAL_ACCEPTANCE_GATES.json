@@ -1,8 +1,8 @@
 {
   "scope": "Reconciled against the same 94 acceptance gates. PASS is limited to documented offline evidence; authentic activation remains unverified.",
   "counts": {
-    "PASS": 68,
-    "PARTIAL": 16,
+    "PASS": 80,
+    "PARTIAL": 4,
     "BLOCKED": 10
   },
   "gates": [
@@ -27,8 +27,8 @@
     {
       "id": "A04",
       "requirement": "Reproducible configuration and dependency declarations.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "Windows/Python 3.12 version-pinned setup was installed into a fresh environment, checked with pip check and exercised through setup/start/restart. Lock has no artifact hashes; other Python platforms remain unpinned."
     },
     {
       "id": "B01",
@@ -249,8 +249,8 @@
     {
       "id": "F01",
       "requirement": "Complete service interfaces.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "Versioned system, universe snapshot/membership, sector, mapping, technical, fundamental, opportunity, configuration, watchlist, alert and replay interfaces exercised by HTTP tests; source and availability limitations remain explicit."
     },
     {
       "id": "F02",
@@ -285,8 +285,8 @@
     {
       "id": "G01",
       "requirement": "Complete frontend implementation.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "Eleven pages and required local workflows were exercised in a real browser with synthetic data; scanner, company, settings, alerts, replay, polling and unavailable states use backend services."
     },
     {
       "id": "G02",
@@ -297,8 +297,8 @@
     {
       "id": "G03",
       "requirement": "Opportunity scanner operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "Actual synthetic browser and HTTP tests verified filtering, stable pagination, numeric sorting, explanations and atomic direct watchlist inclusion."
     },
     {
       "id": "G04",
@@ -315,8 +315,8 @@
     {
       "id": "G06",
       "requirement": "Company intelligence operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "Actual synthetic browser, HTTP and point-in-time tests verified company metadata, metric coverage, five-year financial and observed ownership trends, criteria, opportunities and history."
     },
     {
       "id": "G07",
@@ -327,8 +327,8 @@
     {
       "id": "G08",
       "requirement": "Strategy settings operational.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "Browser and HTTP tests verified threshold, weighted and strict modes, timeframes, profiles, RVOL, alert visibility, recomputation and validation; policies remain provisional."
     },
     {
       "id": "G09",
@@ -351,8 +351,8 @@
     {
       "id": "G12",
       "requirement": "Browser integration verified, conditionally dependent on runtime.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "reports/FINAL/synthetic_replay_opportunities.png: actual browser exercised replay toggle and positive/negative results. Full requested browser acceptance remains incomplete."
+      "status": "PASS",
+      "evidence_or_limitation": "Real local browser sessions exercised the eleven pages and requested synthetic workflows, including success and failure states; see final_candidate_verification.json. No authentic provider data was used."
     },
     {
       "id": "H01",
@@ -447,14 +447,14 @@
     {
       "id": "J01",
       "requirement": "Secret redaction.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "Security tests and actual browser verification cover credential redaction in provider and API validation/backtest error paths; no real credentials were used."
     },
     {
       "id": "J02",
       "requirement": "Safe authorization controls.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "Offline tests verify explicit authorization, token isolation, local Host/Origin guard, mapping/calendar checks and absence of order routes. Actual brokerage authentication remains blocked."
     },
     {
       "id": "J03",
@@ -471,8 +471,8 @@
     {
       "id": "J05",
       "requirement": "Packaging.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Wheel built with schema, license and frontend; clean installed-wheel end-to-end verification for this version not yet completed."
+      "status": "PASS",
+      "evidence_or_limitation": "Windows locked setup and isolated wheel installation tests passed, including frontend/schema contents, startup, restart, HTTP, failure paths and pip check; lock lacks hashes."
     },
     {
       "id": "J06",
@@ -483,14 +483,14 @@
     {
       "id": "J07",
       "requirement": "User documentation.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "USER_MANUAL.md and README.md cover setup, all workspace workflows, screening controls and explicit synthetic and provider limitations."
     },
     {
       "id": "J08",
       "requirement": "Operator activation checklist.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "CLIENT_ACTIVATION_CHECKLIST.md documents explicit live CLI prerequisites, authorized token handling, calendar and mappings, and external rights and approval requirements."
     },
     {
       "id": "J09",

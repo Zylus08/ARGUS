@@ -12,6 +12,12 @@ def _technical_policy(config):
             config.opportunity_expiry_seconds)
 
 
+def _screening_policy(config):
+    return (config.screening, config.fundamental_policies, config.ranking,
+            config.sector_profiles, config.strategies, config.freshness,
+            config.data_mode, config.provider, config.calendar_policy)
+
+
 def save_settings(store, config):
     """Commit a version and invalidate old projections atomically.
 
@@ -22,17 +28,27 @@ def save_settings(store, config):
     from argus.opportunities import invalidate_stale_opportunities
 
     with store.transaction():
+        # Begin before invalidation so its writes cannot commit separately from
+        # the new settings version on SQLite's deferred transactions.
+        store.db.execute('SAVEPOINT argus_settings_save')
         saved = store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
         previous = AppConfig.model_validate_json(saved[0]) if saved else AppConfig()
         meta_row = store.db.execute("SELECT payload FROM records WHERE kind='settings_meta' AND id='current'").fetchone()
         meta = json.loads(meta_row[0]) if meta_row else {'technical_projection_status': 'CURRENT'}
         changed = _technical_policy(previous) != _technical_policy(config)
+        screening_changed = _screening_policy(previous) != _screening_policy(config)
         now_dt = datetime.now(timezone.utc)
         if changed:
             meta = {'technical_projection_status': 'RECOMPUTATION_REQUIRED',
                     'reason': 'Technical policy changed; the versioned session calendar must be supplied for reconstruction.',
-                    'invalidated_by': config.fingerprint()}
+                    'invalidated_by': config.fingerprint(),
+                    'opportunity_sync_status': 'RECOMPUTATION_REQUIRED'}
             invalidate_stale_opportunities(store, as_of=now_dt, reason=meta['reason'])
+        elif screening_changed:
+            meta = {**meta, 'opportunity_sync_status': 'RECOMPUTATION_REQUIRED'}
+            meta.pop('opportunity_sync_error', None)
+            invalidate_stale_opportunities(store, as_of=now_dt,
+                                           reason='Screening or strategy policy changed; reevaluation is required.')
         config_json = config.model_dump_json()
         for item in (previous, config):
             store.db.execute("INSERT OR IGNORE INTO records(kind,id,payload) VALUES('settings_version',?,?)",
@@ -44,6 +60,20 @@ def save_settings(store, config):
         store.put_record('settings_history', identity, change)
         store.db.execute("INSERT INTO records(kind,id,payload) VALUES('settings','current',?) ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload", (config_json,))
         store.db.execute("INSERT INTO records(kind,id,payload) VALUES('settings_meta','current',?) ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload", (json.dumps(meta),))
+        store.db.execute('RELEASE SAVEPOINT argus_settings_save')
+    if screening_changed and not changed and meta['technical_projection_status'] == 'CURRENT':
+        from argus.opportunities import sync_configured_opportunities
+        try:
+            sync_configured_opportunities(store, as_of=now_dt, config=config)
+            meta = {**meta, 'opportunity_sync_status': 'CURRENT'}
+        except Exception:
+            # Configuration and stale invalidation are already committed. Keep
+            # persisted projections stale if reevaluation cannot complete.
+            meta = {**meta, 'opportunity_sync_status': 'RECOMPUTATION_REQUIRED',
+                    'opportunity_sync_error': 'Opportunity reevaluation failed; persisted results remain stale.'}
+        with store.transaction():
+            store.db.execute("UPDATE records SET payload=? WHERE kind='settings_meta' AND id='current'",
+                             (json.dumps(meta),))
     return meta
 
 
@@ -114,7 +144,7 @@ def recompute_technical(store):
             repository._write_projection(prior, result, {'type': 'SETTINGS_REBUILD',
                 'as_of': as_of.isoformat(), 'configuration_fingerprint': config.fingerprint()})
         meta = {'technical_projection_status': 'CURRENT', 'configuration_fingerprint': config.fingerprint(),
-                'recomputed_contexts': len(states)}
+                'recomputed_contexts': len(states), 'opportunity_sync_status': 'RECOMPUTATION_REQUIRED'}
         store.db.execute("INSERT INTO records(kind,id,payload) VALUES('settings_meta','current',?) ON CONFLICT(kind,id) DO UPDATE SET payload=excluded.payload", (json.dumps(meta),))
 
     snap_rows = [
@@ -162,7 +192,17 @@ def recompute_technical(store):
                 except ValueError:
                     pass
         sync_as_of = max(tech_times) if tech_times else datetime.now(timezone.utc)
-        for opp_mode, opp_profile in sorted(scopes, key=lambda x: (x[0], x[1] or '')):
-            sync_opportunities(store, as_of=sync_as_of, mode=opp_mode, profile=opp_profile)
+        store.db.execute('SAVEPOINT argus_rebuild_sync')
+        try:
+            for opp_mode, opp_profile in sorted(scopes, key=lambda x: (x[0], x[1] or '')):
+                sync_opportunities(store, as_of=sync_as_of, mode=opp_mode, profile=opp_profile)
+            store.db.execute('RELEASE SAVEPOINT argus_rebuild_sync')
+        except Exception:
+            store.db.execute('ROLLBACK TO SAVEPOINT argus_rebuild_sync')
+            store.db.execute('RELEASE SAVEPOINT argus_rebuild_sync')
+            raise
 
+    meta['opportunity_sync_status'] = 'CURRENT'
+    with store.transaction():
+        store.db.execute("UPDATE records SET payload=? WHERE kind='settings_meta' AND id='current'", (json.dumps(meta),))
     return meta

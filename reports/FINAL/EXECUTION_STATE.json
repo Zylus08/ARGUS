@@ -1,9 +1,9 @@
 {
-  "git_head_at_update": "73bb6010fab3251ab168e56a24c5bf49562a09a0",
-  "updated_at": "2026-12-03T06:03:39.810225+00:00",
+  "git_head_at_update": "b819551f6478630e555123b802465b8860ae7193",
+  "updated_at": "2026-12-03T08:55:49.950020+00:00",
   "acceptance_counts": {
-    "PASS": 68,
-    "PARTIAL": 16,
+    "PASS": 80,
+    "PARTIAL": 4,
     "BLOCKED": 10
   },
   "outstanding_engineering_gates": [
@@ -13,68 +13,8 @@
       "status": "PARTIAL"
     },
     {
-      "id": "A04",
-      "requirement": "Reproducible configuration and dependency declarations.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "F01",
-      "requirement": "Complete service interfaces.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "G01",
-      "requirement": "Complete frontend implementation.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "G03",
-      "requirement": "Opportunity scanner operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "G06",
-      "requirement": "Company intelligence operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "G08",
-      "requirement": "Strategy settings operational.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "G12",
-      "requirement": "Browser integration verified, conditionally dependent on runtime.",
-      "status": "PARTIAL"
-    },
-    {
       "id": "I01",
       "requirement": "Complete synthetic full-system workflow.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "J01",
-      "requirement": "Secret redaction.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "J02",
-      "requirement": "Safe authorization controls.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "J05",
-      "requirement": "Packaging.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "J07",
-      "requirement": "User documentation.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "J08",
-      "requirement": "Operator activation checklist.",
       "status": "PARTIAL"
     },
     {
@@ -140,7 +80,7 @@
       "detail": "External evidence or client authorization unavailable."
     }
   ],
-  "current_work_package": "Consolidated candidate verification",
+  "current_work_package": "Live opportunity synchronization and final certification",
   "completed_tasks": [
     "Persisted autonomous closure directive and verified baseline commit.",
     "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
@@ -173,7 +113,9 @@
     "Completed calendar-backed overview with backend-derived eligible, match and stale-instrument counts.",
     "Added company metadata, point-in-time timeframe context and sector, verdict, crossover, trend, freshness, volume and RVOL filters to scanner.",
     "Implemented scanner sorting, atomic watchlist inclusion, expanded company intelligence, locked Windows setup and opt-in live runtime.",
-    "Implemented weighted screening with explicit score policy, observed ownership trends, alert visibility settings and disabled-timeframe fail-closed behavior."
+    "Implemented weighted screening with explicit score policy, observed ownership trends, alert visibility settings and disabled-timeframe fail-closed behavior.",
+    "Verified source 7eb81ef: 231 Python tests, 3 subtests, frontend build and HTTP smoke passed; metric filtering verified in browser.",
+    "Closed twelve offline product, security, packaging and documentation gates against implemented behavior and browser/HTTP evidence."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
@@ -200,8 +142,10 @@
     "Full regression: 198 passed, 3 subtests, 1 deprecation warning. Real synthetic browser compared overview counts directly with HTTP services; watchlists, strategy profile and alert acknowledgement exercised.",
     "Full regression: 199 tests and 3 subtests passed; scanner HTTP and actual synthetic browser filtering verified.",
     "Consolidated regression: 215 tests and 3 subtests passed, one deprecation warning; M0 reference tests and frontend build/smoke passed; synthetic browser checks exercised scanner and company.",
-    "Full regression 228 passed and 3 subtests before timeframe control; targeted timeframe, settings and weighted tests passed. Synthetic browser verified alert visibility and weighted unset-threshold behavior."
+    "Full regression 228 passed and 3 subtests before timeframe control; targeted timeframe, settings and weighted tests passed. Synthetic browser verified alert visibility and weighted unset-threshold behavior.",
+    "Final 500-instrument workload is running against clean source 7f65fa3; result pending. Validation error reflected untrusted input and is being repaired.",
+    "500-instrument workload passed on 7f65fa3 with clean source; 232 tests and 3 subtests passed after subsequent API-only security remediation."
   ],
-  "next_executable_task": "Commit source candidate; run complete regression, frontend, HTTP, browser and the 500-instrument terminated-worker workload against that clean revision; reconcile all gates.",
+  "next_executable_task": "Complete and test automatic opportunity invalidation and synchronization during live gaps/recovery, commit source, rerun full regression and the 500-instrument interrupted workload, then reconcile A03, I01, J10 and K04.",
   "note": "git_head_at_update is the pre-existing HEAD observed when this file was written, not a claim about the commit containing this file. Inspect git status and rev-parse HEAD for the current checkout."
 }

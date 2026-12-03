@@ -38,9 +38,9 @@
   "dataset": "Synthetic database is local, ignored and reproducible via scripts/seed_demo.py",
   "artifacts": {
     "integrated_adversarial_results.json": {
-      "sha256": "6e1f9ca4584fe27467d83899f494416de835696ebc69fd5a3b0834470e171505",
-      "source_revision": "34860581de783bd47dc1c8e93591d921c0a99356",
-      "source_revision_note": "Recorded by the workload on a clean source tree; later changes add read interfaces, polling and metric filters.",
+      "sha256": "c8fde342ee4149a2ae6f5f6e82ddf9e28342d7a1e9f04dd184d07a4ea385f465",
+      "source_revision": "7f65fa3f8131c8ef86c00865cd4abe7f60b31007",
+      "source_revision_note": "The runner recorded this clean source revision. Subsequent API-only error sanitization does not alter the workload; affected HTTP and full regression checks were rerun.",
       "scope": "500 synthetic instruments, 2000 contexts, 27 scenarios, terminated worker and fresh-process restart; no authenticated provider verification."
     }
   },

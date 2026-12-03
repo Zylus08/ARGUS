@@ -1,9 +1,9 @@
 {
-  "source_revision": "34860581de783bd47dc1c8e93591d921c0a99356",
+  "source_revision": "b819551f6478630e555123b802465b8860ae7193",
   "mode": "SYNTHETIC",
   "python_regression": {
     "warnings": 1,
-    "passed": 229,
+    "passed": 232,
     "subtests": 3
   },
   "m0_reference_tests": 3,
@@ -26,12 +26,17 @@
       "historical replay toggle",
       "backtest",
       "provider health",
-      "disconnect fallback"
+      "disconnect fallback",
+      "financial metric and data-state filtering",
+      "weighted and strict settings",
+      "alert visibility hide and restore",
+      "bounded polling and unsaved filter protection",
+      "HTTP validation feedback"
     ],
     "pages": 11,
     "limitations": [
-      "Browser checks used a local synthetic database.",
-      "Some individual UI controls and genuine provider states were not exercised with authentic data."
+      "Browser assertions used local synthetic databases; authenticated provider behavior was not exercised.",
+      "Individual workflows were exercised across several browser sessions, not as one continuously recorded script."
     ]
   },
   "adversarial": "integrated_adversarial_results.json",
@@ -39,5 +44,7 @@
     "No authenticated market feed or provider entitlement verified.",
     "No authentic financial coverage, exchange calendar or volume semantics verified.",
     "Usage rights and client policy approval remain external."
-  ]
+  ],
+  "adversarial_source_revision": "7f65fa3f8131c8ef86c00865cd4abe7f60b31007",
+  "source_difference_note": "After the workload, only API error-response redaction and its tests changed. The synthetic workload does not import the API; affected HTTP security, browser and full regression checks were rerun."
 }
