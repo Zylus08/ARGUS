@@ -55,6 +55,10 @@ def fundamentals(
     search=None,
     verdict=None,
     sector=None,
+    metric=None,
+    metric_min=None,
+    metric_max=None,
+    metric_state=None,
     order_by='instrument_id',
     descending=False,
     limit=100,
@@ -105,6 +109,28 @@ def fundamentals(
             r for r in rows
             if str((r.get('screen') or {}).get('verdict') or r.get('verdict') or '').upper() == verdict_norm
         ]
+
+    if any(value is not None for value in (metric_min, metric_max, metric_state)) and not metric:
+        raise ValueError('metric is required for metric filters')
+    if metric_min is not None and metric_max is not None and metric_min > metric_max:
+        raise ValueError('metric minimum must not exceed maximum')
+    if metric:
+        def matches_metric(row):
+            item = (row.get('metrics') or {}).get(metric) or {}
+            if metric == 'score':
+                item = row.get('ranking') or {}
+            if metric_state and str(item.get('state') or 'UNAVAILABLE').upper() != metric_state.upper():
+                return False
+            if metric_min is None and metric_max is None:
+                return True
+            if item.get('state') != 'VALID' or item.get('value' if metric != 'score' else 'score') is None:
+                return False
+            try:
+                value = Decimal(str(item.get('value' if metric != 'score' else 'score')))
+                return value.is_finite() and (metric_min is None or value >= Decimal(str(metric_min))) and (metric_max is None or value <= Decimal(str(metric_max)))
+            except (InvalidOperation, ValueError):
+                return False
+        rows = [row for row in rows if matches_metric(row)]
 
     rows = _sort_fundamental_rows(rows, order_by, descending)
     total = len(rows)

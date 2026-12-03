@@ -256,6 +256,12 @@ def test_http_filters_sorting_pagination_coverage_quality_and_sync(tmp_path):
         assert fs_pass.status_code == 200
         assert fs_pass.json()['total'] == 1
         assert fs_pass.json()['records'][0]['instrument_id'] == 'AAA'
+        metric_result = client.get('/api/v1/fundamental/scanner', params={'metric': 'roe', 'metric_min': 15, 'metric_state': 'VALID'})
+        assert metric_result.status_code == 200
+        assert metric_result.json()['total'] >= 1
+        assert all(float(row['metrics']['roe']['value']) >= 15 for row in metric_result.json()['records'])
+        assert client.get('/api/v1/fundamental/scanner', params={'metric_min': 15}).status_code == 422
+        assert client.get('/api/v1/fundamental/scanner', params={'metric': 'roe', 'metric_min': 20, 'metric_max': 10}).status_code == 422
         fs_sorted = client.get('/api/v1/fundamental/scanner', params={'order_by': 'score', 'descending': True, 'limit': 2, 'offset': 0})
         assert fs_sorted.status_code == 200
         assert fs_sorted.json()['total'] == 3

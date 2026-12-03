@@ -67,6 +67,10 @@ const state = {
   descending: false,
   verdict: '',
   sector: '',
+  metric: '',
+  metricMin: '',
+  metricMax: '',
+  metricState: '',
   oppMode: 'combined',
   oppResult: '',
   oppLifecycle: '',
@@ -356,6 +360,11 @@ function fundamentalToolbar(total = 0) {
     <label class="field search-field">Instrument<input id="filter-search" type="search" placeholder="Search instrument identifier" value="${escapeHtml(state.search)}"></label>
     <label class="field">Eligibility verdict<select id="filter-verdict">${selectOptions(['PASS', 'FAIL', 'INSUFFICIENT', 'UNSUPPORTED'], state.verdict, 'All verdicts')}</select></label>
     <label class="field">Sector<input id="filter-sector" type="search" placeholder="Filter sector" value="${escapeHtml(state.sector)}"></label>
+    <label class="field">Financial metric<select id="filter-metric">${selectOptions([['score', 'Quality score'], ...FUNDAMENTAL_COLUMNS], state.metric, 'All metrics')}</select></label>
+    <label class="field">Minimum value<input id="filter-metric-min" type="number" step="any" value="${escapeHtml(state.metricMin)}"></label>
+    <label class="field">Maximum value<input id="filter-metric-max" type="number" step="any" value="${escapeHtml(state.metricMax)}"></label>
+    <label class="field">Metric state<select id="filter-metric-state">${selectOptions(['VALID', 'MISSING', 'UNAVAILABLE', 'UNVERIFIED', 'UNSUPPORTED', 'INVALID', 'INSUFFICIENT_HISTORY', 'NOT_APPLICABLE'], state.metricState, 'All states')}</select></label>
+    <span id="fundamental-filter-message" class="message" role="status"></span>
     <label class="field">Sort by<select id="filter-order-by">${selectOptions([['instrument_id', 'Instrument'], ['score', 'Quality score'], ['roe', 'ROE'], ['roce', 'ROCE'], ['revenue_cagr', 'Revenue CAGR'], ['pe', 'P/E']], state.orderBy || 'instrument_id')}</select></label>
     <label class="field">Order<select id="filter-descending">${selectOptions([['false', 'Ascending'], ['true', 'Descending']], String(state.descending))}</select></label>
     <button class="button" data-action="apply-filter">Apply filters</button><button class="button" data-action="clear-filter">Clear</button>
@@ -953,6 +962,10 @@ async function render() {
       search: state.search,
       verdict: state.verdict,
       sector: state.sector,
+      metric: state.metric,
+      metric_min: state.metricMin,
+      metric_max: state.metricMax,
+      metric_state: state.metricState,
       order_by: state.orderBy || '',
       descending: state.orderBy ? (state.descending ? 'true' : 'false') : '',
       limit: state.pageSize,
@@ -993,6 +1006,10 @@ function resetFilters() {
   state.descending = false;
   state.verdict = '';
   state.sector = '';
+  state.metric = '';
+  state.metricMin = '';
+  state.metricMax = '';
+  state.metricState = '';
   state.oppMode = 'combined';
   state.oppResult = '';
   state.oppLifecycle = '';
@@ -1030,6 +1047,10 @@ function readFiltersFromDom() {
   state.descending = $('#filter-descending')?.value === 'true';
   state.verdict = $('#filter-verdict')?.value || '';
   state.sector = $('#filter-sector')?.value.trim() || '';
+  state.metric = $('#filter-metric')?.value || '';
+  state.metricMin = $('#filter-metric-min')?.value || '';
+  state.metricMax = $('#filter-metric-max')?.value || '';
+  state.metricState = $('#filter-metric-state')?.value || '';
   state.oppMode = $('#filter-opp-mode')?.value || 'combined';
   state.oppResult = $('#filter-opp-result')?.value || '';
   state.oppLifecycle = $('#filter-opp-lifecycle')?.value || '';
@@ -1156,6 +1177,17 @@ document.addEventListener('click', async (event) => {
     }
   }
   if (action === 'apply-filter') {
+    if (state.page === 'fundamental') {
+      const metric = $('#filter-metric')?.value;
+      const min = $('#filter-metric-min')?.value;
+      const max = $('#filter-metric-max')?.value;
+      const metricState = $('#filter-metric-state')?.value;
+      const message = $('#fundamental-filter-message');
+      if ((!metric && (min || max || metricState)) || (min !== '' && max !== '' && Number(min) > Number(max))) {
+        message.textContent = 'Select a metric and ensure the minimum does not exceed the maximum.';
+        return;
+      }
+    }
     readFiltersFromDom();
     state.offset = 0;
     state.inspectedOpportunity = null;

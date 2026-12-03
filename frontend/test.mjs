@@ -347,12 +347,20 @@ assert.match(node('#view').innerHTML, /MISSING/);
 
 node('#filter-verdict').value = 'PASS';
 node('#filter-sector').value = 'Technology';
+node('#filter-metric').value = 'roe';
+node('#filter-metric-min').value = '15';
+node('#filter-metric-max').value = '30';
+node('#filter-metric-state').value = 'VALID';
 node('#filter-order-by').value = 'roe';
 node('#filter-descending').value = 'true';
 await clickAction('apply-filter');
 assert.equal(lastGet.pathname, '/api/v1/fundamental/scanner');
 assert.equal(lastGet.searchParams.get('verdict'), 'PASS');
 assert.equal(lastGet.searchParams.get('sector'), 'Technology');
+assert.equal(lastGet.searchParams.get('metric'), 'roe');
+assert.equal(lastGet.searchParams.get('metric_min'), '15');
+assert.equal(lastGet.searchParams.get('metric_max'), '30');
+assert.equal(lastGet.searchParams.get('metric_state'), 'VALID');
 assert.equal(lastGet.searchParams.get('order_by'), 'roe');
 assert.equal(lastGet.searchParams.get('descending'), 'true');
 
