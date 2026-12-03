@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from argus.storage import Store
+from argus.config import AppConfig
 
 ALERT_CATEGORIES = (
     'NEW_COMBINED_OPPORTUNITY',
@@ -198,9 +199,14 @@ def _read_alerts_from_store(
         })
 
     filtered: list[dict[str, Any]] = []
+    saved = db.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
+    config = AppConfig.model_validate_json(saved[0]) if saved else AppConfig()
+    hidden = set(config.hidden_alert_categories)
     search_cf = search.casefold() if search else None
     type_cf = alert_type.casefold() if alert_type else None
     for item in items:
+        if item.get('alert_type') in hidden:
+            continue
         if acknowledged is not None and item['acknowledged'] != acknowledged:
             continue
         if type_cf and str(item.get('alert_type') or '').casefold() != type_cf:

@@ -603,6 +603,15 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
             raise _Unavailable('INVALID', 'Denominator must be positive.')
         return multiplier * numerator / denominator
 
+    def ownership_value(name, period=None):
+        value,row=get(name,period,frequency='quarterly')
+        if row.get('unit') != 'percent' or not 0 <= value <= 100:
+            raise _Unavailable('INVALID', 'Ownership must be a percentage between 0 and 100.')
+        denominator = 'promoter_shares' if name == 'promoter_pledging' else 'total_outstanding_shares'
+        if not row.get('category_definition') or row.get('denominator_type') != denominator:
+            raise _Unavailable('UNVERIFIED', f'Ownership category and denominator ({denominator}) must be explicit.')
+        return value,[row]
+
     def calculate(name, period):
         percent = Decimal(100)
         if name in ('roe', 'roce'):
@@ -677,13 +686,7 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
                 raise _Unavailable('UNVERIFIED','Forecast growth unit or horizon is not established.')
             return pe/growth,pe_rows+[growth_row]
         if name in _OWNERSHIP:
-            value,row=get(name,frequency='quarterly')
-            if row.get('unit') != 'percent' or not 0 <= value <= 100:
-                raise _Unavailable('INVALID', 'Ownership must be a percentage between 0 and 100.')
-            denominator = 'promoter_shares' if name == 'promoter_pledging' else 'total_outstanding_shares'
-            if not row.get('category_definition') or row.get('denominator_type') != denominator:
-                raise _Unavailable('UNVERIFIED', f'Ownership category and denominator ({denominator}) must be explicit.')
-            return value,[row]
+            return ownership_value(name)
         raise _Unavailable('UNSUPPORTED','Metric not supported.')
 
     def build(name, period):
@@ -716,8 +719,25 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
         trends[field]=rows
     for name in ('operating_profit_margin','net_profit_margin','roe','roce','free_cash_flow','debt','debt_to_equity'):
         trends[name]=[build(name,period) for period in periods]
+    ownership_trends = {}
+    for name in sorted(_OWNERSHIP):
+        dates = sorted(p for f, p, freq, scope in selected if f == name and freq == 'quarterly' and scope == basis)
+        if dates:
+            try:
+                cutoff = previous(dates[-1], 5)
+            except _Unavailable:
+                cutoff = dates[-1].replace(year=dates[-1].year - 5, day=28)
+            dates = [period for period in dates if period > cutoff]
+        rows = []
+        for period in dates:
+            try:
+                value, inputs = ownership_value(name, period)
+                rows.append(_result(name, 'VALID', value=value, period=period, unit='percent', inputs=inputs))
+            except _Unavailable as exc:
+                rows.append(_result(name, exc.state, period=period, unit='percent', reason=str(exc)))
+        ownership_trends[name] = rows
     return {'instrument_id':instrument_id,'as_of':decision.isoformat(),'sector':sector,'basis':basis,'latest_annual_period':latest.isoformat() if latest else None,
-            'metrics':metrics,'trends':trends,'warnings':warnings,
+            'metrics':metrics,'trends':trends,'ownership_trends':ownership_trends,'warnings':warnings,
             'limitations':['Source field definitions and verified semantics must be established before ingestion.',
                            'No point-in-time claim where availability or revision history is incomplete.',
                            'Thresholds are provisional screening rules, not predicted returns.']}

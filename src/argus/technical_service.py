@@ -85,6 +85,7 @@ def query(
         if kind == 'state' and (
             projection['technical_projection_status'] != 'CURRENT'
             or (row.get('instrument_id'), row.get('timeframe')) in gaps
+            or row.get('timeframe') not in config.timeframes
         ):
             freshness_state = 'STALE'
         if kind == 'state' and snapshot.get('data_mode') == 'AUTHORIZED_LIVE' and not live_healthy:

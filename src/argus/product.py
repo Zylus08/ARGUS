@@ -5,8 +5,7 @@ import json
 
 from argus.alerts import query_alerts
 from argus.config import AppConfig
-from argus.fundamental import rank_quality, strict_screen
-from argus.fundamental_service import _screening_args
+from argus.fundamental_service import screen_for_config
 from argus.opportunities import evaluate_opportunities
 from argus.live_health import verified_live_health
 from argus.storage import Store
@@ -93,27 +92,12 @@ def fundamentals(
         sector_cf = sector.strip().casefold()
         rows = [r for r in rows if str(r.get('sector') or '').strip().casefold() == sector_cf]
 
-    thresholds, policies, weights = _screening_args(config)
     for row in rows:
         if 'metrics' in row and 'trends' in row:
             dated = {**row, 'as_of': now.isoformat()}
-            row['screen'] = strict_screen(
-                dated,
-                thresholds=thresholds,
-                policies=policies,
-                sector_profiles=config.sector_profiles,
-            )
+            row['screen'], row['ranking'] = screen_for_config(dated, config)
             row['screen_evaluated_at'] = now.isoformat()
             row['configuration_fingerprint'] = config.fingerprint()
-            row['ranking'] = rank_quality(
-                dated,
-                thresholds=thresholds,
-                policies=policies,
-                weights=weights,
-                minimum_coverage=config.ranking.minimum_coverage,
-                sector_profiles=config.sector_profiles,
-            )
-            row['ranking']['policy_version'] = config.fingerprint()
 
     if verdict:
         verdict_norm = verdict.strip().upper()
@@ -197,7 +181,9 @@ def opportunities(
                 age = (now - available).total_seconds()
             except (KeyError, TypeError, ValueError):
                 continue
-            fresh = (age <= evaluation['config'].freshness.market_seconds
+            fresh = (snapshot.get('status') == 'VALID'
+                     and age <= evaluation['config'].freshness.market_seconds
+                     and state.get('timeframe') in evaluation['config'].timeframes
                      and evaluation['projection']['technical_projection_status'] == 'CURRENT'
                      and (state.get('instrument_id'), state.get('timeframe')) not in gaps
                      and (snapshot.get('data_mode') != 'AUTHORIZED_LIVE' or live_healthy))

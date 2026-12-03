@@ -56,7 +56,7 @@ def load_runtime_inputs(path, instruments, *, now=None):
             if (m.get('instrument_id') != iid or str(m.get('provider') or '').lower() != 'upstox'
                     or m.get('status') != 'VALID' or not isinstance(provenance, dict)
                     or provenance.get('data_mode') not in ('AUTHORIZED_HISTORICAL', 'AUTHORIZED_LIVE')
-                    or provenance.get('verification') != 'VALID'):
+                    or provenance.get('verification') != 'VALID' or not m.get('valid_from')):
                 return False
             try:
                 start = datetime.fromisoformat(m['valid_from'].replace('Z', '+00:00')) if m.get('valid_from') else None

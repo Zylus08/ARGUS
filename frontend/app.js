@@ -517,6 +517,7 @@ function companyView(id, instrument, scanner, history, fundamentalScanner, funda
   const activeWl = wlOptions.includes(state.watchlist) ? state.watchlist : wlOptions[0];
   const watchlistControl = `<div class="toolbar"><label class="field">Add to watchlist<select id="company-watchlist-select">${selectOptions(wlOptions, activeWl)}</select></label><button class="button primary" data-action="add-to-watchlist" data-instrument="${escapeHtml(id)}">Add to active watchlist</button><span id="company-watchlist-message" class="message" role="status"></span></div>`;
 
+  const sources = [...new Set(Object.values(f?.metrics || {}).flatMap((metric) => (metric?.inputs || []).map((input) => input.source).filter(Boolean)))];
   const meta = `<div class="detail-grid">
     ${detailCard('Instrument', item?.symbol || id)}
     ${detailCard('Company', item?.name || item?.company_name || 'Unavailable')}
@@ -525,7 +526,7 @@ function companyView(id, instrument, scanner, history, fundamentalScanner, funda
     ${detailCard('Listing status', item?.listing_status || 'Unverified')}
     ${detailCard('Fundamental eligibility', f?.screen?.verdict || 'Unavailable')}
     ${detailCard('Financial coverage', f?.ranking?.coverage == null ? 'Unavailable' : percent(f.ranking.coverage))}
-    ${detailCard('Source', f?.provenance?.source || f?.source || 'Unavailable')}
+    ${detailCard('Source', sources.join(', ') || f?.provenance?.source || f?.source || 'Unavailable')}
     ${detailCard('Financial evaluated at', f?.screen_evaluated_at ? timestamp(f.screen_evaluated_at) : 'Unavailable')}
   </div>`;
 
@@ -553,6 +554,11 @@ function companyView(id, instrument, scanner, history, fundamentalScanner, funda
     ? `<div class="table-wrap"><table><thead><tr><th>Metric</th><th>5-year annual observations (oldest to newest)</th></tr></thead><tbody>${trends.map(([name, rows]) => `<tr><td>${escapeHtml(name.replaceAll('_', ' '))}</td><td>${(rows || []).map((x) => `<span class="mono" title="${escapeHtml(x.state || 'UNAVAILABLE')}">${escapeHtml(x.period_end || '—')}: ${x.state === 'VALID' && x.value != null ? number(x.value) + (x.unit === 'percent' ? '%' : '') : '—'} (${escapeHtml(x.state || 'UNAVAILABLE')})</span>`).join(' &nbsp; · &nbsp; ')}</td></tr>`).join('')}</tbody></table></div><div class="note">Periods and states are supplied by the financial engine; missing observations are not interpolated.</div>`
     : empty('Trends unavailable', 'Historical financial observations have not been evaluated.');
 
+  const ownership = Object.entries(f?.ownership_trends || {});
+  const ownershipView = ownership.some(([, rows]) => rows?.length)
+    ? `<div class="table-wrap"><table><thead><tr><th>Ownership category</th><th>Observed periods and states</th></tr></thead><tbody>${ownership.map(([name, rows]) => `<tr><td>${escapeHtml(name.replaceAll('_', ' '))}</td><td>${rows?.length ? rows.map((x) => `<span class="mono">${escapeHtml(x.period_end || '—')}: ${x.state === 'VALID' && x.value != null ? number(x.value) + '%' : '—'} (${escapeHtml(x.state || 'UNAVAILABLE')})</span>`).join(' &nbsp; · &nbsp; ') : 'Unavailable'}</td></tr>`).join('')}</tbody></table></div><div class="note">Only observed, point-in-time ownership periods are shown; missing periods are not interpolated.</div>`
+    : empty('Ownership trends unavailable', 'Comparable ownership observations have not been evaluated.');
+
   const fundHist = rowData(fundamentalDetail?.fundamental_history);
   const fundHistView = fundHist.length
     ? `<div class="table-wrap"><table><thead><tr><th>Action</th><th>Transition</th><th>Period / Scope</th><th>As of</th><th>Cause</th></tr></thead><tbody>${fundHist.map((r) => {
@@ -573,6 +579,7 @@ function companyView(id, instrument, scanner, history, fundamentalScanner, funda
     <div class="section-stack">${panel('Technical detail', 'Latest persisted states and moving averages by timeframe', techDetail)}</div>
     <div class="section-stack">${panel('Financial intelligence', 'All fundamental metrics with unit, period and validity state', financial)}</div>
     <div class="section-stack">${panel('Financial trends', 'Five-year fiscal observations where available', trendView)}</div>
+    <div class="section-stack">${panel('Ownership trends', 'Available shareholding observations', ownershipView)}</div>
     <div class="section-stack">${panel('Screening explanation', 'Criteria and missing evidence', explanation)}</div>
     <div class="section-stack">${panel('Combined opportunities', 'Current evaluation for this instrument', oppView)}</div>
     <div class="section-stack">${historyTable(history, false)}</div>
@@ -712,6 +719,7 @@ function settingsView(data, historyData) {
     ['peg_max', 'Maximum PEG (screening)', c.screening.peg_max ?? '', true],
     ['promoter_min_percent', 'Minimum promoter % (screening)', c.screening.promoter_min_percent ?? '', true],
     ['institutional_min_percent', 'Minimum institutional % (screening)', c.screening.institutional_min_percent ?? '', true],
+    ['weighted_score_min', 'Weighted minimum score (0–100)', c.screening.weighted_score_min ?? '', true],
     ['rvol_threshold', 'Relative volume threshold', c.rvol_threshold, false],
     ['rvol_lookback', 'Relative volume lookback', c.rvol_lookback, false],
     ['market_seconds', 'Market freshness (seconds)', c.freshness.market_seconds, false],
@@ -763,8 +771,10 @@ function settingsView(data, historyData) {
     'Screening configuration',
     'Provisional settings, subject to client approval',
     `<div class="panel-body">${feedbackBanner}${projectionNotice}<div class="callout warn">These thresholds are provisional assumptions, not predictions of returns. A fixed-weight score is displayed only when all required policies and minimum coverage are configured.</div>
-      <div class="settings-grid" style="margin-top:18px">${fields.map(([id, label, value, optionalField]) => `<label class="field">${escapeHtml(label)}<input id="setting-${id}" type="number" step="any" value="${escapeHtml(value)}" ${optionalField ? 'placeholder="Unset"' : ''}></label>`).join('')}<label class="field">Eligibility mode<select id="setting-mode"><option value="strict" ${c.screening.mode === 'strict' ? 'selected' : ''}>Strict screening</option><option value="weighted" disabled ${c.screening.mode === 'weighted' ? 'selected' : ''}>Weighted eligibility unavailable</option></select></label></div>
+      <div class="settings-grid" style="margin-top:18px">${fields.map(([id, label, value, optionalField]) => `<label class="field">${escapeHtml(label)}<input id="setting-${id}" type="number" step="any" value="${escapeHtml(value)}" ${optionalField ? 'placeholder="Unset"' : ''}></label>`).join('')}<label class="field">Eligibility mode<select id="setting-mode"><option value="strict" ${c.screening.mode === 'strict' ? 'selected' : ''}>Strict screening</option><option value="weighted" ${c.screening.mode === 'weighted' ? 'selected' : ''}>Weighted screening</option></select></label></div>
       ${policyControls}
+      <div class="note">Enabled technical timeframes</div><div class="settings-grid">${['5m', '15m', '60m', '1d'].map((tf) => `<label class="checkbox-field"><input id="enabled-timeframe-${tf}" type="checkbox" ${(c.timeframes || []).includes(tf) ? 'checked' : ''}> ${tf}</label>`).join('')}</div>
+      <div class="note">Hidden alert categories remain recorded and are restored when unhidden.</div><div class="settings-grid">${ALERT_TYPES.map((type) => `<label class="checkbox-field"><input id="alert-hide-${escapeHtml(type)}" type="checkbox" ${(c.hidden_alert_categories || []).includes(type) ? 'checked' : ''}> Hide ${escapeHtml(type.replaceAll('_', ' '))}</label>`).join('')}</div>
       <div class="setting-actions"><button class="button primary" data-action="save-settings">Save settings</button><button class="button" data-action="reset-settings">Restore proposed defaults</button><span class="message" id="settings-message" role="status"></span></div>
       ${profileEditor}
     </div><div class="note">Configuration version: ${text(data.fingerprint || data.version || c.schema_version)}. Policy values remain unset unless explicitly supplied.</div>`
@@ -1293,6 +1303,8 @@ document.addEventListener('click', async (event) => {
     }
   }
   if (action === 'reset-settings') {
+    ALERT_TYPES.forEach((type) => { const input = $('#alert-hide-' + type); if (input) input.checked = false; });
+    ['5m', '15m', '60m', '1d'].forEach((tf) => { const input = $('#enabled-timeframe-' + tf); if (input) input.checked = true; });
     const values = {
       roe_percent_gt: 15,
       roce_percent_gt: 15,
@@ -1307,6 +1319,7 @@ document.addEventListener('click', async (event) => {
       peg_max: '',
       promoter_min_percent: '',
       institutional_min_percent: '',
+      weighted_score_min: '',
       opportunity_expiry_seconds: '',
       minimum_coverage: '',
     };
@@ -1342,10 +1355,13 @@ document.addEventListener('click', async (event) => {
   }
   if (action === 'save-settings') {
     const config = JSON.parse(JSON.stringify(state.settings || {}));
+    config.hidden_alert_categories = ALERT_TYPES.filter((type) => $('#alert-hide-' + type)?.checked);
+    config.timeframes = ['5m', '15m', '60m', '1d'].filter((tf) => $('#enabled-timeframe-' + tf)?.checked);
     const fields = ['roe_percent_gt', 'roce_percent_gt', 'revenue_cagr_percent_gt', 'debt_equity_lt', 'interest_coverage_gt', 'rvol_threshold', 'rvol_lookback', 'market_seconds', 'fundamentals_days'];
     const rawValues = Object.fromEntries(fields.map((k) => [k, String($('#setting-' + k)?.value ?? '').trim()]));
     const values = Object.fromEntries(fields.map((k) => [k, Number(rawValues[k])]));
     const message = $('#settings-message');
+    if (!config.timeframes.length) { message.textContent = 'Enable at least one timeframe.'; return; }
     if (
       fields.some((k) => rawValues[k] === '' || !Number.isFinite(values[k])) ||
       values.debt_equity_lt <= 0 ||
@@ -1367,7 +1383,8 @@ document.addEventListener('click', async (event) => {
     const pegOpt = parseOptionalNumber($('#setting-peg_max')?.value, { exclusiveMin: 0 });
     const promoOpt = parseOptionalNumber($('#setting-promoter_min_percent')?.value, { min: 0, max: 100 });
     const instOpt = parseOptionalNumber($('#setting-institutional_min_percent')?.value, { min: 0, max: 100 });
-    if ([expiryOpt, minCovOpt, peOpt, pegOpt, promoOpt, instOpt].some((x) => !x.ok)) {
+    const weightedOpt = parseOptionalNumber($('#setting-weighted_score_min')?.value, { min: 0, max: 100 });
+    if ([expiryOpt, minCovOpt, peOpt, pegOpt, promoOpt, instOpt, weightedOpt].some((x) => !x.ok)) {
       message.textContent = 'Optional thresholds, expiry seconds, and coverage (0–1] must be valid numbers in range.';
       return;
     }
@@ -1382,6 +1399,7 @@ document.addEventListener('click', async (event) => {
       peg_max: pegOpt.value,
       promoter_min_percent: promoOpt.value,
       institutional_min_percent: instOpt.value,
+      weighted_score_min: weightedOpt.value,
       mode: $('#setting-mode').value,
     });
     Object.assign(config, {

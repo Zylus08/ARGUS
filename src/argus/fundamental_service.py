@@ -47,6 +47,35 @@ def _screening_args(config: AppConfig) -> tuple[dict[str, Any], dict[str, Any], 
     return thresholds, policies, weights
 
 
+def screen_for_config(snapshot: dict[str, Any], config: AppConfig) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Evaluate strict or explicitly configured weighted eligibility at one instant."""
+    thresholds, policies, weights = _screening_args(config)
+    strict = strict_screen(snapshot, thresholds=thresholds, policies=policies,
+                           sector_profiles=config.sector_profiles)
+    ranking = rank_quality(snapshot, thresholds=thresholds, policies=policies, weights=weights,
+                           minimum_coverage=config.ranking.minimum_coverage,
+                           sector_profiles=config.sector_profiles)
+    ranking['policy_version'] = config.fingerprint()
+    if config.screening.mode == 'strict':
+        return strict, ranking
+    threshold = config.screening.weighted_score_min
+    if ranking['state'] == 'UNSUPPORTED':
+        verdict = 'UNSUPPORTED'
+    elif threshold is None or ranking['state'] != 'VALID' or ranking.get('score') is None:
+        verdict = 'INSUFFICIENT'
+    else:
+        from decimal import Decimal
+        verdict = 'PASS' if Decimal(ranking['score']) >= threshold else 'FAIL'
+    screen = {**strict, 'verdict': verdict, 'mode': 'weighted',
+              'weighted_score': ranking.get('score'),
+              'weighted_score_min': str(threshold) if threshold is not None else None,
+              'weighted_coverage': ranking.get('coverage'),
+              'reason': ('An explicit weighted score threshold is required.' if threshold is None
+                         else ranking.get('reason')),
+              'limitation': 'Weighted screening uses configured fixed weights and coverage; it is not a return prediction.'}
+    return screen, ranking
+
+
 def _extract_observations(payload: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     if payload is None:
         return [], {}
@@ -147,6 +176,7 @@ def _snapshot_signature(snapshot: dict[str, Any] | None) -> tuple[Any, ...] | No
         ranking.get('state'),
         ranking.get('score'),
         metrics,
+        _json(snapshot.get('ownership_trends') or {}),
         snapshot.get('configuration_fingerprint'),
     )
 
@@ -295,7 +325,6 @@ def _evaluate_and_persist_instrument(
     cause: dict[str, Any],
     persist_observations: bool = True,
 ) -> dict[str, Any]:
-    thresholds, policies, weights = _screening_args(config)
     if merged_observations or prior_snapshot is None:
         metrics = compute_metrics(
             merged_observations,
@@ -307,21 +336,7 @@ def _evaluate_and_persist_instrument(
     else:
         metrics = {**prior_snapshot, 'as_of': decision.isoformat(), 'sector': sector, 'basis': basis}
 
-    screen = strict_screen(
-        metrics,
-        thresholds=thresholds,
-        policies=policies,
-        sector_profiles=config.sector_profiles,
-    )
-    ranking = rank_quality(
-        metrics,
-        thresholds=thresholds,
-        policies=policies,
-        weights=weights,
-        minimum_coverage=config.ranking.minimum_coverage,
-        sector_profiles=config.sector_profiles,
-    )
-    ranking['policy_version'] = config.fingerprint()
+    screen, ranking = screen_for_config(metrics, config)
 
     snapshot_record = {
         **metrics,

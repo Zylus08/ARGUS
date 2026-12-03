@@ -26,6 +26,7 @@ class RateLimitConfig(Record):
 
 class ScreeningConfig(Record):
     mode: Literal['strict', 'weighted'] = 'strict'
+    weighted_score_min: Decimal | None = Field(default=None, ge=0, le=100)
     roe_percent_gt: float = Field(default=15, ge=15, le=15)
     roce_percent_gt: float = Field(default=15, ge=15, le=20)
     revenue_cagr_percent_gt: float = Field(default=10, ge=10, le=15)
@@ -163,6 +164,11 @@ class AppConfig(Record):
     ranking: RankingConfig = Field(default_factory=RankingConfig)
     strategies: list[StrategyProfile] = Field(default_factory=list)
     sector_profiles: list[SectorProfile] = Field(default_factory=list)
+    hidden_alert_categories: list[Literal[
+        'NEW_COMBINED_OPPORTUNITY', 'FRESH_TECHNICAL_CROSSOVER', 'WATCHLIST_OPPORTUNITY',
+        'STALE_DATA_WARNING', 'PROVIDER_DISCONNECT', 'PROVIDER_RECOVERY',
+        'EXPIRED_OPPORTUNITY', 'RETRACTED_OPPORTUNITY',
+    ]] = Field(default_factory=list)
 
     @model_validator(mode='after')
     def compatible(self) -> 'AppConfig':
@@ -191,10 +197,20 @@ class AppConfig(Record):
             raise ValueError('strategy timeframes must be enabled')
         if len({p.sector.strip().casefold() for p in self.sector_profiles}) != len(self.sector_profiles):
             raise ValueError('sector profile names must be unique')
+        if len(set(self.hidden_alert_categories)) != len(self.hidden_alert_categories):
+            raise ValueError('hidden alert categories must be unique')
         return self
 
     def fingerprint(self) -> str:
-        payload = json.dumps(self.model_dump(mode='json'), sort_keys=True, separators=(',', ':'), ensure_ascii=True)
+        values = self.model_dump(mode='json')
+        # Preserve fingerprints of persisted settings created before alert visibility existed.
+        if not values['hidden_alert_categories']:
+            del values['hidden_alert_categories']
+        # Older persisted configurations did not include an optional weighted
+        # threshold. Absence and explicit null must retain their old identity.
+        if values['screening']['weighted_score_min'] is None:
+            del values['screening']['weighted_score_min']
+        payload = json.dumps(values, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
         return hashlib.sha256(payload.encode()).hexdigest()
 
 

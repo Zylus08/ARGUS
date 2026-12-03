@@ -77,6 +77,7 @@ def test_runtime_inputs_accept_only_verified_current_upstox_mapping(tmp_path):
     {'valid_to': '2024-01-02T06:00:00+00:00'},
     {'valid_from': '2024-01-02T06:00:01+00:00'},
     {'valid_from': '2024-01-01T00:00:00'},
+    {'valid_from': None},
     {'provenance': {'data_mode': 'AUTHORIZED_HISTORICAL', 'verification': 'UNVERIFIED'}},
     {'provenance': {'data_mode': 'SYNTHETIC', 'verification': 'VALID'}},
 ])

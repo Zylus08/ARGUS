@@ -132,6 +132,7 @@ const routes = {
   '/api/v1/fundamental/instruments/SYN1': {
     snapshot: {
       instrument_id: 'SYN1',
+      ownership_trends: { promoter_holding: [{ period_end: '2023-03-31', value: '48', state: 'VALID' }, { period_end: '2024-03-31', value: null, state: 'UNVERIFIED' }] },
       sector: 'Technology',
       as_of: '2025-01-01T00:00:00Z',
       screen: { verdict: 'PASS' },
@@ -394,8 +395,13 @@ for (const key of [
 ]) {
   node('#policy-' + key).value = '';
 }
+node('#alert-hide-WATCHLIST_OPPORTUNITY').checked = true;
+for (const tf of ['5m', '15m', '60m', '1d']) node('#enabled-timeframe-' + tf).checked = true;
 await clickAction('save-settings');
 assert.equal(lastWrite.url, '/api/v1/settings');
+assert.deepEqual(Array.from(lastWrite.body.hidden_alert_categories), ['WATCHLIST_OPPORTUNITY']);
+assert.deepEqual(Array.from(lastWrite.body.timeframes), ['5m', '15m', '60m', '1d']);
+node('#alert-hide-WATCHLIST_OPPORTUNITY').checked = false;
 assert.equal(lastWrite.body.screening.roe_percent_gt, 15);
 assert.equal(lastWrite.body.fundamental_policies.reasonable_pe, null);
 
@@ -406,6 +412,8 @@ node('#setting-pe_max').value = '25';
 node('#setting-peg_max').value = '1.5';
 node('#setting-promoter_min_percent').value = '40';
 node('#setting-institutional_min_percent').value = '10';
+node('#setting-weighted_score_min').value = '95';
+node('#setting-mode').value = 'weighted';
 await clickAction('save-settings');
 assert.equal(lastWrite.body.opportunity_expiry_seconds, 900);
 assert.equal(lastWrite.body.ranking.minimum_coverage, 0.6);
@@ -413,6 +421,9 @@ assert.equal(lastWrite.body.screening.pe_max, 25);
 assert.equal(lastWrite.body.screening.peg_max, 1.5);
 assert.equal(lastWrite.body.screening.promoter_min_percent, 40);
 assert.equal(lastWrite.body.screening.institutional_min_percent, 10);
+assert.equal(lastWrite.body.screening.mode, 'weighted');
+assert.equal(lastWrite.body.screening.weighted_score_min, 95);
+node('#setting-mode').value = 'strict';
 
 putHandler = async () => ({ ok: false, status: 422, json: async () => ({ detail: [
   { loc: ['body', 'screening', 'roe_percent_gt'], msg: 'Input should be less than or equal to 15' },
@@ -583,6 +594,8 @@ assert.equal(fundScanReq.searchParams.get('as_of'), '2025-01-01T00:00:00Z');
 assert.match(node('#view').innerHTML, /SMA 200/);
 assert.match(node('#view').innerHTML, /promoter holding/);
 assert.match(node('#view').innerHTML, /institutional ownership/);
+assert.match(node('#view').innerHTML, /Ownership trends/);
+assert.match(node('#view').innerHTML, /2024-03-31: — \(UNVERIFIED\)/);
 assert.match(node('#view').innerHTML, /Screening explanation/);
 assert.match(node('#view').innerHTML, /Combined opportunities/);
 assert.match(node('#view').innerHTML, /Restated annual filing/);

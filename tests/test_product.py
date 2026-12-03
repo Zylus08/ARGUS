@@ -6,6 +6,21 @@ from argus.fundamental import compute_metrics, strict_screen
 from datetime import datetime, timezone
 
 
+def test_opportunity_numeric_sort_and_stable_page_ties(tmp_path, monkeypatch):
+    rows = [
+        {'id': 'z', 'instrument_id': 'A', 'timeframe': '5m', 'technical': {'rvol': '2'}},
+        {'id': 'b', 'instrument_id': 'A', 'timeframe': '5m', 'technical': {'rvol': '10'}},
+        {'id': 'a', 'instrument_id': 'A', 'timeframe': '5m', 'technical': {'rvol': '10'}},
+        {'id': 'missing', 'instrument_id': 'B', 'timeframe': '1d', 'technical': {}},
+    ]
+    monkeypatch.setattr('argus.product.evaluate_opportunities', lambda *args, **kwargs: (
+        [dict(row) for row in rows], {'config': AppConfig(), 'projection': {'technical_projection_status': 'CURRENT'}}))
+    path = tmp_path / 'sort.sqlite'
+    ids = [r['id'] for r in opportunities(path, order_by='rvol', descending=True)['records']]
+    assert ids == ['a', 'b', 'z', 'missing']
+    assert [opportunities(path, order_by='rvol', descending=True, limit=1, offset=n)['records'][0]['id'] for n in range(4)] == ids
+
+
 def test_product_reads_real_persisted_records_and_never_uses_future(tmp_path):
     path=tmp_path/'product.sqlite'
     technical={'available_at':'2024-01-01T10:00:00Z','status':'VALID','data_mode':'SYNTHETIC',

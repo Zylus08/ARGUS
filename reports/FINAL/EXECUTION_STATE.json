@@ -1,6 +1,6 @@
 {
-  "git_head_at_update": "b785991db916052e2622b2a6b5b0d1d05137ec8d",
-  "updated_at": "2026-12-03T05:38:11.276202+00:00",
+  "git_head_at_update": "73bb6010fab3251ab168e56a24c5bf49562a09a0",
+  "updated_at": "2026-12-03T06:03:39.810225+00:00",
   "acceptance_counts": {
     "PASS": 68,
     "PARTIAL": 16,
@@ -172,7 +172,8 @@
     "Verified settings change automatically rebuilds 12 demo contexts and invalid settings are rejected; improved validation feedback.",
     "Completed calendar-backed overview with backend-derived eligible, match and stale-instrument counts.",
     "Added company metadata, point-in-time timeframe context and sector, verdict, crossover, trend, freshness, volume and RVOL filters to scanner.",
-    "Implemented scanner sorting, atomic watchlist inclusion, expanded company intelligence, locked Windows setup and opt-in live runtime."
+    "Implemented scanner sorting, atomic watchlist inclusion, expanded company intelligence, locked Windows setup and opt-in live runtime.",
+    "Implemented weighted screening with explicit score policy, observed ownership trends, alert visibility settings and disabled-timeframe fail-closed behavior."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
@@ -198,8 +199,9 @@
     "Frontend smoke passed; real browser verified settings persistence, automatic rebuild, invalid threshold error and complete watchlist lifecycle.",
     "Full regression: 198 passed, 3 subtests, 1 deprecation warning. Real synthetic browser compared overview counts directly with HTTP services; watchlists, strategy profile and alert acknowledgement exercised.",
     "Full regression: 199 tests and 3 subtests passed; scanner HTTP and actual synthetic browser filtering verified.",
-    "Consolidated regression: 215 tests and 3 subtests passed, one deprecation warning; M0 reference tests and frontend build/smoke passed; synthetic browser checks exercised scanner and company."
+    "Consolidated regression: 215 tests and 3 subtests passed, one deprecation warning; M0 reference tests and frontend build/smoke passed; synthetic browser checks exercised scanner and company.",
+    "Full regression 228 passed and 3 subtests before timeframe control; targeted timeframe, settings and weighted tests passed. Synthetic browser verified alert visibility and weighted unset-threshold behavior."
   ],
-  "next_executable_task": "Commit consolidated candidate, run the 500-instrument actual-process interruption workload on its clean source revision, then reconcile all remaining gates and finish browser and HTTP verification.",
+  "next_executable_task": "Commit source candidate; run complete regression, frontend, HTTP, browser and the 500-instrument terminated-worker workload against that clean revision; reconcile all gates.",
   "note": "git_head_at_update is the pre-existing HEAD observed when this file was written, not a claim about the commit containing this file. Inspect git status and rev-parse HEAD for the current checkout."
 }

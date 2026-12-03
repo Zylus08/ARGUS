@@ -3,6 +3,14 @@ from argus.api import create_app, WatchlistInput
 from argus.config import AppConfig
 
 
+def test_frontend_response_requires_revalidation(tmp_path):
+    from fastapi.testclient import TestClient
+    with TestClient(create_app(tmp_path/'cache.sqlite'), base_url='http://127.0.0.1') as client:
+        response = client.get('/app/')
+    assert response.status_code == 200
+    assert response.headers['cache-control'] == 'no-cache'
+
+
 def test_local_product_routes_without_http_transport(tmp_path):
     app=create_app(tmp_path/'app.sqlite')
     routes={route.path:route.endpoint for route in app.routes if hasattr(route,'endpoint') and hasattr(route,'methods')}

@@ -95,7 +95,10 @@ def create_app(path=None):
                     return JSONResponse({'detail': 'Same-origin requests required'}, status_code=403)
         except ValueError:
             return JSONResponse({'detail': 'Invalid host'}, status_code=403)
-        return await call_next(request)
+        response = await call_next(request)
+        if request.url.path == '/app' or request.url.path.startswith('/app/'):
+            response.headers['Cache-Control'] = 'no-cache'
+        return response
 
     def view():
         store = Store(db_path)

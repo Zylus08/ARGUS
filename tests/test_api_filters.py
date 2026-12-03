@@ -341,3 +341,17 @@ def test_opportunity_timeframe_context_excludes_future_projection(tmp_path):
     record = next(r for r in result.json()['records'] if r['instrument_id'] == 'AAA')
     assert '5m' in record['timeframe_states']
     assert '15m' not in record['timeframe_states']
+
+
+def test_disabled_timeframe_cannot_produce_fresh_opportunities(tmp_path):
+    db_path = tmp_path / 'disabled_context.sqlite'
+    _seed_api_fixture(db_path)
+    with Store(db_path) as store:
+        saved = store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()[0]
+        config = AppConfig.model_validate_json(saved).model_copy(update={'timeframes': ('1d',)})
+        with store.transaction():
+            store.db.execute("UPDATE records SET payload=? WHERE kind='settings' AND id='current'", (config.model_dump_json(),))
+    with TestClient(create_app(db_path), base_url='http://localhost') as client:
+        state = client.get('/api/v1/technical/scanner', params={'instrument': 'AAA'}).json()['records'][0]
+        assert state['freshness'] == 'STALE'
+        assert client.get('/api/v1/opportunities', params={'instrument': 'AAA'}).json()['total'] == 0

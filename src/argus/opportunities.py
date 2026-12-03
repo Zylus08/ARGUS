@@ -8,8 +8,7 @@ from typing import Any
 
 from argus.alerts import emit_alert
 from argus.config import AppConfig
-from argus.fundamental import rank_quality, strict_screen
-from argus.fundamental_service import _screening_args
+from argus.fundamental_service import screen_for_config
 from argus.fusion import evaluate
 from argus.live_health import verified_live_health
 from argus.settings import projection_status
@@ -50,7 +49,6 @@ def evaluate_fundamentals_map(store: Store, *, now: datetime, config: AppConfig)
         row[0]: json.loads(row[1]).get('sector')
         for row in store.db.execute('SELECT id, payload FROM instruments')
     }
-    thresholds, policies, weights = _screening_args(config)
     result: dict[str, dict[str, Any]] = {}
     for row in rows:
         if datetime.fromisoformat(row['as_of'].replace('Z', '+00:00')) > now:
@@ -60,23 +58,9 @@ def evaluate_fundamentals_map(store: Store, *, now: datetime, config: AppConfig)
             row['sector'] = inst_sectors[iid]
         if 'metrics' in row and 'trends' in row:
             dated = {**row, 'as_of': now.isoformat()}
-            row['screen'] = strict_screen(
-                dated,
-                thresholds=thresholds,
-                policies=policies,
-                sector_profiles=config.sector_profiles,
-            )
+            row['screen'], row['ranking'] = screen_for_config(dated, config)
             row['screen_evaluated_at'] = now.isoformat()
             row['configuration_fingerprint'] = config.fingerprint()
-            row['ranking'] = rank_quality(
-                dated,
-                thresholds=thresholds,
-                policies=policies,
-                weights=weights,
-                minimum_coverage=config.ranking.minimum_coverage,
-                sector_profiles=config.sector_profiles,
-            )
-            row['ranking']['policy_version'] = config.fingerprint()
         result[iid] = row
     return result
 
@@ -154,6 +138,8 @@ def evaluate_opportunities(
     expected_trend = 'BEARISH' if crossover_direction == 'BEARISH' else 'BULLISH'
 
     for state in states:
+        if state['timeframe'] not in config.timeframes:
+            continue
         if effective_timeframe and state['timeframe'] != effective_timeframe:
             continue
         if search_cf and search_cf not in str(state['instrument_id']).casefold():
