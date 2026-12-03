@@ -53,6 +53,7 @@ const POLICY_NUMBER_FIELDS = [
 
 const state = {
   page: 'overview',
+  filtersDirty: false,
   requests: 0,
   search: '',
   timeframe: '',
@@ -978,6 +979,7 @@ async function render() {
 }
 
 function resetFilters() {
+  state.filtersDirty = false;
   state.offset = 0;
   state.search = '';
   state.timeframe = '';
@@ -1008,12 +1010,14 @@ function route() {
   const id = location.hash.slice(1).split('/')[0] || 'overview';
   state.page = pages.some((p) => p[0] === id) ? id : 'overview';
   state.recomputeFeedback = '';
+  state.filtersDirty = false;
   resetFilters();
   $('.sidebar').classList.remove('open');
   render();
 }
 
 function readFiltersFromDom() {
+  state.filtersDirty = false;
   state.search = $('#filter-search')?.value.trim() || '';
   state.timeframe = $('#filter-timeframe')?.value || '';
   state.trend = $('#filter-trend')?.value || '';
@@ -1454,6 +1458,15 @@ document.addEventListener('keydown', (event) => {
     document.querySelector('[data-action="company-search"]')?.click();
   }
 });
+// Refresh read-only views while visible, without discarding unsaved filters,
+// form edits, open explanations, or historical replay state.
+document.addEventListener('input', (event) => { if (event.target.id?.startsWith('filter-')) state.filtersDirty = true; });
+document.addEventListener('change', (event) => { if (event.target.id?.startsWith('filter-')) state.filtersDirty = true; });
+setInterval(() => {
+  const readOnly = ['overview', 'opportunities', 'technical', 'fundamental', 'history', 'alerts', 'health'];
+  const focused = document.activeElement?.matches?.('input, select, textarea, button');
+  if (document.visibilityState !== 'hidden' && readOnly.includes(state.page) && !focused && !state.filtersDirty && !state.inspectedOpportunity && !state.replay) render();
+}, 30000);
 $('#refresh').addEventListener('click', render);
 $('#replay-toggle').addEventListener('click', () => {
   state.replay = !state.replay;

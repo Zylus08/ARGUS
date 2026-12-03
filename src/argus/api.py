@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from argus.alerts import acknowledge_alert_record
+from argus.alerts import acknowledge_alert_record, query_alerts as query_unified_alerts
 from argus.backtest import evaluate as evaluate_backtest, evaluate_saved_fixture
 from argus.config import AppConfig
 from argus.coverage import audit_store_coverage
@@ -195,6 +195,63 @@ def create_app(path=None):
     @app.get('/api/v1/universe/coverage')
     def universe_coverage():
         return envelope(counts=view(), authentic_reconciliation='UNVERIFIED')
+
+    @app.get('/api/v1/universe/snapshots')
+    def universe_snapshots(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
+        with Store(db_path) as store:
+            total = store.db.execute('SELECT COUNT(*) FROM snapshots').fetchone()[0]
+            rows = store.db.execute('SELECT payload FROM snapshots ORDER BY observed_at DESC, id LIMIT ? OFFSET ?',
+                                    (limit, offset)).fetchall()
+        safe_fields = ('id', 'observed_at', 'data_mode', 'source_hash', 'universe', 'verification')
+        records = [{k: value[k] for k in safe_fields if k in value} for value in (json.loads(r[0]) for r in rows)]
+        return envelope(records=records, total=total, limit=limit, offset=offset)
+
+    @app.get('/api/v1/universe/snapshots/{snapshot_id}/members')
+    def universe_members(snapshot_id: str, limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
+        with Store(db_path) as store:
+            if not store.db.execute('SELECT 1 FROM snapshots WHERE id=?', (snapshot_id,)).fetchone():
+                raise HTTPException(404, 'Universe snapshot not found')
+            total = store.db.execute('SELECT COUNT(*) FROM memberships WHERE snapshot_id=?', (snapshot_id,)).fetchone()[0]
+            rows = store.db.execute('SELECT i.payload FROM memberships m JOIN instruments i ON i.id=m.instrument_id '
+                                    'WHERE m.snapshot_id=? ORDER BY m.instrument_id LIMIT ? OFFSET ?',
+                                    (snapshot_id, limit, offset)).fetchall()
+        safe_fields = ('id', 'symbol', 'name', 'sector', 'industry', 'exchange', 'series', 'isin',
+                       'listing_status', 'data_mode', 'source_hash')
+        records = [{k: value[k] for k in safe_fields if k in value} for value in (json.loads(r[0]) for r in rows)]
+        return envelope(snapshot_id=snapshot_id, records=records, total=total,
+                        limit=limit, offset=offset, warning='Membership is specific to this snapshot.')
+
+    @app.get('/api/v1/sectors')
+    def sectors(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
+        with Store(db_path) as store:
+            instruments = [json.loads(r[0]) for r in store.db.execute('SELECT payload FROM instruments')]
+        counts = {}
+        for instrument in instruments:
+            sector = instrument.get('sector')
+            if isinstance(sector, str) and sector.strip():
+                counts[sector.strip()] = counts.get(sector.strip(), 0) + 1
+        records = [{'sector': name, 'instrument_count': counts[name]} for name in sorted(counts, key=str.casefold)]
+        return envelope(records=records[offset:offset + limit], total=len(records), limit=limit, offset=offset)
+
+    @app.get('/api/v1/mappings')
+    def mappings(instrument: str | None = None, provider: str | None = None, status: str | None = None,
+                 limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
+        with Store(db_path) as store:
+            rows = [json.loads(r[0]) for r in store.db.execute('SELECT payload FROM mappings ORDER BY id')]
+        if instrument is not None:
+            rows = [r for r in rows if r.get('instrument_id') == instrument]
+        if provider is not None:
+            rows = [r for r in rows if str(r.get('provider') or '').casefold() == provider.casefold()]
+        if status is not None:
+            rows = [r for r in rows if str(r.get('status') or '').casefold() == status.casefold()]
+        safe_fields = ('id', 'instrument_id', 'provider', 'provider_key', 'status', 'data_mode',
+                       'valid_from', 'valid_to', 'source_hash')
+        rows = [{k: r[k] for k in safe_fields if k in r} for r in rows]
+        for row in rows:
+            key = row.get('provider_key')
+            if isinstance(key, str) and ('?' in key or '://' in key or 'bearer ' in key.casefold()):
+                row['provider_key'] = None
+        return envelope(records=rows[offset:offset + limit], total=len(rows), limit=limit, offset=offset)
 
     @app.get('/api/v1/instruments')
     def instruments(
@@ -674,6 +731,13 @@ def create_app(path=None):
                 return acknowledge_alert_record(store, alert_id)
             except LookupError:
                 raise HTTPException(404, 'Alert not found') from None
+
+    @app.get('/api/v1/alerts/{alert_id}')
+    def alert_detail(alert_id: str):
+        result = query_unified_alerts(db_path, alert_id=alert_id, limit=1)
+        if not result['records']:
+            raise HTTPException(404, 'Alert not found')
+        return {'record': result['records'][0], 'limitations': result['limitations']}
 
     frontend = Path(__file__).resolve().parents[2] / 'frontend'
     if not frontend.is_dir():

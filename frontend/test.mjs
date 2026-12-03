@@ -211,6 +211,7 @@ let lastGet = null;
 let getRequests = [];
 let postHandler = null;
 let putHandler = null;
+let pollCallback = null;
 
 const context = {
   document: { querySelector: node, addEventListener: (name, fn) => { listeners[name] = fn; } },
@@ -239,6 +240,7 @@ const context = {
   URLSearchParams,
   AbortController,
   setTimeout,
+  setInterval: (callback) => { pollCallback = callback; return 1; },
   clearTimeout,
   Intl,
   Date,
@@ -265,6 +267,17 @@ assert.match(node('#view').innerHTML, /Watchlists/);
 assert.match(node('#view').innerHTML, /75%/);
 assert.match(node('#view').innerHTML, /Workspace workflows/);
 assert.match(node('#view').innerHTML, /Market session/);
+const requestsBeforePoll = getRequests.length;
+pollCallback();
+await settle();
+assert.ok(getRequests.length > requestsBeforePoll, 'visible read-only page should refresh');
+listeners.input({ target: { id: 'filter-search' } });
+const requestsBeforeDirtyPoll = getRequests.length;
+pollCallback();
+await settle();
+assert.equal(getRequests.length, requestsBeforeDirtyPoll, 'unsaved filters must prevent refresh');
+listeners['window:hashchange']();
+await settle();
 
 // Missing operational information must not be displayed as a healthy zero/current state.
 const savedFeed = routes['/api/v1/system/status'].feed_recovery;

@@ -116,6 +116,7 @@ def _read_alerts_from_store(
     alert_type: str | None = None,
     instrument: str | None = None,
     search: str | None = None,
+    alert_id: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> dict[str, Any]:
@@ -205,6 +206,8 @@ def _read_alerts_from_store(
     search_cf = search.casefold() if search else None
     type_cf = alert_type.casefold() if alert_type else None
     for item in items:
+        if alert_id is not None and item['id'] != alert_id:
+            continue
         if item.get('alert_type') in hidden:
             continue
         if acknowledged is not None and item['acknowledged'] != acknowledged:
@@ -254,6 +257,7 @@ def query_alerts(
     alert_type: str | None = None,
     instrument: str | None = None,
     search: str | None = None,
+    alert_id: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> dict[str, Any]:
@@ -267,6 +271,7 @@ def query_alerts(
             alert_type=alert_type,
             instrument=instrument,
             search=search,
+            alert_id=alert_id,
             limit=limit,
             offset=offset,
         )
@@ -277,6 +282,7 @@ def query_alerts(
             alert_type=alert_type,
             instrument=instrument,
             search=search,
+            alert_id=alert_id,
             limit=limit,
             offset=offset,
         )
