@@ -15,6 +15,7 @@ from argus.storage import Store
 from argus.technical_repository import _key
 from argus.providers import ProviderError
 from argus.temporal import expected_intervals
+from argus.live_normalization import upstox_candles_to_canonical
 
 
 def _utc(value):
@@ -157,7 +158,30 @@ class LiveRecoveryCoordinator:
                     self.sleep(delay)
             raise ProviderError('ENDPOINT_UNAVAILABLE','Authorized historical recovery failed') from last
 
-        return recover_gap(self.store,self.sessions,instrument_id,timeframe,fetch=fetch,as_of=now,authorized=True)
+        gap_row = self.store.db.execute("SELECT payload FROM records WHERE kind='feed_gap' AND id=?",
+                                        (_key(instrument_id,timeframe),)).fetchone()
+        if not gap_row:
+            raise ValueError('no pending gap')
+        gap = json.loads(gap_row[0])
+        start, end = self._validated_range(instrument_id, timeframe, gap['start'], gap['end'])
+        rows = fetch(instrument_id, timeframe, start, end)
+        if rows and all(isinstance(row, dict) and 'timestamp' in row and 'start' not in row for row in rows):
+            # UpstoxProvider.get_historical returns provider-normalized rows,
+            # not canonical candles. Preserve their actual retrieval time.
+            if any(row.get('instrument_key') != provider_key or row.get('timeframe') != timeframe for row in rows):
+                raise ValueError('historical provider mapping or timeframe mismatch')
+            modes = {(row.get('provenance') or {}).get('data_mode') for row in rows}
+            if len(modes) != 1:
+                raise ValueError('historical provider returned mixed data modes')
+            mode = (rows[0].get('provenance') or {}).get('data_mode')
+            mode = mode if mode in ('SYNTHETIC', 'HISTORICAL_REPLAY', 'AUTHORIZED_HISTORICAL') else 'AUTHORIZED_HISTORICAL'
+            rows = upstox_candles_to_canonical(rows, instrument_id, self.sessions, timeframe, data_mode=mode)
+            retrieved = max(_utc(row['provenance']['retrieved_at']) for row in rows)
+            if retrieved > datetime.now(timezone.utc):
+                raise ValueError('historical retrieval time is in the future')
+            now = max(now, retrieved)
+        return recover_gap(self.store,self.sessions,instrument_id,timeframe,
+                           fetch=lambda *_: rows,as_of=now,authorized=True)
 
     def recover_all(self, contexts, *, as_of, authorized=False):
         """Recover multiple (instrument_id, timeframe) contexts with bounded retries."""

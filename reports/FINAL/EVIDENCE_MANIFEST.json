@@ -2,6 +2,7 @@
   "files": [
     "CLIENT_ACTIVATION_CHECKLIST.md",
     "CLOSURE_LEDGER.json",
+    "EXECUTION_STATE.json",
     "EVIDENCE_MANIFEST.json",
     "EXTERNAL_BLOCKERS.md",
     "FINAL_ACCEPTANCE_GATES.json",
@@ -22,6 +23,7 @@
     "execution_ledger.json",
     "financial_fixture_results.json",
     "integration_results.json",
+    "integrated_adversarial_results.json",
     "restart_equivalence.json",
     "restart_run/examples.json",
     "restart_run/streaming.json",
@@ -33,5 +35,14 @@
     "uninterrupted_run/streaming.json"
   ],
   "dataset": "Synthetic database is local, ignored and reproducible via scripts/seed_demo.py",
-  "note": "Evidence covers only stated runs."
+  "artifacts": {
+    "integrated_adversarial_results.json": {
+      "sha256": "e1828b05b7c2db416117030d13d5364ed18e526a4dd293302d5968ca2ae33aa6",
+      "source_revision": null,
+      "source_revision_note": "The prior run did not record the tested source revision; it predates later scanner changes. Do not treat it as final-candidate evidence. Replace this entry after the consolidated-candidate run with that run's recorded source revision and artifact hash.",
+      "scope": "500 synthetic instruments, 2000 contexts, 27 scenarios, terminated worker and fresh-process restart; no authenticated provider verification."
+    }
+  },
+  "revision_semantics": "A recorded source revision names the already-existing commit tested before evidence-only changes. The evidence commit may be a descendant; no file claims its own containing commit hash.",
+  "note": "Evidence covers only stated runs. A null source revision means the run did not record it, not that the current HEAD was tested."
 }

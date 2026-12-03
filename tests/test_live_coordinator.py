@@ -49,6 +49,28 @@ def test_disconnect_persists_gap_and_recovery_matches_uninterrupted(tmp_path):
         assert interrupted.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0]==0
 
 
+def test_recovery_converts_provider_normalized_historical_rows(tmp_path):
+    with Store(tmp_path/'upstox.sqlite') as store:
+        sessions, rows = prepare(store)
+        row = rows[-1]
+        retrieved = datetime.fromisoformat(row['available_at'])
+        raw = {'instrument_key': 'NSE_EQ|A', 'timeframe': '1d', 'timestamp': row['start'],
+               'open': row['open'], 'high': row['high'], 'low': row['low'], 'close': row['close'],
+               'volume': row['volume'], 'adjustment_basis': row['adjustment_basis'],
+               'provenance': {'retrieved_at': retrieved.isoformat(), 'data_mode': 'SYNTHETIC'}}
+        co = coordinator(store, sessions, rows, lambda *_: [raw])
+        co.on_gap({'status': 'RECOVERY_REQUIRED', 'instrument_keys': ['NSE_EQ|A']})
+        # Provider volumes remain UNVERIFIED; they cannot establish RVOL
+        # authority merely because their wire format was normalized.
+        with pytest.raises(ValueError, match='continuous technical warm-up'):
+            co.recover('A', '1d', as_of=datetime.fromisoformat(row['available_at']), authorized=True)
+        assert store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0] == 1
+        raw['instrument_key'] = 'NSE_EQ|OTHER'
+        with pytest.raises(ValueError, match='mapping or timeframe'):
+            co.recover('A', '1d', as_of=retrieved, authorized=True)
+        assert store.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0] == 1
+
+
 def test_failed_or_incomplete_recovery_keeps_durable_stale_marker(tmp_path):
     with Store(tmp_path/'failure.sqlite') as store:
         sessions,rows=prepare(store)

@@ -420,6 +420,7 @@ function opportunitiesView(data, profiles, watchlistNames) {
     <label class="field">Result<select id="filter-opp-result">${selectOptions(['MATCH', 'NO_MATCH', 'INSUFFICIENT_DATA'], state.oppResult, 'All results')}</select></label>
     <label class="field">Lifecycle<select id="filter-opp-lifecycle">${selectOptions(['ACTIVE', 'STALE', 'EXPIRED', 'RETRACTED', 'EXPIRY_POLICY_UNSET'], state.oppLifecycle, 'All lifecycles')}</select></label>
     <label class="field">Watchlist<select id="filter-opp-watchlist">${selectOptions(watchlistNames, state.oppWatchlist, 'All instruments')}</select></label>
+    <label class="field">Add to watchlist<select id="scanner-watchlist">${selectOptions(watchlistNames, '', watchlistNames.length ? 'Choose watchlist' : 'No watchlists')}</select></label><span id="scanner-watchlist-message" class="message" role="status"></span>
     <label class="field search-field">Company or symbol<input id="filter-search" type="search" placeholder="Search name, symbol or identifier" value="${escapeHtml(state.search)}"></label>
     <label class="field">Sector<input id="filter-sector" value="${escapeHtml(state.sector)}" placeholder="All sectors"></label>
     <label class="field">Fundamental verdict<select id="filter-verdict">${selectOptions(['PASS', 'FAIL', 'INSUFFICIENT', 'UNSUPPORTED'], state.verdict, 'All verdicts')}</select></label>
@@ -428,7 +429,7 @@ function opportunitiesView(data, profiles, watchlistNames) {
     <label class="field">Freshness<select id="filter-freshness">${selectOptions(['FRESH', 'STALE', 'UNAVAILABLE'], state.freshness, 'All freshness')}</select></label>
     <label class="field">Volume confirmation<select id="filter-volume">${selectOptions(['CONFIRMED', 'UNCONFIRMED'], state.volumeConfirmation, 'All volume states')}</select></label>
     <label class="field">Minimum RVOL<input id="filter-min-rvol" type="number" min="0" step="any" value="${escapeHtml(state.minRvol)}"></label>
-    <label class="field">Sort by<select id="filter-order-by">${selectOptions([['instrument_id', 'Instrument'], ['result', 'Result'], ['lifecycle', 'Lifecycle'], ['timeframe', 'Timeframe'], ['decision_at', 'Decision time']], state.orderBy || 'instrument_id')}</select></label>
+    <label class="field">Sort by<select id="filter-order-by">${selectOptions([['instrument_id', 'Instrument'], ['symbol', 'Symbol'], ['company', 'Company'], ['sector', 'Sector'], ['price', 'Signal close'], ['score', 'Fundamental score'], ['coverage', 'Coverage'], ['rvol', 'Relative volume'], ['result', 'Result'], ['lifecycle', 'Lifecycle'], ['timeframe', 'Timeframe'], ['decision_at', 'Decision time']], state.orderBy || 'instrument_id')}</select></label>
     <label class="field">Order<select id="filter-descending">${selectOptions([['false', 'Ascending'], ['true', 'Descending']], String(state.descending))}</select></label>
     <button class="button" data-action="apply-filter">Apply filters</button><button class="button" data-action="clear-filter">Clear</button>
     <span class="results-count">${number(total, 0)} RECORDS</span>
@@ -442,7 +443,7 @@ function opportunitiesView(data, profiles, watchlistNames) {
       const frames = ['5m', '15m', '60m', '1d'].map((tf) => { const s = r.timeframe_states?.[tf]; return s ? `<td>${trendTag(s.trend?.['5/20'])} ${tag(s.freshness || 'UNAVAILABLE')}</td>` : '<td>—</td>'; }).join('');
       const crosses = (t.events || []).map((e) => [e.pair, e.direction].filter(Boolean).join(' ')).filter(Boolean).join(', ');
       const freshness = r.timeframe_states?.[r.timeframe]?.freshness || 'UNAVAILABLE';
-      return `<tr><td><a class="symbol" href="#company/${encodeURIComponent(r.instrument_id || '')}">${text(r.instrument?.symbol || r.instrument_id)}</a></td><td>${text(r.instrument?.name)}</td><td>${text(r.instrument?.sector)}</td><td class="mono">${number(t.close)}</td><td class="mono">${text(r.timeframe)}</td><td class="mono">${text(r.mode)}</td><td>${tag(r.result)}</td><td>${tag(fVerdict)}</td><td class="mono">${number(rank.score)}</td><td class="mono">${rank.coverage == null ? '—' : percent(rank.coverage)}</td>${frames}<td>${trendTag(t.trend?.['5/20'])}</td><td>${trendTag(t.trend?.['50/200'])}</td><td>${text(crosses)}</td><td class="mono">${t.rvol == null ? '—' : number(t.rvol) + '×'}</td><td>${tag(t.volume_confirmation || 'UNAVAILABLE')}</td><td class="mono">${timestamp(t.candle_end || t.available_at || r.decision_at)}</td><td>${tag(freshness)}</td><td>${tag(r.lifecycle || 'UNAVAILABLE')}</td><td><button class="button" data-action="inspect-opportunity" data-index="${idx}">Inspect explanation</button></td></tr>`;
+      return `<tr><td><a class="symbol" href="#company/${encodeURIComponent(r.instrument_id || '')}">${text(r.instrument?.symbol || r.instrument_id)}</a> <button class="button" data-action="scanner-add-watchlist" data-instrument="${escapeHtml(r.instrument_id || '')}">Add to watchlist</button></td><td>${text(r.instrument?.name)}</td><td>${text(r.instrument?.sector)}</td><td class="mono">${number(t.close)}</td><td class="mono">${text(r.timeframe)}</td><td class="mono">${text(r.mode)}</td><td>${tag(r.result)}</td><td>${tag(fVerdict)}</td><td class="mono">${number(rank.score)}</td><td class="mono">${rank.coverage == null ? '—' : percent(rank.coverage)}</td>${frames}<td>${trendTag(t.trend?.['5/20'])}</td><td>${trendTag(t.trend?.['50/200'])}</td><td>${text(crosses)}</td><td class="mono">${t.rvol == null ? '—' : number(t.rvol) + '×'}</td><td>${tag(t.volume_confirmation || 'UNAVAILABLE')}</td><td class="mono">${timestamp(t.candle_end || t.available_at || r.decision_at)}</td><td>${tag(freshness)}</td><td>${tag(r.lifecycle || 'UNAVAILABLE')}</td><td><button class="button" data-action="inspect-opportunity" data-index="${idx}">Inspect explanation</button></td></tr>`;
     }).join('')}</tbody></table></div>`
     : empty('No combined opportunities', 'Combined results appear only when the required fundamental and technical evidence is available.');
   return panel(
@@ -502,7 +503,7 @@ function detailCard(label, value) {
   return `<div class="detail-block"><small>${escapeHtml(label)}</small><strong>${text(value)}</strong></div>`;
 }
 
-function companyView(id, instrument, scanner, history, fundamentalScanner, fundamentalDetail, watchlists) {
+function companyView(id, instrument, scanner, history, fundamentalScanner, fundamentalDetail, watchlists, opportunities) {
   const lookupBar = `<div class="toolbar"><label class="field search-field">Instrument identifier<input id="company-search" value="${escapeHtml(id)}" placeholder="e.g. SYN-FIN-0000"></label><button class="button" data-action="company-search">Find instrument</button></div>`;
   const item = instrument?.record;
   const states = rowData(scanner);
@@ -523,6 +524,9 @@ function companyView(id, instrument, scanner, history, fundamentalScanner, funda
     ${detailCard('Exchange', item?.exchange || 'Unavailable')}
     ${detailCard('Listing status', item?.listing_status || 'Unverified')}
     ${detailCard('Fundamental eligibility', f?.screen?.verdict || 'Unavailable')}
+    ${detailCard('Financial coverage', f?.ranking?.coverage == null ? 'Unavailable' : percent(f.ranking.coverage))}
+    ${detailCard('Source', f?.provenance?.source || f?.source || 'Unavailable')}
+    ${detailCard('Financial evaluated at', f?.screen_evaluated_at ? timestamp(f.screen_evaluated_at) : 'Unavailable')}
   </div>`;
 
   const techDetail = states.length
@@ -559,11 +563,18 @@ function companyView(id, instrument, scanner, history, fundamentalScanner, funda
     }).join('')}</tbody></table></div>`
     : empty('No fundamental revisions', 'No fundamental observation revisions or restatements have been recorded for this instrument.');
 
+  const criteria = f?.screen?.criteria || [];
+  const explanation = criteria.length ? `<div class="table-wrap"><table><thead><tr><th>Criterion</th><th>State</th><th>Result</th><th>Reason</th></tr></thead><tbody>${criteria.map((c) => `<tr><td>${text(c.metric)}</td><td>${tag(c.state || 'UNAVAILABLE')}</td><td>${c.passed == null ? '—' : c.passed ? 'PASS' : 'FAIL'}</td><td>${text(c.reason)}</td></tr>`).join('')}</tbody></table></div>` : empty('Screening explanation unavailable', 'No criteria have been evaluated for this instrument.');
+  const oppRows = rowData(opportunities);
+  const oppView = opportunities == null ? empty('Opportunities unavailable', 'The opportunity service did not respond.', true) : oppRows.length ? `<div class="table-wrap"><table><thead><tr><th>Timeframe</th><th>Result</th><th>Lifecycle</th><th>Decision at</th></tr></thead><tbody>${oppRows.map((r) => `<tr><td>${text(r.timeframe)}</td><td>${tag(r.result || 'UNAVAILABLE')}</td><td>${tag(r.lifecycle || 'UNAVAILABLE')}</td><td>${timestamp(r.decision_at)}</td></tr>`).join('')}</tbody></table></div>` : empty('No combined opportunities', 'No combined opportunities are available for this instrument.');
+
   return `${panel('Company intelligence', 'Lookup and watchlist assignment', lookupBar + watchlistControl)}
     <div class="section-stack">${meta}</div>
     <div class="section-stack">${panel('Technical detail', 'Latest persisted states and moving averages by timeframe', techDetail)}</div>
     <div class="section-stack">${panel('Financial intelligence', 'All fundamental metrics with unit, period and validity state', financial)}</div>
     <div class="section-stack">${panel('Financial trends', 'Five-year fiscal observations where available', trendView)}</div>
+    <div class="section-stack">${panel('Screening explanation', 'Criteria and missing evidence', explanation)}</div>
+    <div class="section-stack">${panel('Combined opportunities', 'Current evaluation for this instrument', oppView)}</div>
     <div class="section-stack">${historyTable(history, false)}</div>
     <div class="section-stack">${panel('Fundamental revision history', 'Recorded financial revisions and restatements', fundHistView)}</div>`;
 }
@@ -907,7 +918,7 @@ async function render() {
     html = response.ok ? alertsView(response.data) : unavailablePage('Alerts', 'In-app alerts', 'Alerts are unavailable from the local service.');
   } else if (state.page === 'company') {
     const id = decodeURIComponent(location.hash.split('/')[1] || '');
-    const [instrument, scanner, history, fundamentalScanner, fundamentalDetail, watchlists] = id
+    const [instrument, scanner, history, fundamentalScanner, fundamentalDetail, watchlists, opportunities] = id
       ? await Promise.all([
           optional('/api/v1/instruments/' + encodeURIComponent(id)),
           optional('/api/v1/technical/scanner', { instrument: id, limit: 20 }),
@@ -915,9 +926,10 @@ async function render() {
           optional('/api/v1/fundamental/scanner', { instrument: id, limit: 500, ...replayParams }),
           optional('/api/v1/fundamental/instruments/' + encodeURIComponent(id), replayParams),
           optional('/api/v1/watchlists'),
+          optional('/api/v1/opportunities', { instrument: id, mode: 'combined', limit: 20, ...replayParams }),
         ])
-      : [null, null, null, null, null, null];
-    html = companyView(id, instrument, scanner, history, fundamentalScanner, fundamentalDetail, watchlists);
+      : [null, null, null, null, null, null, null];
+    html = companyView(id, instrument, scanner, history, fundamentalScanner, fundamentalDetail, watchlists, opportunities);
   } else if (state.page === 'health') {
     const [providers, coverage, quality] = await Promise.all([
       optional('/api/v1/providers'),
@@ -1160,28 +1172,24 @@ document.addEventListener('click', async (event) => {
     const message = $('#company-watchlist-message');
     if (!instrumentId) return;
     button.disabled = true;
-    const existingList = state.watchlistsCache.find((w) => w.name === targetName);
-    let instruments = Array.isArray(existingList?.instruments) ? [...existingList.instruments] : [];
-    if (!existingList) {
-      const latest = await optional('/api/v1/watchlists');
-      const found = rowData(latest).find((w) => w.name === targetName);
-      if (Array.isArray(found?.instruments)) instruments = [...found.instruments];
-    }
-    if (instruments.includes(instrumentId)) {
-      button.disabled = false;
-      message.textContent = `Already in ${targetName}.`;
-      return;
-    }
-    const updated = [...new Set([...instruments, instrumentId])];
-    const response = await put('/api/v1/watchlists/' + encodeURIComponent(targetName), { instruments: updated });
+    const response = await post('/api/v1/watchlists/' + encodeURIComponent(targetName) + '/instruments', { instrument_id: instrumentId });
     button.disabled = false;
     if (response.ok) {
       state.watchlist = targetName;
-      state.watchlistsCache = [...state.watchlistsCache.filter((w) => w.name !== targetName), { name: targetName, instruments: updated }];
+      state.watchlistsCache = [...state.watchlistsCache.filter((w) => w.name !== targetName), response.data];
       message.textContent = `Added to ${targetName}.`;
     } else {
       message.textContent = 'Could not update watchlist.';
     }
+  }
+  if (action === 'scanner-add-watchlist') {
+    const name = $('#scanner-watchlist')?.value;
+    const message = $('#scanner-watchlist-message');
+    if (!name) { message.textContent = 'Choose a watchlist first.'; return; }
+    button.disabled = true;
+    const response = await post('/api/v1/watchlists/' + encodeURIComponent(name) + '/instruments', { instrument_id: button.dataset.instrument });
+    button.disabled = false;
+    message.textContent = response.ok ? `Added to ${name}.` : 'Could not update watchlist.';
   }
   if (action === 'open-watchlist-opportunities') {
     state.pendingOppWatchlist = state.watchlist;

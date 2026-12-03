@@ -163,6 +163,86 @@ def test_start_without_stream_or_authorization_never_connects(tmp_path):
         assert not verified_live_health(reader, datetime(2024, 10, 10, 12, 0, tzinfo=timezone.utc))
 
 
+def test_bounded_service_driver_reconnects_and_recovers(tmp_path):
+    path = tmp_path / 'driven.sqlite'
+    with Store(path) as store:
+        sessions, rows = _prepare_history(store, count=200)
+    interval = expected_intervals(sessions, '1d', 'A')[200]
+    now = interval['end'] + timedelta(seconds=1)
+    frame = _make_ltpc_frame('NSE_EQ|A', 120, interval['start'] + timedelta(minutes=5))
+    first = _ScriptedSocket([ConnectionError('synthetic disconnect')])
+    second = _ScriptedSocket([frame])
+    sockets = [first, second]
+    provider = _FakeProvider()
+    stream = UpstoxV3Stream(provider, SuppliedProtobufDecoder(schema),
+                            connector=lambda *_: sockets.pop(0), utcnow=lambda: now, max_attempts=1)
+    service = LiveMarketService(path, sessions, timeframes=('1d',), utcnow=lambda: now)
+    with pytest.raises(ValueError, match='authorization'):
+        service.run(stream, ['NSE_EQ|A'], mapping={'NSE_EQ|A': 'A'},
+                    historical_fetch=lambda *_: [rows[200]], max_steps=2)
+    assert provider.calls == 0
+    calls = []
+    def fetch(*args):
+        calls.append(args)
+        return [rows[200]]
+    result = service.run(stream, ['NSE_EQ|A'], mapping={'NSE_EQ|A': 'A'},
+                         historical_fetch=fetch, operator_authorized=True, max_steps=2)
+    assert [step['poll_status'] for step in result['steps']] == ['FEED_ERROR', 'QUEUED']
+    assert len(calls) == 1 and provider.calls == 2
+    assert first.closed and second.closed and service.store is None
+    with Store(path) as reader:
+        assert reader.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0] == 0
+        assert read_feed_health(reader, now=now)['state'] == 'DISCONNECTED'
+        assert float(TechnicalRepository(reader, sessions).active('A', '1d')['snapshot']['close']) == rows[200]['close']
+
+
+def test_service_driver_preserves_gap_and_closes_after_recovery_failure(tmp_path):
+    path = tmp_path / 'driven_failure.sqlite'
+    with Store(path) as store:
+        sessions, rows = _prepare_history(store, count=200)
+    interval = expected_intervals(sessions, '1d', 'A')[200]
+    now = interval['end'] + timedelta(seconds=1)
+    frame = _make_ltpc_frame('NSE_EQ|A', 120, interval['start'] + timedelta(minutes=5))
+    first = _ScriptedSocket([ConnectionError('synthetic disconnect')])
+    second = _ScriptedSocket([frame])
+    sockets = [first, second]
+    stream = UpstoxV3Stream(_FakeProvider(), SuppliedProtobufDecoder(schema),
+                            connector=lambda *_: sockets.pop(0), utcnow=lambda: now, max_attempts=1)
+    service = LiveMarketService(path, sessions, timeframes=('1d',), utcnow=lambda: now)
+    with pytest.raises(ValueError, match='missing eligible intervals'):
+        service.run(stream, ['NSE_EQ|A'], mapping={'NSE_EQ|A': 'A'},
+                    historical_fetch=lambda *_: [], operator_authorized=True, max_steps=2)
+    assert first.closed and second.closed and service.store is None
+    with Store(path) as reader:
+        assert reader.db.execute("SELECT COUNT(*) FROM records WHERE kind='feed_gap'").fetchone()[0] == 1
+        assert not verified_live_health(reader, now)
+
+
+def test_driver_startup_failure_does_not_overwrite_existing_live_owner(tmp_path):
+    path = tmp_path / 'exclusive.sqlite'
+    with Store(path) as store:
+        sessions, rows = _prepare_history(store, count=200)
+    now = datetime.fromisoformat(rows[199]['available_at'])
+    first = LiveMarketService(path, sessions, timeframes=('1d',), data_mode='AUTHORIZED_LIVE', utcnow=lambda: now)
+    second = LiveMarketService(path, sessions, timeframes=('1d',), data_mode='AUTHORIZED_LIVE', utcnow=lambda: now)
+    def make_stream():
+        return UpstoxV3Stream(_FakeProvider(), SuppliedProtobufDecoder(schema),
+                              connector=lambda *_: _ScriptedSocket([]), utcnow=lambda: now, max_attempts=1)
+    try:
+        first.start(make_stream(), ['NSE_EQ|A'], mapping={'NSE_EQ|A': 'A'},
+                    historical_fetch=lambda *_: [], operator_authorized=True)
+        with Store(path) as reader:
+            before = reader.db.execute("SELECT payload FROM records WHERE kind='feed_health' AND id='current'").fetchone()[0]
+        with pytest.raises((OSError, RuntimeError)):
+            second.run(make_stream(), ['NSE_EQ|A'], mapping={'NSE_EQ|A': 'A'},
+                       historical_fetch=lambda *_: [], operator_authorized=True, max_steps=1)
+        with Store(path) as reader:
+            after = reader.db.execute("SELECT payload FROM records WHERE kind='feed_health' AND id='current'").fetchone()[0]
+        assert before == after
+    finally:
+        first.shutdown()
+
+
 def test_full_live_service_lifecycle_sampling_disconnect_recovery_and_shutdown(tmp_path):
     direct_path = tmp_path / 'direct.sqlite'
     live_path = tmp_path / 'live.sqlite'

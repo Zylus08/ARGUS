@@ -494,6 +494,11 @@ assert.equal(lastGet.searchParams.get('profile'), 'intraday');
 assert.match(node('#view').innerHTML, /Inspect explanation/);
 assert.match(node('#view').innerHTML, /Synthetic Company/);
 assert.match(node('#view').innerHTML, /5m trend/);
+assert.match(node('#view').innerHTML, /Add to watchlist/);
+node('#scanner-watchlist').value = 'Default';
+await clickAction('scanner-add-watchlist', { instrument: 'SYN1' });
+assert.equal(lastPost.url, '/api/v1/watchlists/Default/instruments');
+assert.equal(lastPost.body.instrument_id, 'SYN1');
 
 await clickAction('inspect-opportunity', { index: '0' });
 assert.match(node('#view').innerHTML, /Explanation · SYN1/);
@@ -578,6 +583,8 @@ assert.equal(fundScanReq.searchParams.get('as_of'), '2025-01-01T00:00:00Z');
 assert.match(node('#view').innerHTML, /SMA 200/);
 assert.match(node('#view').innerHTML, /promoter holding/);
 assert.match(node('#view').innerHTML, /institutional ownership/);
+assert.match(node('#view').innerHTML, /Screening explanation/);
+assert.match(node('#view').innerHTML, /Combined opportunities/);
 assert.match(node('#view').innerHTML, /Restated annual filing/);
 
 node('#company-watchlist-select').value = 'Default';
@@ -586,8 +593,8 @@ context.location.hash = '#company/SYN1';
 listeners['window:hashchange']();
 await settle();
 await clickAction('add-to-watchlist', { instrument: 'SYN1' });
-assert.equal(lastWrite.url, '/api/v1/watchlists/Default');
-assert.deepEqual(Array.from(lastWrite.body.instruments), ['SYN2', 'SYN1']);
+assert.equal(lastPost.url, '/api/v1/watchlists/Default/instruments');
+assert.equal(lastPost.body.instrument_id, 'SYN1');
 node('#replay-toggle').onclick();
 await settle();
 

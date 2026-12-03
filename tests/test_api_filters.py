@@ -291,6 +291,15 @@ def test_http_filters_sorting_pagination_coverage_quality_and_sync(tmp_path):
         assert client.get('/api/v1/opportunities', params={'min_rvol': 2.5}).json()['total'] == 0
         assert client.get('/api/v1/opportunities', params={'direction': 'BEARISH', 'watchlist': 'Focus'}).json()['total'] == 0
         assert client.get('/api/v1/opportunities', params={'min_rvol': -1}).status_code == 422
+        assert client.get('/api/v1/opportunities', params={'instrument': 'AAA'}).json()['total'] == 1
+        assert client.get('/api/v1/opportunities', params={'instrument': 'AA'}).json()['total'] == 0
+        ordered = client.get('/api/v1/opportunities', params={'order_by': 'rvol', 'descending': True}).json()
+        pages = [client.get('/api/v1/opportunities', params={'order_by': 'rvol', 'descending': True, 'limit': 1, 'offset': n}).json()['records'][0]['id'] for n in range(ordered['total'])]
+        assert pages == [row['id'] for row in ordered['records']]
+        added = client.post('/api/v1/watchlists/Focus/instruments', json={'instrument_id': 'CCC'})
+        assert added.status_code == 200 and added.json()['instruments'] == ['AAA', 'CCC']
+        assert client.post('/api/v1/watchlists/Focus/instruments', json={'instrument_id': 'CCC'}).json()['instruments'] == ['AAA', 'CCC']
+        assert client.post('/api/v1/watchlists/Unknown/instruments', json={'instrument_id': 'CCC'}).status_code == 404
         opp_id = opps_wl.json()['records'][0]['id']
 
         # Before sync, opportunity detail 404s

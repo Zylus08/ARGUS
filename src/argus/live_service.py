@@ -523,6 +523,61 @@ class LiveMarketService:
         """Alias for step(as_of=as_of)."""
         return self.step(as_of=as_of)
 
+    def run(self, stream, keys, *, mapping, historical_fetch, operator_authorized=False,
+            max_steps, should_stop=None):
+        """Drive an explicitly authorized, bounded live session and close it on exit.
+
+        A disconnect is reconnected through the stream's existing bounded retry
+        policy. Durable gaps are recovered only after a new connection is active;
+        authorized-live recovery also requires a newly received canonical event.
+        The caller may run successive bounded sessions or request an early stop.
+        """
+        if operator_authorized is not True:
+            raise ValueError('explicit operator authorization required')
+        if type(max_steps) is not int or not 1 <= max_steps <= 10000:
+            raise ValueError('max_steps must be an integer between 1 and 10000')
+        if should_stop is not None and not callable(should_stop):
+            raise ValueError('should_stop must be callable')
+        results = []
+        started_ok = False
+        try:
+            started = self.start(stream, keys, mapping=mapping, historical_fetch=historical_fetch,
+                                 operator_authorized=True)
+            started_ok = True
+            if self.stream is None or self.stream._connection is None:
+                raise RuntimeError('live stream connection unavailable')
+            for _ in range(max_steps):
+                if should_stop is not None and should_stop():
+                    break
+                result = self.step()
+                results.append(result)
+                if self.stream.recovery_callback_failed:
+                    raise RuntimeError('durable gap persistence failed')
+                if (result['poll_status'] in ('FEED_ERROR', 'BACKPRESSURE', 'DISCONNECTED')
+                        or (result['poll_status'] == 'TIMEOUT' and self.stream.state == 'STALE')):
+                    if not self.stream.reconnect(operator_authorized=True):
+                        raise RuntimeError('live stream reconnect failed')
+                    continue
+                if self.stream.state == 'STALE' and self.coordinator.feed_connected():
+                    gaps = [json.loads(row[0]) for row in self.store.db.execute(
+                        "SELECT payload FROM records WHERE kind='feed_gap' ORDER BY id")]
+                    for gap in gaps:
+                        self.reconcile_backfill(gap['instrument_id'], gap['timeframe'],
+                                                as_of=_utc(self.utcnow()), authorized=True)
+            return {'started': started, 'steps': results}
+        finally:
+            if started_ok:
+                self.shutdown()
+            else:
+                # Do not overwrite another owner's health when startup fails
+                # before this runtime has acquired authority.
+                self._drop_authority()
+                if self.stream is not None:
+                    self.stream.close()
+                if self.store is not None:
+                    self.store.close()
+                    self.store = None
+
     def reconcile_backfill(self, instrument_id, timeframe, *, as_of, authorized=False):
         try:
             return self._reconcile_backfill(instrument_id,timeframe,as_of=as_of,authorized=authorized)

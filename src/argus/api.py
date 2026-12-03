@@ -44,6 +44,10 @@ class WatchlistRename(BaseModel):
     name: str = Field(min_length=1, max_length=80)
 
 
+class WatchlistMember(BaseModel):
+    instrument_id: str = Field(min_length=1, max_length=120)
+
+
 class BacktestInput(BaseModel):
     candles: list[dict] = Field(max_length=10000)
     signals: list[dict] = Field(max_length=10000)
@@ -415,6 +419,7 @@ def create_app(path=None):
         mode: str = 'combined',
         timeframe: str | None = None,
         search: str | None = None,
+        instrument: str | None = None,
         sector: str | None = None,
         fundamental_verdict: str | None = None,
         volume_confirmation: str | None = None,
@@ -439,6 +444,7 @@ def create_app(path=None):
                 mode=mode,
                 timeframe=timeframe,
                 search=search,
+                instrument=instrument,
                 sector=sector,
                 fundamental_verdict=fundamental_verdict,
                 volume_confirmation=volume_confirmation,
@@ -568,6 +574,26 @@ def create_app(path=None):
         if not deleted:
             raise HTTPException(404, 'Watchlist not found')
         return {'deleted': True}
+
+    @app.post('/api/v1/watchlists/{name}/instruments')
+    def add_watchlist_instrument(name: str, payload: WatchlistMember):
+        instrument = payload.instrument_id.strip()
+        if not instrument:
+            raise HTTPException(422, 'Invalid instrument')
+        with Store(db_path) as store:
+            store.db.execute('BEGIN IMMEDIATE')
+            with store.transaction():
+                row = store.db.execute("SELECT payload FROM records WHERE kind='watchlist' AND id=?", (name,)).fetchone()
+                if not row:
+                    raise HTTPException(404, 'Watchlist not found')
+                value = json.loads(row[0])
+                members = set(value.get('instruments') or [])
+                members.add(instrument)
+                if len(members) > 1000:
+                    raise HTTPException(422, 'Watchlist is full')
+                value['instruments'] = sorted(members)
+                store.db.execute("UPDATE records SET payload=? WHERE kind='watchlist' AND id=?", (json.dumps(value), name))
+        return value
 
     @app.post('/api/v1/watchlists/{name}/rename')
     def rename_watchlist(name: str, payload: WatchlistRename):

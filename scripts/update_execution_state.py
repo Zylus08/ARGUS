@@ -19,7 +19,7 @@ def main():
     args=parser.parse_args()
     gates=json.loads((ROOT/'reports/FINAL/FINAL_ACCEPTANCE_GATES.json').read_text(encoding='utf-8'))['gates']
     old=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else {}
-    state={'current_git_sha':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+    state={'git_head_at_update':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
            'updated_at':datetime.now(timezone.utc).isoformat(),
            'acceptance_counts':dict(Counter(x['status'] for x in gates)),
            'outstanding_engineering_gates':[{'id':x['id'],'requirement':x['requirement'],'status':x['status']}
@@ -30,7 +30,7 @@ def main():
            'completed_tasks':list(dict.fromkeys(old.get('completed_tasks',[])+args.completed)),
            'actual_test_evidence':list(dict.fromkeys(old.get('actual_test_evidence',[])+args.evidence)),
            'next_executable_task':args.next,
-           'note':'SHA is HEAD at the time of this state update; inspect git status for uncommitted work.'}
+           'note':'git_head_at_update is the pre-existing HEAD observed when this file was written, not a claim about the commit containing this file. Inspect git status and rev-parse HEAD for the current checkout.'}
     STATE.write_text(json.dumps(state,indent=2)+'\n',encoding='utf-8')
     print(f"Updated {STATE}: {state['acceptance_counts']}")
 

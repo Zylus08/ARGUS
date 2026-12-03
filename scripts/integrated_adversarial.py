@@ -1333,6 +1333,8 @@ def run_with_process_interruption(source: Path | None, target: Path, checkpoint:
 
 
 def main() -> None:
+    source_revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    source_tree_dirty = bool(subprocess.check_output(['git', 'status', '--porcelain'], text=True).strip())
     source = Path('data/closure_demo_500.sqlite')
     source_arg = source if source.exists() else None
     started = perf_counter()
@@ -1357,6 +1359,8 @@ def main() -> None:
 
     result = {
         'status': 'PASS_FOR_TESTED_SYNTHETIC_SCENARIOS',
+        'source_revision': source_revision,
+        'source_tree_dirty_at_start': source_tree_dirty,
         'data_mode': 'SYNTHETIC',
         'source_database': str(source) if source_arg else 'seeded_synthetic_500',
         'uninterrupted': uninterrupted,

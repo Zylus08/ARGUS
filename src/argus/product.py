@@ -12,7 +12,7 @@ from argus.live_health import verified_live_health
 from argus.storage import Store
 
 _FUNDAMENTAL_ORDER_FIELDS = ('instrument_id', 'verdict', 'score', 'roe', 'roce', 'revenue_cagr', 'pe')
-_OPPORTUNITY_ORDER_FIELDS = ('instrument_id', 'timeframe', 'result', 'lifecycle', 'decision_at')
+_OPPORTUNITY_ORDER_FIELDS = ('instrument_id', 'timeframe', 'result', 'lifecycle', 'decision_at', 'symbol', 'company', 'sector', 'score', 'coverage', 'rvol', 'price')
 _VALID_RESULTS = ('MATCH', 'NO_MATCH', 'INSUFFICIENT_DATA')
 
 
@@ -143,6 +143,7 @@ def opportunities(
     mode='combined',
     timeframe=None,
     search=None,
+    instrument=None,
     sector=None,
     fundamental_verdict=None,
     volume_confirmation=None,
@@ -207,6 +208,8 @@ def opportunities(
         for row in results:
             row['instrument'] = instruments.get(row.get('instrument_id'), {})
             row['timeframe_states'] = contexts.get(row.get('instrument_id'), {})
+        if instrument:
+            results = [r for r in results if r.get('instrument_id') == instrument]
         if search:
             needle = search.casefold()
             results = [r for r in results if needle in ' '.join(str(x or '') for x in (
@@ -244,14 +247,31 @@ def opportunities(
         lf = lifecycle_filter.strip().upper()
         results = [r for r in results if str(r.get('lifecycle') or '').upper() == lf]
 
-    results.sort(
-        key=lambda row: (
-            str(row.get(order_by) or ''),
-            str(row.get('instrument_id') or ''),
-            str(row.get('timeframe') or ''),
-        ),
-        reverse=descending,
-    )
+    # A unique final tie-breaker keeps pagination deterministic for repeated
+    # opportunities on the same instrument and timeframe.
+    results.sort(key=lambda r: (str(r.get('instrument_id') or ''), str(r.get('timeframe') or ''), str(r.get('id') or '')))
+    def sort_value(row):
+        if order_by in ('symbol', 'company', 'sector'):
+            return (row.get('instrument') or {}).get({'company': 'name'}.get(order_by, order_by))
+        if order_by in ('score', 'coverage'):
+            return ((row.get('fundamental') or {}).get('ranking') or {}).get(order_by)
+        if order_by in ('rvol', 'price'):
+            return (row.get('technical') or {}).get('close' if order_by == 'price' else 'rvol')
+        return row.get(order_by)
+    present, missing = [], []
+    for row in results:
+        value = sort_value(row)
+        if order_by in ('score', 'coverage', 'rvol', 'price') and value is not None:
+            try:
+                value = Decimal(str(value))
+                if not value.is_finite(): value = None
+            except (InvalidOperation, ValueError):
+                value = None
+        elif value is not None:
+            value = str(value).casefold()
+        (present if value is not None else missing).append((value, row))
+    present.sort(key=lambda pair: pair[0], reverse=descending)
+    results = [row for _, row in present + missing]
 
     return {
         'total': len(results),
