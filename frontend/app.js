@@ -60,6 +60,7 @@ const state = {
   longTrend: '',
   direction: '',
   volumeConfirmation: '',
+  minRvol: '',
   freshness: '',
   orderBy: '',
   descending: false,
@@ -419,7 +420,14 @@ function opportunitiesView(data, profiles, watchlistNames) {
     <label class="field">Result<select id="filter-opp-result">${selectOptions(['MATCH', 'NO_MATCH', 'INSUFFICIENT_DATA'], state.oppResult, 'All results')}</select></label>
     <label class="field">Lifecycle<select id="filter-opp-lifecycle">${selectOptions(['ACTIVE', 'STALE', 'EXPIRED', 'RETRACTED', 'EXPIRY_POLICY_UNSET'], state.oppLifecycle, 'All lifecycles')}</select></label>
     <label class="field">Watchlist<select id="filter-opp-watchlist">${selectOptions(watchlistNames, state.oppWatchlist, 'All instruments')}</select></label>
-    <label class="field search-field">Instrument<input id="filter-search" type="search" placeholder="Search instrument identifier" value="${escapeHtml(state.search)}"></label>
+    <label class="field search-field">Company or symbol<input id="filter-search" type="search" placeholder="Search name, symbol or identifier" value="${escapeHtml(state.search)}"></label>
+    <label class="field">Sector<input id="filter-sector" value="${escapeHtml(state.sector)}" placeholder="All sectors"></label>
+    <label class="field">Fundamental verdict<select id="filter-verdict">${selectOptions(['PASS', 'FAIL', 'INSUFFICIENT', 'UNSUPPORTED'], state.verdict, 'All verdicts')}</select></label>
+    <label class="field">Crossover direction<select id="filter-direction">${selectOptions(['BULLISH', 'BEARISH'], state.direction, 'All directions')}</select></label>
+    <label class="field">Short trend<select id="filter-trend">${selectOptions(['BULLISH', 'BEARISH', 'NEUTRAL'], state.trend, 'All trends')}</select></label>
+    <label class="field">Freshness<select id="filter-freshness">${selectOptions(['FRESH', 'STALE', 'UNAVAILABLE'], state.freshness, 'All freshness')}</select></label>
+    <label class="field">Volume confirmation<select id="filter-volume">${selectOptions(['CONFIRMED', 'UNCONFIRMED'], state.volumeConfirmation, 'All volume states')}</select></label>
+    <label class="field">Minimum RVOL<input id="filter-min-rvol" type="number" min="0" step="any" value="${escapeHtml(state.minRvol)}"></label>
     <label class="field">Sort by<select id="filter-order-by">${selectOptions([['instrument_id', 'Instrument'], ['result', 'Result'], ['lifecycle', 'Lifecycle'], ['timeframe', 'Timeframe'], ['decision_at', 'Decision time']], state.orderBy || 'instrument_id')}</select></label>
     <label class="field">Order<select id="filter-descending">${selectOptions([['false', 'Ascending'], ['true', 'Descending']], String(state.descending))}</select></label>
     <button class="button" data-action="apply-filter">Apply filters</button><button class="button" data-action="clear-filter">Clear</button>
@@ -427,10 +435,14 @@ function opportunitiesView(data, profiles, watchlistNames) {
   </div>`;
   const drawer = renderExplanationDrawer(state.inspectedOpportunity);
   const table = records.length
-    ? `<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Timeframe</th><th>Mode</th><th>Result</th><th>Fundamental</th><th>Short trend</th><th>Long trend</th><th>RVOL</th><th>Volume</th><th>Signal time</th><th>Lifecycle</th><th>Explanation</th></tr></thead><tbody>${records.map((r, idx) => {
+    ? `<div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Company</th><th>Sector</th><th>Signal close</th><th>Timeframe</th><th>Mode</th><th>Result</th><th>Fundamental</th><th>Score</th><th>Coverage</th><th>5m trend</th><th>15m trend</th><th>1h trend</th><th>1d trend</th><th>Short trend</th><th>Long trend</th><th>Crossover</th><th>RVOL</th><th>Volume</th><th>Signal time</th><th>Freshness</th><th>Lifecycle</th><th>Explanation</th></tr></thead><tbody>${records.map((r, idx) => {
       const t = r.technical?.snapshot || r.technical || {};
       const fVerdict = r.fundamental?.screen?.verdict || r.fundamental?.verdict || 'UNAVAILABLE';
-      return `<tr><td><a class="symbol" href="#company/${encodeURIComponent(r.instrument_id || '')}">${text(r.instrument_id)}</a></td><td class="mono">${text(r.timeframe)}</td><td class="mono">${text(r.mode)}</td><td>${tag(r.result)}</td><td>${tag(fVerdict)}</td><td>${trendTag(t.trend?.['5/20'])}</td><td>${trendTag(t.trend?.['50/200'])}</td><td class="mono">${t.rvol == null ? '—' : number(t.rvol) + '×'}</td><td>${tag(t.volume_confirmation || 'UNAVAILABLE')}</td><td class="mono">${timestamp(t.candle_end || t.available_at || r.decision_at)}</td><td>${tag(r.lifecycle || 'UNAVAILABLE')}</td><td><button class="button" data-action="inspect-opportunity" data-index="${idx}">Inspect explanation</button></td></tr>`;
+      const rank = r.fundamental?.ranking || {};
+      const frames = ['5m', '15m', '60m', '1d'].map((tf) => { const s = r.timeframe_states?.[tf]; return s ? `<td>${trendTag(s.trend?.['5/20'])} ${tag(s.freshness || 'UNAVAILABLE')}</td>` : '<td>—</td>'; }).join('');
+      const crosses = (t.events || []).map((e) => [e.pair, e.direction].filter(Boolean).join(' ')).filter(Boolean).join(', ');
+      const freshness = r.timeframe_states?.[r.timeframe]?.freshness || 'UNAVAILABLE';
+      return `<tr><td><a class="symbol" href="#company/${encodeURIComponent(r.instrument_id || '')}">${text(r.instrument?.symbol || r.instrument_id)}</a></td><td>${text(r.instrument?.name)}</td><td>${text(r.instrument?.sector)}</td><td class="mono">${number(t.close)}</td><td class="mono">${text(r.timeframe)}</td><td class="mono">${text(r.mode)}</td><td>${tag(r.result)}</td><td>${tag(fVerdict)}</td><td class="mono">${number(rank.score)}</td><td class="mono">${rank.coverage == null ? '—' : percent(rank.coverage)}</td>${frames}<td>${trendTag(t.trend?.['5/20'])}</td><td>${trendTag(t.trend?.['50/200'])}</td><td>${text(crosses)}</td><td class="mono">${t.rvol == null ? '—' : number(t.rvol) + '×'}</td><td>${tag(t.volume_confirmation || 'UNAVAILABLE')}</td><td class="mono">${timestamp(t.candle_end || t.available_at || r.decision_at)}</td><td>${tag(freshness)}</td><td>${tag(r.lifecycle || 'UNAVAILABLE')}</td><td><button class="button" data-action="inspect-opportunity" data-index="${idx}">Inspect explanation</button></td></tr>`;
     }).join('')}</tbody></table></div>`
     : empty('No combined opportunities', 'Combined results appear only when the required fundamental and technical evidence is available.');
   return panel(
@@ -857,6 +869,13 @@ async function render() {
       lifecycle: state.oppLifecycle,
       watchlist: state.oppWatchlist,
       search: state.search,
+      sector: state.sector,
+      fundamental_verdict: state.verdict,
+      volume_confirmation: state.volumeConfirmation,
+      min_rvol: state.minRvol,
+      direction: state.direction,
+      trend: state.trend,
+      freshness: state.freshness,
       order_by: state.orderBy || '',
       descending: state.orderBy ? (state.descending ? 'true' : 'false') : '',
       limit: state.pageSize,
@@ -944,6 +963,7 @@ function resetFilters() {
   state.longTrend = '';
   state.direction = '';
   state.volumeConfirmation = '';
+  state.minRvol = '';
   state.freshness = '';
   state.orderBy = '';
   state.descending = false;
@@ -978,6 +998,7 @@ function readFiltersFromDom() {
   state.longTrend = $('#filter-long-trend')?.value || '';
   state.direction = $('#filter-direction')?.value || '';
   state.volumeConfirmation = $('#filter-volume')?.value || '';
+  state.minRvol = $('#filter-min-rvol')?.value || '';
   state.freshness = $('#filter-freshness')?.value || '';
   state.orderBy = $('#filter-order-by')?.value || '';
   state.descending = $('#filter-descending')?.value === 'true';

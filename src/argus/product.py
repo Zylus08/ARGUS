@@ -8,6 +8,7 @@ from argus.config import AppConfig
 from argus.fundamental import rank_quality, strict_screen
 from argus.fundamental_service import _screening_args
 from argus.opportunities import evaluate_opportunities
+from argus.live_health import verified_live_health
 from argus.storage import Store
 
 _FUNDAMENTAL_ORDER_FIELDS = ('instrument_id', 'verdict', 'score', 'roe', 'roce', 'revenue_cagr', 'pe')
@@ -142,6 +143,13 @@ def opportunities(
     mode='combined',
     timeframe=None,
     search=None,
+    sector=None,
+    fundamental_verdict=None,
+    volume_confirmation=None,
+    min_rvol=None,
+    direction=None,
+    trend=None,
+    freshness=None,
     result_filter=None,
     lifecycle_filter=None,
     watchlist=None,
@@ -165,14 +173,65 @@ def opportunities(
         raise ValueError('evaluation_at must be timezone aware')
 
     with Store(path) as db:
-        results, _ = evaluate_opportunities(
+        results, evaluation = evaluate_opportunities(
             db,
             as_of=now,
             mode=mode,
             profile=profile,
             timeframe=timeframe,
-            search=search,
+            search=None,
         )
+        instruments = {key: json.loads(payload) for key, payload in db.db.execute('SELECT id,payload FROM instruments')}
+        states = [json.loads(row[0]) for row in db.db.execute("SELECT payload FROM records WHERE kind='technical_state'")]
+        gaps = {tuple(json.loads(row[0])) for row in db.db.execute("SELECT id FROM records WHERE kind='feed_gap'")}
+        live_healthy = verified_live_health(db, now, require_owner=True)
+        contexts = {}
+        for state in states:
+            snapshot = state.get('snapshot') or {}
+            try:
+                available = datetime.fromisoformat(snapshot['available_at'].replace('Z', '+00:00'))
+                state_at = datetime.fromisoformat(state['as_of'].replace('Z', '+00:00'))
+                if available.tzinfo is None or state_at.tzinfo is None or available > now or state_at > now:
+                    continue
+                age = (now - available).total_seconds()
+            except (KeyError, TypeError, ValueError):
+                continue
+            fresh = (age <= evaluation['config'].freshness.market_seconds
+                     and evaluation['projection']['technical_projection_status'] == 'CURRENT'
+                     and (state.get('instrument_id'), state.get('timeframe')) not in gaps
+                     and (snapshot.get('data_mode') != 'AUTHORIZED_LIVE' or live_healthy))
+            contexts.setdefault(state.get('instrument_id'), {})[state.get('timeframe')] = {
+                'trend': snapshot.get('trend'), 'status': snapshot.get('status'),
+                'freshness': 'FRESH' if fresh else 'STALE', 'available_at': available.isoformat(),
+            }
+        for row in results:
+            row['instrument'] = instruments.get(row.get('instrument_id'), {})
+            row['timeframe_states'] = contexts.get(row.get('instrument_id'), {})
+        if search:
+            needle = search.casefold()
+            results = [r for r in results if needle in ' '.join(str(x or '') for x in (
+                r.get('instrument_id'), r['instrument'].get('symbol'), r['instrument'].get('name'))).casefold()]
+        if sector:
+            results = [r for r in results if str(r['instrument'].get('sector') or '').casefold() == sector.casefold()]
+        if fundamental_verdict:
+            results = [r for r in results if str(r.get('fundamental_verdict') or '').upper() == fundamental_verdict.upper()]
+        if volume_confirmation:
+            results = [r for r in results if str((r.get('technical') or {}).get('volume_confirmation') or '').upper() == volume_confirmation.upper()]
+        if direction:
+            results = [r for r in results if any(str(event.get('direction') or '').upper() == direction.upper()
+                       for event in (r.get('technical') or {}).get('events', []))]
+        if trend:
+            results = [r for r in results if str(((r.get('technical') or {}).get('trend') or {}).get('5/20') or '').upper() == trend.upper()]
+        if freshness:
+            results = [r for r in results if str((r.get('timeframe_states', {}).get(r.get('timeframe')) or {}).get('freshness') or 'UNAVAILABLE').upper() == freshness.upper()]
+        if min_rvol is not None:
+            def qualifies(row):
+                try:
+                    value = Decimal(str((row.get('technical') or {}).get('rvol')))
+                    return value.is_finite() and value >= Decimal(str(min_rvol))
+                except (InvalidOperation, ValueError):
+                    return False
+            results = [r for r in results if qualifies(r)]
         if watchlist is not None:
             wl_row = db.db.execute("SELECT payload FROM records WHERE kind='watchlist' AND id=?", (watchlist,)).fetchone()
             allowed = set(json.loads(wl_row[0]).get('instruments', [])) if wl_row else set()

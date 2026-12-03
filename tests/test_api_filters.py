@@ -276,6 +276,21 @@ def test_http_filters_sorting_pagination_coverage_quality_and_sync(tmp_path):
         assert opps_wl.status_code == 200
         assert opps_wl.json()['total'] == 1
         assert opps_wl.json()['records'][0]['instrument_id'] == 'AAA'
+        filtered = client.get('/api/v1/opportunities', params={
+            'search': 'Alpha Tech', 'sector': 'TECHNOLOGY', 'fundamental_verdict': 'PASS',
+            'volume_confirmation': 'CONFIRMED', 'min_rvol': 2.0,
+            'direction': 'BULLISH', 'trend': 'BULLISH', 'freshness': 'FRESH',
+        })
+        assert filtered.status_code == 200
+        assert filtered.json()['total'] == 1
+        record = filtered.json()['records'][0]
+        assert record['instrument']['symbol'] == 'ALPHA'
+        assert record['instrument']['name'] == 'Alpha Tech'
+        assert record['timeframe_states']['5m']['freshness'] == 'FRESH'
+        assert client.get('/api/v1/opportunities', params={'sector': 'bank'}).json()['total'] == 0
+        assert client.get('/api/v1/opportunities', params={'min_rvol': 2.5}).json()['total'] == 0
+        assert client.get('/api/v1/opportunities', params={'direction': 'BEARISH', 'watchlist': 'Focus'}).json()['total'] == 0
+        assert client.get('/api/v1/opportunities', params={'min_rvol': -1}).status_code == 422
         opp_id = opps_wl.json()['records'][0]['id']
 
         # Before sync, opportunity detail 404s
@@ -298,3 +313,22 @@ def test_http_filters_sorting_pagination_coverage_quality_and_sync(tmp_path):
         wl_alert_id = wl_alerts.json()['records'][0]['id']
         assert client.post(f'/api/v1/alerts/{wl_alert_id}/acknowledge').status_code == 200
         assert client.get('/api/v1/alerts', params={'acknowledged': True, 'alert_type': 'WATCHLIST_OPPORTUNITY'}).json()['total'] == 1
+
+
+def test_opportunity_timeframe_context_excludes_future_projection(tmp_path):
+    db_path = tmp_path / 'future_context.sqlite'
+    now = _seed_api_fixture(db_path)
+    future = (now + timedelta(days=1)).isoformat()
+    with Store(db_path) as store:
+        with store.transaction():
+            store.put_record('technical_state', 'AAA:15m', {
+                'instrument_id': 'AAA', 'timeframe': '15m', 'as_of': future,
+                'snapshot': {'available_at': future, 'trend': {'5/20': 'BEARISH'}},
+                'active_opportunities': {},
+            })
+    with TestClient(create_app(db_path), base_url='http://localhost') as client:
+        result = client.get('/api/v1/opportunities', params={'as_of': now.isoformat()})
+    assert result.status_code == 200
+    record = next(r for r in result.json()['records'] if r['instrument_id'] == 'AAA')
+    assert '5m' in record['timeframe_states']
+    assert '15m' not in record['timeframe_states']

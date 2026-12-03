@@ -469,6 +469,8 @@ routes['/api/v1/opportunities'] = {
       timeframe: '5m',
       mode: 'combined',
       strategy_profile: 'intraday',
+      instrument: { symbol: 'SYN', name: 'Synthetic Company', sector: 'Technology' },
+      timeframe_states: { '5m': { trend: { '5/20': 'BULLISH' }, freshness: 'STALE' } },
       result: 'MATCH',
       lifecycle: 'ACTIVE',
       decision_at: '2025-01-01T10:00:00Z',
@@ -490,6 +492,8 @@ node('#opportunity-profile').value = 'intraday';
 await clickAction('apply-profile');
 assert.equal(lastGet.searchParams.get('profile'), 'intraday');
 assert.match(node('#view').innerHTML, /Inspect explanation/);
+assert.match(node('#view').innerHTML, /Synthetic Company/);
+assert.match(node('#view').innerHTML, /5m trend/);
 
 await clickAction('inspect-opportunity', { index: '0' });
 assert.match(node('#view').innerHTML, /Explanation · SYN1/);
@@ -504,6 +508,13 @@ node('#filter-opp-mode').value = 'technical';
 node('#filter-opp-result').value = 'MATCH';
 node('#filter-opp-lifecycle').value = 'ACTIVE';
 node('#filter-opp-watchlist').value = 'Default';
+node('#filter-sector').value = 'Technology';
+node('#filter-verdict').value = 'PASS';
+node('#filter-volume').value = 'CONFIRMED';
+node('#filter-min-rvol').value = '2';
+node('#filter-direction').value = 'BULLISH';
+node('#filter-trend').value = 'BULLISH';
+node('#filter-freshness').value = 'FRESH';
 node('#filter-order-by').value = 'decision_at';
 node('#filter-descending').value = 'true';
 await clickAction('apply-filter');
@@ -511,6 +522,13 @@ assert.equal(lastGet.searchParams.get('mode'), 'technical');
 assert.equal(lastGet.searchParams.get('result'), 'MATCH');
 assert.equal(lastGet.searchParams.get('lifecycle'), 'ACTIVE');
 assert.equal(lastGet.searchParams.get('watchlist'), 'Default');
+assert.equal(lastGet.searchParams.get('sector'), 'Technology');
+assert.equal(lastGet.searchParams.get('fundamental_verdict'), 'PASS');
+assert.equal(lastGet.searchParams.get('volume_confirmation'), 'CONFIRMED');
+assert.equal(lastGet.searchParams.get('min_rvol'), '2');
+assert.equal(lastGet.searchParams.get('direction'), 'BULLISH');
+assert.equal(lastGet.searchParams.get('trend'), 'BULLISH');
+assert.equal(lastGet.searchParams.get('freshness'), 'FRESH');
 assert.equal(lastGet.searchParams.get('order_by'), 'decision_at');
 
 // Validation guard on missing required settings threshold

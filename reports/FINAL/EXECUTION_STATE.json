@@ -1,6 +1,6 @@
 {
-  "current_git_sha": "2cfb88f7cbc7e4795688fe70f89a67d7a1bea827",
-  "updated_at": "2026-12-02T21:17:32.650333+00:00",
+  "current_git_sha": "46d4d06b1370acbb5654dbc237f2d1a1754260d1",
+  "updated_at": "2026-12-03T05:01:32.728766+00:00",
   "acceptance_counts": {
     "PASS": 68,
     "PARTIAL": 16,
@@ -140,7 +140,7 @@
       "detail": "External evidence or client authorization unavailable."
     }
   ],
-  "current_work_package": "Opportunity scanner and remaining browser acceptance",
+  "current_work_package": "Opportunity scanner completion",
   "completed_tasks": [
     "Persisted autonomous closure directive and verified baseline commit.",
     "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
@@ -170,7 +170,8 @@
     "Added calendar-backed market session status with explicit synthetic/unverified provenance and fail-closed ambiguous or missing calendars.",
     "Verified watchlist create, add, remove, rename and delete through the browser and persisted HTTP state.",
     "Verified settings change automatically rebuilds 12 demo contexts and invalid settings are rejected; improved validation feedback.",
-    "Completed calendar-backed overview with backend-derived eligible, match and stale-instrument counts."
+    "Completed calendar-backed overview with backend-derived eligible, match and stale-instrument counts.",
+    "Added company metadata, point-in-time timeframe context and sector, verdict, crossover, trend, freshness, volume and RVOL filters to scanner."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
@@ -194,8 +195,9 @@
     "Session status and product route tests: 3 passed; frontend smoke and actual browser unavailable-calendar check passed.",
     "Calendar-backed overview: 197 Python tests and 3 subtests passed; frontend smoke and actual browser unavailable-calendar check passed.",
     "Frontend smoke passed; real browser verified settings persistence, automatic rebuild, invalid threshold error and complete watchlist lifecycle.",
-    "Full regression: 198 passed, 3 subtests, 1 deprecation warning. Real synthetic browser compared overview counts directly with HTTP services; watchlists, strategy profile and alert acknowledgement exercised."
+    "Full regression: 198 passed, 3 subtests, 1 deprecation warning. Real synthetic browser compared overview counts directly with HTTP services; watchlists, strategy profile and alert acknowledgement exercised.",
+    "Full regression: 199 tests and 3 subtests passed; scanner HTTP and actual synthetic browser filtering verified."
   ],
-  "next_executable_task": "Implement and verify missing opportunity scanner columns, sector and fundamental/technical filters, then continue company and settings acceptance.",
+  "next_executable_task": "Complete remaining scanner sorting and watchlist inclusion workflows, validate the full requested scanner acceptance, then address remaining partial frontend and service gates.",
   "note": "SHA is HEAD at the time of this state update; inspect git status for uncommitted work."
 }
