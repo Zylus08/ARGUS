@@ -1,0 +1,43 @@
+{
+  "source_revision": "34860581de783bd47dc1c8e93591d921c0a99356",
+  "mode": "SYNTHETIC",
+  "python_regression": {
+    "warnings": 1,
+    "passed": 229,
+    "subtests": 3
+  },
+  "m0_reference_tests": 3,
+  "frontend_build": "PASS",
+  "frontend_smoke": "PASS",
+  "http_smoke": "PASS",
+  "security_packaging_cli_tests": 22,
+  "browser": {
+    "workflows": [
+      "synthetic disclosure",
+      "overview",
+      "technical bullish and bearish filters",
+      "scanner filters, explanation, sorting, direct watchlist inclusion",
+      "watchlist create, add, remove, rename, delete",
+      "company metrics, ownership, criteria and financial trends",
+      "strategy profile create, apply and delete",
+      "timeframe disable and restore",
+      "weighted missing threshold",
+      "alert acknowledgement",
+      "historical replay toggle",
+      "backtest",
+      "provider health",
+      "disconnect fallback"
+    ],
+    "pages": 11,
+    "limitations": [
+      "Browser checks used a local synthetic database.",
+      "Some individual UI controls and genuine provider states were not exercised with authentic data."
+    ]
+  },
+  "adversarial": "integrated_adversarial_results.json",
+  "external_limitations": [
+    "No authenticated market feed or provider entitlement verified.",
+    "No authentic financial coverage, exchange calendar or volume semantics verified.",
+    "Usage rights and client policy approval remain external."
+  ]
+}

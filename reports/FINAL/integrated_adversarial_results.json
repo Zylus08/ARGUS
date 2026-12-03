@@ -1,11 +1,13 @@
 {
   "status": "PASS_FOR_TESTED_SYNTHETIC_SCENARIOS",
+  "source_revision": "34860581de783bd47dc1c8e93591d921c0a99356",
+  "source_tree_dirty_at_start": false,
   "data_mode": "SYNTHETIC",
   "source_database": "data\\closure_demo_500.sqlite",
   "uninterrupted": {
     "contexts": 2000,
     "digest": {
-      "canonical_hash": "9a7b70c244b7957aa7e189d9ab876fe6809eea5abc926942a482e6db185ee373",
+      "canonical_hash": "d1bcf7da8a1957f943f271e5fd5567e1f6486b00c8438cc1af508fead3118d41",
       "counts": {
         "technical_state": 2000,
         "technical_history": 4698,
@@ -24,14 +26,14 @@
       "hashes": {
         "technical_state": "a8d3ae2403dbf1aa324825bde815f3625ee244c8173248ce8c089701562a3cbc",
         "technical_history": "219788ddd3489c7bd09fc6362df080a19c461620e9969e33bcdcd448926823e4",
-        "fundamental_snapshot": "b630a509946194e6935270f0a375e04ad7643aab4bcad246a00c0f4f38e73565",
+        "fundamental_snapshot": "442bb0c90bdfda4646a92bc3c15e4e07bd5bf9ea60e69d65d5c75d8644f132ce",
         "fundamental_history": "2a4ec45da027d2a96a856fcadba4c3e02bbc5d6c7c54c288c12147d247940790",
-        "opportunity_state": "8636fba227371308dad0077f82a5ab978afeaebc800b2f255b8fa122af5a0d2c",
+        "opportunity_state": "04c3497eaf21fc919057800be235d196c1feca3769e06ebe17a4214cc411cf8a",
         "opportunity_history": "0ee6baa38ccd7b89f62ecd0c06457ec1855402cd291235c88d2d6a5791268783",
         "alert_event": "b34c6a5243f4d1a8f1a1de254522f4b482ea891c7f670efc2e24267002c2c47f",
         "alert_ack": "7d6c56a257d0fddc37636e6bebaf0ee36fd2615a638a2975175a5be179dd1682",
-        "settings": "1c73383dc69f3af78d45fa57cb50f0d768b1e4f7ec40d30b92d0ef5d3d5a1cac",
-        "settings_version": "ac90ff209aa9142785c55ee6ab9ffa4bc46c23671fb6a8c2c88d63047a042c29",
+        "settings": "fc581cc2d9860c520288eee7a80ae5045fa6c572f004072ac7f80131eb35b451",
+        "settings_version": "2b3a154856f0e119ba288ce347af75c791eefe54bc336c6166820fbd1fb6968d",
         "settings_history": "b9e10cd0868c79ba75d3e343ce4f1a9d3da4f6f83390ae1a0e8f391f3f999f7f",
         "candles": "f1bc0ef18d2c24e695199e2d38db65dced482e54b5e55a031ae83a9be90918d3",
         "revised_candles": "458dd2f1dac9de4bbd501327b8c515186d2c2f9509bde7426368e142c633bb22"
@@ -165,7 +167,7 @@
   "interrupted": {
     "contexts": 2000,
     "digest": {
-      "canonical_hash": "9a7b70c244b7957aa7e189d9ab876fe6809eea5abc926942a482e6db185ee373",
+      "canonical_hash": "d1bcf7da8a1957f943f271e5fd5567e1f6486b00c8438cc1af508fead3118d41",
       "counts": {
         "technical_state": 2000,
         "technical_history": 4698,
@@ -184,14 +186,14 @@
       "hashes": {
         "technical_state": "a8d3ae2403dbf1aa324825bde815f3625ee244c8173248ce8c089701562a3cbc",
         "technical_history": "219788ddd3489c7bd09fc6362df080a19c461620e9969e33bcdcd448926823e4",
-        "fundamental_snapshot": "b630a509946194e6935270f0a375e04ad7643aab4bcad246a00c0f4f38e73565",
+        "fundamental_snapshot": "442bb0c90bdfda4646a92bc3c15e4e07bd5bf9ea60e69d65d5c75d8644f132ce",
         "fundamental_history": "2a4ec45da027d2a96a856fcadba4c3e02bbc5d6c7c54c288c12147d247940790",
-        "opportunity_state": "8636fba227371308dad0077f82a5ab978afeaebc800b2f255b8fa122af5a0d2c",
+        "opportunity_state": "04c3497eaf21fc919057800be235d196c1feca3769e06ebe17a4214cc411cf8a",
         "opportunity_history": "0ee6baa38ccd7b89f62ecd0c06457ec1855402cd291235c88d2d6a5791268783",
         "alert_event": "b34c6a5243f4d1a8f1a1de254522f4b482ea891c7f670efc2e24267002c2c47f",
         "alert_ack": "7d6c56a257d0fddc37636e6bebaf0ee36fd2615a638a2975175a5be179dd1682",
-        "settings": "1c73383dc69f3af78d45fa57cb50f0d768b1e4f7ec40d30b92d0ef5d3d5a1cac",
-        "settings_version": "ac90ff209aa9142785c55ee6ab9ffa4bc46c23671fb6a8c2c88d63047a042c29",
+        "settings": "fc581cc2d9860c520288eee7a80ae5045fa6c572f004072ac7f80131eb35b451",
+        "settings_version": "2b3a154856f0e119ba288ce347af75c791eefe54bc336c6166820fbd1fb6968d",
         "settings_history": "b9e10cd0868c79ba75d3e343ce4f1a9d3da4f6f83390ae1a0e8f391f3f999f7f",
         "candles": "f1bc0ef18d2c24e695199e2d38db65dced482e54b5e55a031ae83a9be90918d3",
         "revised_candles": "458dd2f1dac9de4bbd501327b8c515186d2c2f9509bde7426368e142c633bb22"
@@ -329,7 +331,7 @@
     "scenario_outcomes_match": true,
     "temp_dir_cleaned": true
   },
-  "elapsed_seconds": 470.493,
+  "elapsed_seconds": 706.91,
   "scenarios_covered": [
     "01_duplicate_market_event",
     "02_duplicate_completed_candle",

@@ -32,14 +32,15 @@
     "synthetic_fundamentals_500.png",
     "synthetic_replay_opportunities.png",
     "uninterrupted_run/examples.json",
-    "uninterrupted_run/streaming.json"
+    "uninterrupted_run/streaming.json",
+    "final_candidate_verification.json"
   ],
   "dataset": "Synthetic database is local, ignored and reproducible via scripts/seed_demo.py",
   "artifacts": {
     "integrated_adversarial_results.json": {
-      "sha256": "e1828b05b7c2db416117030d13d5364ed18e526a4dd293302d5968ca2ae33aa6",
-      "source_revision": null,
-      "source_revision_note": "The prior run did not record the tested source revision; it predates later scanner changes. Do not treat it as final-candidate evidence. Replace this entry after the consolidated-candidate run with that run's recorded source revision and artifact hash.",
+      "sha256": "6e1f9ca4584fe27467d83899f494416de835696ebc69fd5a3b0834470e171505",
+      "source_revision": "34860581de783bd47dc1c8e93591d921c0a99356",
+      "source_revision_note": "Recorded by the workload on a clean source tree; later changes add read interfaces, polling and metric filters.",
       "scope": "500 synthetic instruments, 2000 contexts, 27 scenarios, terminated worker and fresh-process restart; no authenticated provider verification."
     }
   },
