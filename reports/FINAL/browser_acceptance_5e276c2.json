@@ -1,0 +1,116 @@
+{
+  "revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+  "tested_at_utc": "2026-12-04T06:19:14.0273490Z",
+  "worktree_clean": true,
+  "app_module": "E:\\ARGUS\\data\\client-certification-5e276c2\\src\\argus\\api.py",
+  "browser_results": {
+    "workflow": {
+      "browser": "158.0.8127.89",
+      "origin": "http://127.0.0.1:18764",
+      "proven": [
+        "startup, overview, synthetic disclosure and replay",
+        "watchlist creation",
+        "opportunity sorting, pagination, filtering, explanation and watchlist inclusion",
+        "watchlist rename, browser reload, remove, and delete",
+        "technical timeframe selection",
+        "financial groups, ranges, missing-state, category, coverage, sector and freshness",
+        "company liquidity, ownership denominators, beta and six positioned financial series",
+        "settings validation, financial threshold, beta, cap, criteria, reload, history and automatic synchronization",
+        "strategy profile create and select",
+        "alert acknowledgement, signal corrections and retractions, provider and data coverage",
+        "technical backtest and trade log",
+        "restore initial settings and check network and browser errors"
+      ],
+      "expectedFailures": [
+        "PUT /settings 422"
+      ],
+      "unexpectedFailures": [],
+      "exceptions": []
+    },
+    "complete_company": {
+      "id": "SYN-FIN-0001",
+      "groups": [
+        "FR-F01",
+        "FR-F02",
+        "FR-F03",
+        "FR-F04",
+        "FR-F05",
+        "FR-F06",
+        "FR-F07",
+        "FR-F08",
+        "FR-F09",
+        "FR-F10",
+        "FR-F11",
+        "FR-F12",
+        "FR-F13",
+        "FR-F14",
+        "FR-F15",
+        "FR-F16",
+        "FR-F17",
+        "FR-F18",
+        "FR-F19",
+        "FR-F20"
+      ],
+      "availableMetricCells": 17,
+      "validHistoryPoints": 18,
+      "missingComparison": {
+        "id": "SYN-FIN-0000",
+        "series": "quarterly.debt",
+        "points": [
+          {
+            "label": "FY2025 Q1",
+            "state": "MISSING",
+            "value": null
+          }
+        ]
+      },
+      "assetHashes": {
+        "app.js?v=11": "c69256bb7f1b3db1fa3498764bc13e317ab5726b50069fcfa3da77f2682da64a",
+        "style.css?v=11": "9bd533bf22fbfadfb376f85f24ace88e3057da043167f0f8a9edb529665d1cc3",
+        "index.html": "637d0a87702f492f605503a62de00a38e89f140224b35bc9f1338b62481e03bd"
+      }
+    }
+  },
+  "fixture": {
+    "financial_instruments": 42,
+    "revision_and_trade_instruments": 2,
+    "replay_as_of": "2025-01-01T00:00:00Z",
+    "base_candles": 34030,
+    "synthetic_only": true
+  },
+  "launch": "ARGUS_DB_PATH=isolated seed.sqlite; PYTHONPATH=checkout src; .venv/Scripts/python.exe -m uvicorn argus.api:app --host 127.0.0.1 --port 18764 --no-access-log",
+  "static_hashes_confirmed": true,
+  "tested_source": [
+    {
+      "path": "frontend/app.js",
+      "sha256": "c69256bb7f1b3db1fa3498764bc13e317ab5726b50069fcfa3da77f2682da64a"
+    },
+    {
+      "path": "frontend/style.css",
+      "sha256": "9bd533bf22fbfadfb376f85f24ace88e3057da043167f0f8a9edb529665d1cc3"
+    },
+    {
+      "path": "frontend/index.html",
+      "sha256": "637d0a87702f492f605503a62de00a38e89f140224b35bc9f1338b62481e03bd"
+    },
+    {
+      "path": "src/argus/api.py",
+      "sha256": "c22b93aa52f9ec59bbf9e404df4ff076a26c88a6c992797bcf81e6a6cf7c85e6"
+    }
+  ],
+  "harness": [
+    {
+      "path": "scripts/browser_acceptance.js",
+      "sha256": "980500d21f50fee449e1d1f6342f3a2a14954b6c4fe21d747882d7e88dfa4f41"
+    },
+    {
+      "path": "scripts/browser_acceptance_seed.py",
+      "sha256": "bd89c87b303424e7f7f02af2c17a54229dd232d9e6c2486b3de822e95c892704"
+    }
+  ],
+  "screenshots": [
+    "company-complete-annual.png",
+    "company-complete-quarterly.png",
+    "company-missing-quarterly.png"
+  ]
+}
