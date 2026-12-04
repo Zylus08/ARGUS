@@ -15,7 +15,7 @@ def _technical_policy(config):
 def _screening_policy(config):
     return (config.screening, config.fundamental_policies, config.ranking,
             config.sector_profiles, config.strategies, config.freshness,
-            config.data_mode, config.provider, config.calendar_policy)
+            config.data_mode, config.provider, config.calendar_policy, config.beta, config.market_cap)
 
 
 def save_settings(store, config):

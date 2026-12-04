@@ -1,0 +1,681 @@
+{
+  "schema_version": 1,
+  "requirements_version": "2026-12-03",
+  "runtime_registry": "src/argus/metric_registry.py",
+  "runtime_api": "GET /api/v1/fundamental/metrics",
+  "mandatory_groups": [
+    {
+      "id": "FR-F01",
+      "name": "Market capitalisation",
+      "metrics": [
+        "market_cap"
+      ],
+      "source_fields": [
+        "market_cap_reported",
+        "outstanding_equity_shares",
+        "price_per_share"
+      ],
+      "definition": "Total eligible equity shares × compatible price, or documented total market capitalisation.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.1",
+      "display_unit": "INR crore and INR",
+      "acceptance_rule": "Require consistent dates, share classes and adjustments. Classify total capitalisation using explicit saved cutoffs.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F02",
+      "name": "Stock P/E",
+      "metrics": [
+        "pe"
+      ],
+      "source_fields": [
+        "pe_reported",
+        "price_per_share",
+        "diluted_ttm_eps"
+      ],
+      "definition": "Compatible price divided by positive EPS, with explicit earnings horizon.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.2",
+      "display_unit": "ratio",
+      "acceptance_rule": "Require positive comparable EPS. Retain reported methodology and effective time.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F03",
+      "name": "Sector P/E",
+      "metrics": [
+        "sector_pe",
+        "pe_relative_to_sector"
+      ],
+      "source_fields": [
+        "sector_pe",
+        "pe"
+      ],
+      "definition": "Dated sector benchmark with compatible methodology. Relative P/E is stock P/E divided by sector P/E.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.3",
+      "display_unit": "ratio",
+      "acceptance_rule": "Retain sector identity, source, time and methodology. Relative valuation requires comparison-compatible issuer and sector P/E.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "metric_definitions": {
+        "sector_pe": {
+          "unit": "ratio",
+          "methodology": "Sector valuation benchmark as reported, with identifiable methodology and effective time."
+        },
+        "pe_relative_to_sector": {
+          "unit": "ratio",
+          "methodology": "Compatible stock P/E divided by sector P/E."
+        }
+      }
+    },
+    {
+      "id": "FR-F04",
+      "name": "Price to book",
+      "metrics": [
+        "price_to_book"
+      ],
+      "source_fields": [
+        "price_to_book_reported",
+        "price_per_share",
+        "book_value_per_share",
+        "common_equity",
+        "outstanding_equity_shares"
+      ],
+      "definition": "Compatible price divided by positive common book value per share.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.4",
+      "display_unit": "ratio",
+      "acceptance_rule": "Require positive common book value per share. Validate share count, period and basis when deriving book value.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F05",
+      "name": "Dividend yield",
+      "metrics": [
+        "dividend_yield"
+      ],
+      "source_fields": [
+        "dividend_yield_reported",
+        "ttm_cash_dividends_per_share",
+        "price_per_share"
+      ],
+      "definition": "Complete trailing cash dividends per share divided by compatible price, expressed as a percentage.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.5",
+      "display_unit": "percent",
+      "acceptance_rule": "Require a complete trailing window and compatible adjustments. Preserve confirmed zero separately from absent or incomplete coverage.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F06",
+      "name": "Return on equity",
+      "metrics": [
+        "roe"
+      ],
+      "source_fields": [
+        "net_income_common",
+        "common_equity"
+      ],
+      "definition": "Net income attributable to common equity divided by average common equity.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.6",
+      "display_unit": "percent",
+      "acceptance_rule": "Require positive comparable average common equity. Report any alternate verified provider methodology.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F07",
+      "name": "Return on capital employed",
+      "metrics": [
+        "roce"
+      ],
+      "source_fields": [
+        "ebit",
+        "total_assets",
+        "current_liabilities"
+      ],
+      "definition": "EBIT divided by average total assets less current liabilities.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.7",
+      "display_unit": "percent",
+      "acceptance_rule": "Use comparable opening and closing capital employed and a positive denominator.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F08",
+      "name": "Debt to equity",
+      "metrics": [
+        "debt_to_equity"
+      ],
+      "source_fields": [
+        "interest_bearing_debt",
+        "short_term_borrowings",
+        "long_term_borrowings",
+        "current_maturities",
+        "total_equity"
+      ],
+      "definition": "Interest-bearing financial debt divided by positive compatible common equity.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.8",
+      "display_unit": "ratio",
+      "acceptance_rule": "Use compatible equity and explicitly defined financial debt. Derive debt only from confirmed non-overlapping components.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F09",
+      "name": "Three-year revenue",
+      "metrics": [
+        "annual.revenue"
+      ],
+      "source_fields": [
+        "revenue"
+      ],
+      "definition": "Revenue for the three latest comparable fiscal-year slots.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "10.1",
+      "display_unit": "reported currency / normalized scale",
+      "acceptance_rule": "Leave a missing fiscal slot visible. Report comparable changes, revisions and coverage.",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F10",
+      "name": "Three-year profit",
+      "metrics": [
+        "annual.net_profit"
+      ],
+      "source_fields": [
+        "net_profit"
+      ],
+      "definition": "Net profit for the three latest comparable fiscal-year slots.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "10.1",
+      "display_unit": "reported currency / normalized scale",
+      "acceptance_rule": "Leave a missing fiscal slot visible. Report comparable changes, revisions and coverage.",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F11",
+      "name": "Three-year debt",
+      "metrics": [
+        "annual.debt"
+      ],
+      "source_fields": [
+        "interest_bearing_debt",
+        "short_term_borrowings",
+        "long_term_borrowings",
+        "current_maturities"
+      ],
+      "definition": "Interest-bearing debt at the three latest comparable fiscal-year ends.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "10.1",
+      "display_unit": "reported currency / normalized scale",
+      "acceptance_rule": "Use fiscal-year-end balances. Leave a missing fiscal slot visible.",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F12",
+      "name": "Three-quarter revenue",
+      "metrics": [
+        "quarterly.revenue"
+      ],
+      "source_fields": [
+        "revenue"
+      ],
+      "definition": "Standalone revenue flows for the three latest comparable fiscal-quarter slots.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "10.2",
+      "display_unit": "reported currency / normalized scale",
+      "acceptance_rule": "Use discrete flows or derive them from compatible cumulative endpoints. Leave the missing quarter visible.",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F13",
+      "name": "Three-quarter profit",
+      "metrics": [
+        "quarterly.net_profit"
+      ],
+      "source_fields": [
+        "net_profit"
+      ],
+      "definition": "Standalone net profit flows for the three latest comparable fiscal-quarter slots.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "10.2",
+      "display_unit": "reported currency / normalized scale",
+      "acceptance_rule": "Use discrete flows or derive them from compatible cumulative endpoints. Leave the missing quarter visible.",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F14",
+      "name": "Three-quarter debt",
+      "metrics": [
+        "quarterly.debt"
+      ],
+      "source_fields": [
+        "interest_bearing_debt",
+        "short_term_borrowings",
+        "long_term_borrowings",
+        "current_maturities"
+      ],
+      "definition": "Interest-bearing debt at each of the three latest comparable quarter ends.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "10.2",
+      "display_unit": "reported currency / normalized scale",
+      "acceptance_rule": "Use a verified stock observation at each quarter end. Leave a missing quarter visible.",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F15",
+      "name": "Interest coverage",
+      "metrics": [
+        "interest_coverage"
+      ],
+      "source_fields": [
+        "ebit",
+        "interest_expense"
+      ],
+      "definition": "Comparable EBIT divided by positive interest expense.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.9",
+      "display_unit": "ratio",
+      "acceptance_rule": "Retain negative EBIT when meaningful and with a positive interest denominator. Qualify missing or incompatible expense inputs.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F16",
+      "name": "Liquidity",
+      "metrics": [
+        "current_ratio",
+        "quick_ratio"
+      ],
+      "source_fields": [
+        "current_assets",
+        "current_liabilities",
+        "cash_and_equivalents",
+        "short_term_marketable_investments",
+        "eligible_receivables"
+      ],
+      "definition": "Current assets or eligible quick assets divided by current liabilities.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.10",
+      "display_unit": "ratio",
+      "acceptance_rule": "Require compatible balance-sheet period and a positive liability denominator. Default to current ratio for presentation.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "metric_definitions": {
+        "current_ratio": {
+          "unit": "ratio",
+          "methodology": "Current assets divided by positive current liabilities."
+        },
+        "quick_ratio": {
+          "unit": "ratio",
+          "methodology": "The sum of cash and equivalents, short-term marketable investments and eligible receivables divided by positive current liabilities."
+        }
+      }
+    },
+    {
+      "id": "FR-F17",
+      "name": "PEG",
+      "metrics": [
+        "peg"
+      ],
+      "source_fields": [
+        "pe",
+        "forecast_eps_growth_percent"
+      ],
+      "definition": "Compatible positive P/E divided by meaningful positive EPS growth in percentage points.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.11",
+      "display_unit": "ratio",
+      "acceptance_rule": "Require positive P/E and EPS growth with a disclosed horizon. Retain whether the input is trailing or forecast.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F18",
+      "name": "Promoter holding",
+      "metrics": [
+        "promoter_holding"
+      ],
+      "source_fields": [
+        "promoter_holding"
+      ],
+      "definition": "Reported promoter-group ownership as a percentage of outstanding shares.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.12",
+      "display_unit": "percent",
+      "acceptance_rule": "Require a defined promoter-group category and outstanding-share base for the reported period.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ]
+    },
+    {
+      "id": "FR-F19",
+      "name": "Promoter pledging",
+      "metrics": [
+        "promoter_pledging",
+        "promoter_pledging_outstanding"
+      ],
+      "source_fields": [
+        "promoter_pledging",
+        "promoter_pledging_outstanding",
+        "pledged_promoter_shares",
+        "promoter_held_shares",
+        "outstanding_equity_shares"
+      ],
+      "definition": "Pledged promoter shares divided by promoter-held shares or total outstanding shares, reported separately.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.13",
+      "display_unit": "percent",
+      "acceptance_rule": "Report both denominators distinctly. Provisional display preference is promoter-held shares. Preserve explicit known zero only.",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "metric_definitions": {
+        "promoter_pledging": {
+          "unit": "percent",
+          "methodology": "Pledged promoter share count times 100 divided by promoter-held share count."
+        },
+        "promoter_pledging_outstanding": {
+          "unit": "percent",
+          "methodology": "Pledged promoter share count times 100 divided by total outstanding equity share count."
+        }
+      }
+    },
+    {
+      "id": "FR-F20",
+      "name": "Stock beta",
+      "metrics": [
+        "beta"
+      ],
+      "source_fields": [
+        "stock_adjusted_close",
+        "benchmark_adjusted_close",
+        "market_session"
+      ],
+      "definition": "Covariance of aligned stock and benchmark daily simple returns divided by benchmark return variance.",
+      "mandatory_for_display": true,
+      "eligibility": "CONFIGURABLE",
+      "directive_section": "9.14",
+      "display_unit": "ratio",
+      "acceptance_rule": "Align consecutive daily simple-return intervals on verified common sessions. Require a compatible adjustment basis, sufficient overlap and positive benchmark variance.",
+      "implementation": [
+        "src/argus/market_risk.py",
+        "src/argus/fundamental_service.py"
+      ]
+    }
+  ],
+  "supplementary_groups": [
+    {
+      "id": "FR-S01",
+      "name": "Revenue CAGR over three and five years",
+      "metrics": [
+        "revenue_cagr_3y",
+        "revenue_cagr_5y"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Require four or six comparable annual endpoints.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S02",
+      "name": "Profit CAGR over three and five years",
+      "metrics": [
+        "profit_cagr_3y",
+        "profit_cagr_5y"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Require positive comparable endpoints and compatible fiscal schedules.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S03",
+      "name": "EPS growth and CAGR",
+      "metrics": [
+        "eps_growth",
+        "eps_cagr"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Local growth uses eligible historical diluted EPS. PEG uses a separately identified growth horizon.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S04",
+      "name": "Operating profit margin",
+      "metrics": [
+        "operating_profit_margin"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Operating profit divided by positive compatible revenue.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S05",
+      "name": "Net profit margin",
+      "metrics": [
+        "net_profit_margin"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Net profit divided by positive compatible revenue.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S06",
+      "name": "Operating cash flow",
+      "metrics": [
+        "operating_cash_flow"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Read the applicable cash-flow statement observation with its original provenance.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S07",
+      "name": "Free cash flow",
+      "metrics": [
+        "free_cash_flow"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Operating cash flow minus separately observed capital expenditure outflow.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S08",
+      "name": "Institutional ownership including FII and DII",
+      "metrics": [
+        "institutional_ownership",
+        "fii_holding",
+        "dii_holding"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Track distinct categories with explicit definitions and denominator.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S09",
+      "name": "Promoter holding changes",
+      "metrics": [
+        "ownership_trends.promoter_holding"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Observed quarterly series is available. A separate verified change calculation is absent.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S10",
+      "name": "Institutional holding changes",
+      "metrics": [
+        "ownership_trends.institutional_ownership"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Observed quarterly series is available. A separate verified change calculation is absent.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S11",
+      "name": "EV/EBITDA",
+      "metrics": [
+        "ev_ebitda"
+      ],
+      "status": "NOT_IMPLEMENTED",
+      "scope": "Public Upstox key ratios include EV/EBITDA. The canonical calculation and evidence contract are pending.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S12",
+      "name": "Return on assets",
+      "metrics": [
+        "roa"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Net profit divided by average compatible total assets.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S13",
+      "name": "Piotroski F-score",
+      "metrics": [],
+      "status": "NOT_IMPLEMENTED",
+      "scope": "No validated nine-component result is available.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S14",
+      "name": "Dividend payout ratio",
+      "metrics": [],
+      "status": "NOT_IMPLEMENTED",
+      "scope": "No verified mapping of comparable payouts and earnings is available.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S15",
+      "name": "Cash conversion ratio",
+      "metrics": [
+        "cash_conversion"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Operating cash flow divided by positive compatible net profit.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S16",
+      "name": "Historical annualised volatility",
+      "metrics": [
+        "annualized_volatility"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Daily simple-return sample standard deviation annualised with the square root of 252.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S17",
+      "name": "52-week high and low",
+      "metrics": [
+        "52_week_high",
+        "52_week_low"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Extrema from eligible adjusted daily highs and lows, with explicit interval coverage.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    }
+  ],
+  "required_observation_metadata": [
+    "source",
+    "source_kind or data_mode",
+    "basis",
+    "unit",
+    "currency when monetary",
+    "period_end",
+    "period_start where applicable",
+    "available_at",
+    "retrieved_at where supplied",
+    "revision",
+    "semantics_verified",
+    "calculation-specific methodology where applicable"
+  ],
+  "required_computed_metadata": [
+    "metric identity",
+    "display name",
+    "definition",
+    "source fields",
+    "value",
+    "unit",
+    "currency where applicable",
+    "reporting period",
+    "basis",
+    "available_at",
+    "computed_at",
+    "inputs and provenance",
+    "methodology",
+    "state",
+    "freshness",
+    "coverage",
+    "sector_applicability",
+    "input revisions",
+    "effective policy version where applicable",
+    "reason"
+  ],
+  "interpretation": [
+    "Value and state must be read together. A missing value is null.",
+    "INF or a sentinel ratio is never a substitute for a zero denominator.",
+    "A complete verified zero amount is a valid observation where the definition permits it.",
+    "Eligibility policy is configurable and independent of disclosure in the company view.",
+    "Fixture provenance, operator import, provider reports and local derivations remain identifiable."
+  ]
+}

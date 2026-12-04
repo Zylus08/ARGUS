@@ -1,0 +1,386 @@
+{
+  "requirements_version": "2026-12-03",
+  "provider": "upstox",
+  "evidence_type": "public_documentation_and_offline_contracts",
+  "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+  "docs": {
+    "profile": "https://upstox.com/developer/api-documentation/get-company-profile/",
+    "ratios": "https://upstox.com/developer/api-documentation/get-key-ratios/",
+    "income": "https://upstox.com/developer/api-documentation/get-income-statement/",
+    "balance": "https://upstox.com/developer/api-documentation/get-balance-sheet/",
+    "cash_flow": "https://upstox.com/developer/api-documentation/get-cash-flow/",
+    "holdings": "https://upstox.com/developer/api-documentation/get-share-holdings/",
+    "corporate_actions": "https://upstox.com/developer/api-documentation/get-corporate-actions/",
+    "historical": "https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/"
+  },
+  "common_requirements": [
+    "Verify entitlement and written rights before authenticated retrieval, storage, display, or export.",
+    "Retention of the original source and explicit availability, revision, statement basis and units is required. The public example payloads do not establish publish-time or revision coverage.",
+    "Documented values and fields are separate from authenticated sample coverage. No authentic data or access token was used."
+  ],
+  "parameters": [
+    {
+      "id": "FR-F01",
+      "capability": "PARTIAL",
+      "docs": [
+        "profile",
+        "historical"
+      ],
+      "documented": "The profile supplies sector market capitalisation. Historical candles describe prices.",
+      "missing_or_verify": [
+        "issuer total equity market cap or eligible outstanding issuer shares",
+        "compatible price and outstanding-share dates, scope and adjustment basis"
+      ],
+      "metrics": [
+        "market_cap"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F02",
+      "capability": "DOCUMENTED_DIRECT",
+      "docs": [
+        "ratios",
+        "income",
+        "historical"
+      ],
+      "documented": "Key ratios supply company P/E. The annual detailed income example has diluted EPS.",
+      "missing_or_verify": [
+        "reported P/E effective time and earnings methodology",
+        "compatible point-in-time diluted trailing twelve-month EPS for local derivation",
+        "corporate-action adjustment basis"
+      ],
+      "metrics": [
+        "pe"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F03",
+      "capability": "DOCUMENTED_DIRECT",
+      "docs": [
+        "ratios",
+        "profile"
+      ],
+      "documented": "The P/E ratio row has a sector benchmark value. Profile supplies a sector label.",
+      "missing_or_verify": [
+        "benchmark sector linkage and methodology",
+        "effective time",
+        "compatible comparison with issuer P/E"
+      ],
+      "metrics": [
+        "sector_pe",
+        "pe_relative_to_sector"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F04",
+      "capability": "DOCUMENTED_DIRECT",
+      "docs": [
+        "ratios",
+        "balance",
+        "historical"
+      ],
+      "documented": "Key ratios supply company P/B.",
+      "missing_or_verify": [
+        "reported P/B effective time and common-book methodology",
+        "compatible common equity per share or common equity and share count for local derivation"
+      ],
+      "metrics": [
+        "price_to_book"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F05",
+      "capability": "PARTIAL",
+      "docs": [
+        "corporate_actions",
+        "historical"
+      ],
+      "documented": "Corporate actions contain dividend amounts and ex-date details.",
+      "missing_or_verify": [
+        "authoritative complete trailing cash dividends per share window, including evidence for confirmed zero",
+        "consistent split and other corporate-action treatment"
+      ],
+      "metrics": [
+        "dividend_yield"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F06",
+      "capability": "DOCUMENTED_DIRECT",
+      "docs": [
+        "ratios",
+        "income",
+        "balance"
+      ],
+      "documented": "Key ratios supply company ROE using an equity denominator in the public definition.",
+      "missing_or_verify": [
+        "reported denominator and effective time",
+        "net income attributable to common equity plus compatible opening and closing common equity for local derivation"
+      ],
+      "metrics": [
+        "roe"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F07",
+      "capability": "DOCUMENTED_DIRECT",
+      "docs": [
+        "ratios",
+        "income",
+        "balance"
+      ],
+      "documented": "Key ratios supply company ROCE. The balance-sheet detail documents total assets and current liabilities.",
+      "missing_or_verify": [
+        "reported capital-employed definition and effective time",
+        "compatible attributable EBIT and opening and closing capital-employed inputs for local derivation"
+      ],
+      "metrics": [
+        "roce"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F08",
+      "capability": "PARTIAL",
+      "docs": [
+        "balance"
+      ],
+      "documented": "Balance-sheet examples include liabilities and an equity line.",
+      "missing_or_verify": [
+        "non-overlapping interest-bearing short-term borrowing, long-term borrowing and current maturities, or a defined interest-bearing total",
+        "compatible equity and monetary unit"
+      ],
+      "metrics": [
+        "debt_to_equity"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F09",
+      "capability": "DOCUMENTED_DIRECT",
+      "docs": [
+        "income"
+      ],
+      "documented": "Annual revenue history is a summary income-statement category.",
+      "missing_or_verify": [
+        "publication and revision timestamps",
+        "comparable consecutive fiscal periods, scope and unit"
+      ],
+      "metrics": [
+        "annual.revenue"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F10",
+      "capability": "DOCUMENTED_DIRECT",
+      "docs": [
+        "income"
+      ],
+      "documented": "Annual net profit history is a summary income-statement category.",
+      "missing_or_verify": [
+        "publication and revision timestamps",
+        "comparable consecutive fiscal periods, scope and unit"
+      ],
+      "metrics": [
+        "annual.net_profit"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F11",
+      "capability": "PARTIAL",
+      "docs": [
+        "balance"
+      ],
+      "documented": "Annual detailed balance sheet exists. Summary total liabilities do not establish interest-bearing debt.",
+      "missing_or_verify": [
+        "explicit annual interest-bearing total or comparable non-overlapping borrowing components",
+        "publication and revision timestamps"
+      ],
+      "metrics": [
+        "annual.debt"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F12",
+      "capability": "DOCUMENTED_DIRECT",
+      "docs": [
+        "income"
+      ],
+      "documented": "Quarterly summary revenue is documented. Detailed income statement history remains annual.",
+      "missing_or_verify": [
+        "quarter start/end and fiscal schedule",
+        "distinction between discrete quarter and cumulative flow",
+        "publication and revision timestamps"
+      ],
+      "metrics": [
+        "quarterly.revenue"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F13",
+      "capability": "DOCUMENTED_DIRECT",
+      "docs": [
+        "income"
+      ],
+      "documented": "Quarterly summary net profit is documented. Detailed income statement history remains annual.",
+      "missing_or_verify": [
+        "quarter start/end and fiscal schedule",
+        "distinction between discrete quarter and cumulative flow",
+        "publication and revision timestamps"
+      ],
+      "metrics": [
+        "quarterly.net_profit"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F14",
+      "capability": "PARTIAL",
+      "docs": [
+        "balance"
+      ],
+      "documented": "Public balance-sheet history lists total assets and liabilities. Detailed statement breakdown is annual.",
+      "missing_or_verify": [
+        "quarter-end interest-bearing debt total or all comparable non-overlapping debt components",
+        "publication and revision timestamps"
+      ],
+      "metrics": [
+        "quarterly.debt"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F15",
+      "capability": "PARTIAL",
+      "docs": [
+        "income"
+      ],
+      "documented": "Detailed annual income statement is documented.",
+      "missing_or_verify": [
+        "separate compatible EBIT and interest expense line items",
+        "publication and revision timestamps"
+      ],
+      "metrics": [
+        "interest_coverage"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F16",
+      "metrics": [
+        "current_ratio",
+        "quick_ratio"
+      ],
+      "capability": "PARTIAL",
+      "docs": [
+        "balance"
+      ],
+      "documented": "Detailed annual balance sheet documents current assets and current liabilities, supporting a current ratio definition.",
+      "missing_or_verify": [
+        "separate non-overlapping cash and equivalents, short-term marketable investments, and eligible receivables for the quick ratio",
+        "publication and revision timestamps",
+        "sector applicability"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F17",
+      "capability": "PARTIAL",
+      "docs": [
+        "ratios",
+        "income"
+      ],
+      "documented": "Company P/E is documented. The reviewed key-ratios contract does not establish PEG or an EPS-growth projection.",
+      "missing_or_verify": [
+        "compatible positive forecast EPS growth and explicit growth horizon",
+        "P/E methodology and availability"
+      ],
+      "metrics": [
+        "peg"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F18",
+      "capability": "DOCUMENTED_DIRECT",
+      "docs": [
+        "holdings"
+      ],
+      "documented": "Promoters are a quarterly ownership category with percentage of total shares.",
+      "missing_or_verify": [
+        "availability and revision timestamps",
+        "company-specific promoter-group definitions"
+      ],
+      "metrics": [
+        "promoter_holding"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F19",
+      "metrics": [
+        "promoter_pledging",
+        "promoter_pledging_outstanding"
+      ],
+      "capability": "PARTIAL",
+      "docs": [
+        "holdings"
+      ],
+      "documented": "The public shareholding data describes holdings by category but does not document promoter pledged shares.",
+      "missing_or_verify": [
+        "pledged promoter shares or verified percentages with identified denominators",
+        "same-period promoter-held shares and total outstanding shares",
+        "explicit coverage of zero pledged shares"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    },
+    {
+      "id": "FR-F20",
+      "capability": "PARTIAL",
+      "docs": [
+        "historical",
+        "corporate_actions"
+      ],
+      "documented": "Historical OHLC candles and company corporate-action events are documented.",
+      "missing_or_verify": [
+        "authorized stock and benchmark prices on the same official sessions",
+        "compatible validated adjustment and return bases",
+        "benchmark coverage and client-approved methodology"
+      ],
+      "metrics": [
+        "beta"
+      ],
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authorization_scope": "Public Upstox reference and offline contracts. Authenticated delivery, usage rights, and availability required for activation."
+    }
+  ]
+}

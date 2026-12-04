@@ -99,7 +99,53 @@ def synthetic_universe(count=500):
         variant=VARIANTS[i % len(VARIANTS)]
         instrument_id=f'SYN-FIN-{i:04d}'
         sector=variant if variant in ('bank','nbfc','insurer') else 'industrial'
+        observations = synthetic_observations(instrument_id, variant)
+        _extend_client_observations(observations, sector, i)
         result.append({'instrument_id':instrument_id,'id':instrument_id,'symbol':f'SYNFIN{i:04d}',
                        'sector':sector,'variant':variant,'data_mode':'SYNTHETIC',
-                       'mode':'SYNTHETIC','observations':synthetic_observations(instrument_id,variant)})
+                       'mode':'SYNTHETIC','observations':observations})
     return result
+
+
+def _extend_client_observations(observations, sector, index):
+    template = next(row for row in observations if row['field'] == 'price_per_share')
+    share_basis = {'adjustment_basis': 'split_adjusted_fixture', 'share_class': 'common'}
+    for item in observations:
+        if item['field'] in ('price_per_share', 'diluted_ttm_eps'):
+            item.update(share_basis)
+
+    def add(field, value, *, unit='crore', frequency='current', **metadata):
+        observations.append({**template, 'field': field, 'source_field': field, 'value': str(value),
+                             'unit': unit, 'frequency': frequency, **metadata})
+
+    shares = 1_000_000 + index * 7_000_000
+    add('outstanding_equity_shares', shares, unit='shares', **share_basis)
+    add('book_value_per_share', 5 + index % 20, unit='currency_per_share', **share_basis)
+    if index % 7:
+        add('sector_pe', 10 + index % 11, unit='ratio', sector=sector, methodology='ttm_diluted_eps',
+            effective_at='2024-03-31T00:00:00Z')
+    if index % 9:
+        add('ttm_cash_dividends_per_share', Decimal(index % 8) / 2, unit='currency_per_share', frequency='ttm',
+            period_start='2023-04-01', coverage_complete=True, **share_basis)
+    add('current_assets', 140 + index % 70, frequency='annual')
+    for field, value in [('cash_and_equivalents', 30), ('short_term_marketable_investments', 10), ('eligible_receivables', 45)]:
+        add(field, value + index % 25, frequency='annual', non_overlapping_components=True)
+    if index % 6:
+        held = shares * 48 // 100
+        add('pledged_promoter_shares', (index % 5) * held // 100, unit='shares', frequency='quarterly', **share_basis)
+        add('promoter_held_shares', held, unit='shares', frequency='quarterly', **share_basis)
+        add('outstanding_equity_shares', shares, unit='shares', frequency='quarterly', **share_basis)
+        for row in observations:
+            if row['field'] == 'promoter_pledging':
+                row['value'] = str(index % 5)
+    for slot, (start, end, available, quarter) in enumerate([
+        ('2024-01-01', '2024-03-31', '2024-06-01T00:00:00Z', 4),
+        ('2024-04-01', '2024-06-30', '2024-08-01T00:00:00Z', 1),
+        ('2024-07-01', '2024-09-30', '2024-11-01T00:00:00Z', 2),
+    ]):
+        period = {'period_start': start, 'period_end': end, 'available_at': available,
+                  'fiscal_year_end_month': 3, 'quarter': quarter}
+        add('revenue', 35 + index % 13 + 3 * slot, frequency='quarterly', flow_basis='standalone', **period)
+        add('net_profit', 8 + index % 7 + slot, frequency='quarterly', flow_basis='standalone', **period)
+        if index % 5 or slot != 1:
+            add('interest_bearing_debt', 28 + slot + index % 10, frequency='quarterly', **period)

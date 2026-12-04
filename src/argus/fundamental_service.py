@@ -1,13 +1,15 @@
 """Transactional fundamental ingestion, revision history, and opportunity propagation."""
 from __future__ import annotations
 
-from datetime import datetime
+from contextlib import contextmanager
+from datetime import datetime, timedelta
 import hashlib
 import json
 from typing import Any
 
 from argus.config import AppConfig
 from argus.fundamental import _timestamp, compute_metrics, rank_quality, strict_screen
+from argus.financial_screening import apply_metric_criteria, client_metric_coverage, market_cap_category
 
 
 def _json(value: Any) -> str:
@@ -57,7 +59,7 @@ def screen_for_config(snapshot: dict[str, Any], config: AppConfig) -> tuple[dict
                            sector_profiles=config.sector_profiles)
     ranking['policy_version'] = config.fingerprint()
     if config.screening.mode == 'strict':
-        return strict, ranking
+        return apply_metric_criteria(snapshot, config, strict), ranking
     threshold = config.screening.weighted_score_min
     if ranking['state'] == 'UNSUPPORTED':
         verdict = 'UNSUPPORTED'
@@ -73,7 +75,7 @@ def screen_for_config(snapshot: dict[str, Any], config: AppConfig) -> tuple[dict
               'reason': ('An explicit weighted score threshold is required.' if threshold is None
                          else ranking.get('reason')),
               'limitation': 'Weighted screening uses configured fixed weights and coverage; it is not a return prediction.'}
-    return screen, ranking
+    return apply_metric_criteria(snapshot, config, screen), ranking
 
 
 def _extract_observations(payload: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -110,9 +112,10 @@ def _merge_observations(
     existing: list[dict[str, Any]],
     incoming: list[dict[str, Any]],
     instrument_id: str,
+    decision: datetime,
 ) -> tuple[list[dict[str, Any]], int, int, list[dict[str, Any]]]:
     merged = [dict(item) for item in existing]
-    seen_canon = {_json(item) for item in merged}
+    seen_canon = {_json({key: value for key, value in item.items() if key != 'ingested_at'}) for item in merged}
     by_slot: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
     for item in merged:
         if item.get('available_at'):
@@ -124,6 +127,7 @@ def _merge_observations(
 
     for raw in incoming:
         obs = dict(raw)
+        obs.pop('ingested_at', None)
         if obs.get('instrument_id') is None:
             obs['instrument_id'] = instrument_id
         elif obs['instrument_id'] != instrument_id:
@@ -144,7 +148,7 @@ def _merge_observations(
                     'reason': 'Conflicting observation shares identical availability timestamp.',
                 })
             by_slot.setdefault(slot, []).append(obs)
-        merged.append(obs)
+        merged.append({**obs, 'ingested_at': decision.isoformat()})
         inserted += 1
 
     return merged, inserted, duplicates, conflicts
@@ -163,22 +167,118 @@ def _snapshot_signature(snapshot: dict[str, Any] | None) -> tuple[Any, ...] | No
         return None
     screen = snapshot.get('screen') or {}
     ranking = snapshot.get('ranking') or {}
-    metrics = {
-        k: (v.get('state'), v.get('value'), v.get('period_end'))
-        for k, v in (snapshot.get('metrics') or {}).items()
+    return (screen.get('verdict'), screen.get('criteria'), ranking.get('state'), ranking.get('score'),
+            observation_revision(snapshot), snapshot.get('configuration_fingerprint'))
+
+
+def observation_revision(snapshot):
+    if snapshot.get('observation_revision'):
+        return snapshot['observation_revision']
+    evaluation_fields = {'computation_time', 'computed_at', 'age_seconds'}
+    metrics = {key: {field: value for field, value in metric.items() if field not in evaluation_fields}
+               for key, metric in (snapshot.get('metrics') or {}).items()}
+    financial_history = {
+        period: {**section, 'series': {
+            field: [{key: value for key, value in row.items() if key != 'computed_at'} for row in rows]
+            for field, rows in section.get('series', {}).items()
+        }} for period, section in (snapshot.get('financial_history') or {}).items()
     }
-    return (
+    return _hash((
         snapshot.get('sector'),
         snapshot.get('basis'),
         snapshot.get('latest_annual_period'),
-        screen.get('verdict'),
-        screen.get('criteria'),
-        ranking.get('state'),
-        ranking.get('score'),
         metrics,
-        _json(snapshot.get('ownership_trends') or {}),
-        snapshot.get('configuration_fingerprint'),
-    )
+        snapshot.get('ownership_trends') or {},
+        financial_history,
+        snapshot.get('data_mode'),
+    ))
+
+
+def decorate_client_snapshot(snapshot, config):
+    """Expose coverage and the configured market-cap classification consistently."""
+    snapshot['client_metric_coverage'] = client_metric_coverage(snapshot)
+    snapshot['market_cap_category'] = market_cap_category(snapshot, config)
+    return snapshot
+
+
+def _publish_freshness(snapshot, decision, config):
+    history = snapshot.get('financial_history') or {}
+    published = [_timestamp(item['available_at']) for section in history.values()
+                 for rows in section.get('series', {}).values() for row in rows
+                 if row.get('state') == 'VALID' for item in row.get('inputs', []) if item.get('available_at')]
+    latest = max((instant for instant in published if instant <= decision), default=None)
+    snapshot['freshness_at'] = latest.isoformat() if latest else None
+    snapshot['freshness'] = ('UNAVAILABLE' if latest is None else
+                             'FRESH' if decision - latest <= timedelta(days=config.freshness.fundamentals_days) else 'STALE')
+    for metric in snapshot.get('metrics', {}).values():
+        if 'freshness' in metric:
+            continue
+        available = _timestamp(metric['available_at']) if metric.get('available_at') else None
+        age = decision - available if available is not None else None
+        metric['age_seconds'] = age.total_seconds() if age is not None else None
+        metric['freshness'] = ('UNAVAILABLE' if age is None or age < timedelta(0) else
+                               'FRESH' if age <= timedelta(days=config.freshness.fundamentals_days) else 'STALE')
+
+
+def refresh_market_risk(store, snapshot, config, decision):
+    """Refresh risk only when the daily input versions, date or policy change."""
+    from argus.market_risk import compute_market_risk
+
+    instrument = snapshot.get('instrument_id')
+    if not instrument:
+        return snapshot
+    policy = config.beta.model_dump(mode='json')
+    version = store.db.execute(
+        "SELECT COALESCE(MAX(rowid),0) FROM candles WHERE timeframe='1d' AND instrument_id IN (?,?) "
+        "AND julianday(available_at)<=julianday(?)",
+        (instrument, config.beta.benchmark, decision.isoformat())).fetchone()[0]
+    from argus.temporal import IST
+
+    calendar_version = store.db.execute(
+        "SELECT COALESCE(MAX(rowid),0) FROM records WHERE kind='market_session' "
+        "AND (json_extract(payload,'$.instrument_id') IS NULL OR json_extract(payload,'$.instrument_id') IN (?,?))",
+        (instrument, config.beta.benchmark)).fetchone()[0]
+    key = {'policy': policy, 'price_revision': version, 'calendar_revision': calendar_version,
+           'evaluation_date': decision.astimezone(IST).date().isoformat()}
+    if snapshot.get('market_risk_version') == key:
+        return snapshot
+    risks = compute_market_risk(store, instrument, as_of=decision, **policy)
+    snapshot['metrics'] = {**snapshot.get('metrics', {}), **risks}
+    snapshot['market_risk_version'] = key
+    return snapshot
+
+
+def snapshot_at(store, row, decision):
+    """Recover a superseded evaluation for a replay before a later restatement."""
+    if _timestamp(row['as_of']) <= decision:
+        return row
+    version = store.db.execute(
+        "SELECT payload FROM records WHERE kind='fundamental_version' "
+        "AND json_extract(payload,'$.instrument_id')=? AND julianday(json_extract(payload,'$.as_of'))<=julianday(?) "
+        "ORDER BY julianday(json_extract(payload,'$.as_of')) DESC, rowid DESC LIMIT 1",
+        (row['instrument_id'], decision.isoformat())).fetchone()
+    if version:
+        candidate = json.loads(version[0])
+        if _timestamp(candidate['as_of']) <= decision:
+            return candidate
+    return None
+
+
+def read_fundamental_snapshot(store, row, decision, config, *, with_market_risk=False):
+    row = snapshot_at(store, row, decision)
+    if row is None:
+        return None
+    row['observation_revision'] = observation_revision(row)
+    if with_market_risk:
+        refresh_market_risk(store, row, config, decision)
+    decorate_client_snapshot(row, config)
+    _publish_freshness(row, decision, config)
+    if 'metrics' in row and 'trends' in row:
+        dated = {**row, 'as_of': decision.isoformat()}
+        row['screen'], row['ranking'] = screen_for_config(dated, config)
+        row['screen_evaluated_at'] = decision.isoformat()
+        row['configuration_fingerprint'] = config.fingerprint()
+    return row
 
 
 def _fundamental_verdict_state(verdict: str | None) -> str:
@@ -210,6 +310,8 @@ def _propagate_opportunities(
 
     for opp_id, raw_payload in rows:
         opp = json.loads(raw_payload)
+        if opp.get('id') == opp_id:
+            continue
         mode = opp.get('mode')
         if mode not in ('combined', 'fundamental') and not opp.get('fundamental_required'):
             continue
@@ -241,7 +343,11 @@ def _propagate_opportunities(
             continue
 
         if new_result == 'MATCH':
-            new_lifecycle = 'ACTIVE' if old_lifecycle in ('RETRACTED', 'STALE', 'ACTIVE', None) else old_lifecycle
+            # A financial revision alone cannot restore current technical authority.
+            # The canonical evaluator can subsequently confirm a fresh candidate.
+            new_lifecycle = 'ACTIVE' if old_lifecycle == 'ACTIVE' else old_lifecycle or 'STALE'
+            if new_lifecycle != 'ACTIVE':
+                new_result = 'INSUFFICIENT_DATA'
             history_action = 'REVISE'
             alert_type = 'REVISED'
             revised += 1
@@ -336,6 +442,10 @@ def _evaluate_and_persist_instrument(
     else:
         metrics = {**prior_snapshot, 'as_of': decision.isoformat(), 'sector': sector, 'basis': basis}
 
+    metrics['instrument_id'] = instrument_id
+    if store.db.execute('SELECT 1 FROM instruments WHERE id=?', (config.beta.benchmark,)).fetchone():
+        refresh_market_risk(store, metrics, config, decision)
+    metrics = decorate_client_snapshot(metrics, config)
     screen, ranking = screen_for_config(metrics, config)
 
     snapshot_record = {
@@ -348,6 +458,8 @@ def _evaluate_and_persist_instrument(
         'screen_evaluated_at': decision.isoformat(),
         'configuration_fingerprint': config.fingerprint(),
     }
+    snapshot_record.pop('observation_revision', None)
+    snapshot_record['observation_revision'] = observation_revision(snapshot_record)
 
     if persist_observations:
         obs_record = {
@@ -361,12 +473,13 @@ def _evaluate_and_persist_instrument(
         }
         _upsert_record(store, 'financial_observations', instrument_id, obs_record)
 
-    _upsert_record(store, 'fundamental_snapshot', instrument_id, snapshot_record)
-
     prior_verdict = (prior_snapshot.get('screen') or {}).get('verdict') if prior_snapshot else None
     new_verdict = screen['verdict']
     history_action = None
     if _snapshot_signature(prior_snapshot) != _snapshot_signature(snapshot_record):
+        _upsert_record(store, 'fundamental_snapshot', instrument_id, snapshot_record)
+        if prior_snapshot is not None:
+            store.put_record('fundamental_version', _hash(prior_snapshot), prior_snapshot)
         if prior_snapshot is None:
             history_action = 'EMIT'
         elif prior_verdict == 'PASS' and new_verdict != 'PASS':
@@ -383,9 +496,13 @@ def _evaluate_and_persist_instrument(
             'previous_latest_period': prior_snapshot.get('latest_annual_period') if prior_snapshot else None,
             'new_latest_period': snapshot_record.get('latest_annual_period'),
             'configuration_fingerprint': config.fingerprint(),
+            'snapshot_revision': observation_revision(snapshot_record),
+            'previous_snapshot_revision': observation_revision(prior_snapshot) if prior_snapshot else None,
             'cause': cause,
         }
         store.put_record('fundamental_history', _hash(history_entry), history_entry)
+    else:
+        snapshot_record = prior_snapshot
 
     propagated = retracted = revised = 0
     if prior_snapshot is not None and prior_verdict != new_verdict:
@@ -409,6 +526,23 @@ def _evaluate_and_persist_instrument(
     }
 
 
+@contextmanager
+def _financial_write(store):
+    if not store.db.in_transaction:
+        with store.transaction():
+            store.db.execute('BEGIN IMMEDIATE')
+            yield
+        return
+    store.db.execute('SAVEPOINT argus_financial_write')
+    try:
+        yield
+    except BaseException:
+        store.db.execute('ROLLBACK TO SAVEPOINT argus_financial_write')
+        raise
+    finally:
+        store.db.execute('RELEASE SAVEPOINT argus_financial_write')
+
+
 def ingest_financial_observations(
     store,
     instrument_id: str,
@@ -428,7 +562,13 @@ def ingest_financial_observations(
         raise ValueError('basis must be consolidated or standalone')
     decision = _timestamp(as_of)
     incoming = [dict(item) for item in observations]
-    effective_config = _load_config(store, config)
+    with _financial_write(store):
+        return _ingest_financial_observations(store, instrument_id, incoming, decision, sector, symbol,
+                                              basis, data_mode, _load_config(store, config))
+
+
+def _ingest_financial_observations(store, instrument_id, incoming, decision, sector, symbol,
+                                  basis, data_mode, effective_config):
 
     obs_row = store.db.execute(
         "SELECT payload FROM records WHERE kind='financial_observations' AND id=?",
@@ -456,7 +596,7 @@ def ingest_financial_observations(
 
     effective_symbol = symbol or obs_meta.get('symbol') or (prior_snapshot.get('symbol') if prior_snapshot else '') or ''
 
-    merged, inserted, duplicates, conflicts = _merge_observations(existing_obs, incoming, instrument_id)
+    merged, inserted, duplicates, conflicts = _merge_observations(existing_obs, incoming, instrument_id, decision)
 
     cause = {
         'type': 'FINANCIAL_INGESTION',
@@ -466,21 +606,51 @@ def ingest_financial_observations(
         'conflicts': len(conflicts),
     }
 
-    with store.transaction():
-        outcome = _evaluate_and_persist_instrument(
-            store,
-            instrument_id,
-            merged,
-            decision=decision,
-            sector=effective_sector,
-            symbol=effective_symbol,
-            basis=basis,
-            data_mode=data_mode,
-            config=effective_config,
-            prior_snapshot=prior_snapshot,
-            cause=cause,
-            persist_observations=True,
-        )
+    if prior_snapshot and _timestamp(prior_snapshot['as_of']) > decision:
+        raise ValueError('Financial ingestion cannot precede the persisted evaluation')
+
+    outcome = _evaluate_and_persist_instrument(
+        store,
+        instrument_id,
+        merged,
+        decision=decision,
+        sector=effective_sector,
+        symbol=effective_symbol,
+        basis=basis,
+        data_mode=data_mode,
+        config=effective_config,
+        prior_snapshot=prior_snapshot,
+        cause=cause,
+        persist_observations=True,
+    )
+    sync_status = None
+    pending = store.db.execute("SELECT 1 FROM records WHERE kind='financial_sync_required' AND id=?",
+                               (instrument_id,)).fetchone()
+    if pending:
+        sync_status = 'RECOMPUTATION_REQUIRED'
+    elif outcome['history_action'] and store.db.execute(
+        "SELECT 1 FROM records WHERE (kind='technical_state' OR (kind='opportunity_state' AND "
+        "json_extract(payload,'$.id')=id)) AND json_extract(payload,'$.instrument_id')=? LIMIT 1",
+        (instrument_id,)).fetchone():
+        from argus.opportunities import invalidate_stale_opportunities, sync_configured_opportunities
+
+        try:
+            scopes = sync_configured_opportunities(store, as_of=decision, config=effective_config,
+                                                   instrument_id=instrument_id, financial_only=True)
+            outcome['propagated_opportunities'] += sum(scope['emitted'] + scope['revised'] + scope['retracted'] +
+                                                       scope['expired'] + scope['stale'] for scope in scopes)
+            outcome['retracted_opportunities'] += sum(scope['retracted'] for scope in scopes)
+            outcome['revised_opportunities'] += sum(scope['revised'] for scope in scopes)
+            sync_status = 'CURRENT'
+        except Exception:
+            # The shared savepoint has rolled back all scope writes. Keep the
+            # accepted financial revision but withhold confirmation until repair.
+            invalidate_stale_opportunities(store, as_of=decision, instrument_id=instrument_id, financial_only=True,
+                                           reason='Financial opportunity synchronization failed')
+            _upsert_record(store, 'financial_sync_required', instrument_id,
+                           {'instrument_id': instrument_id, 'as_of': decision.isoformat(),
+                            'reason': 'Financial opportunity synchronization failed'})
+            sync_status = 'RECOMPUTATION_REQUIRED'
 
     return {
         'instrument_id': instrument_id,
@@ -496,7 +666,32 @@ def ingest_financial_observations(
         'retracted_opportunities': outcome['retracted_opportunities'],
         'revised_opportunities': outcome['revised_opportunities'],
         'snapshot': outcome['snapshot'],
+        'opportunity_sync_status': sync_status,
     }
+
+
+def repair_financial_screening(store, instrument_id, *, as_of, operator_authorized=False):
+    """Retry a recorded financial synchronization failure in one savepoint."""
+    if operator_authorized is not True:
+        raise ValueError('Explicit operator authorization required')
+    from argus.opportunities import sync_configured_opportunities
+
+    decision = _timestamp(as_of)
+    if not store.db.execute("SELECT 1 FROM records WHERE kind='financial_sync_required' AND id=?",
+                            (instrument_id,)).fetchone():
+        return {'status': 'NO_REPAIR_REQUIRED', 'instrument_id': instrument_id}
+    config = _load_config(store, None)
+    store.db.execute('SAVEPOINT argus_financial_repair')
+    try:
+        store.db.execute("DELETE FROM records WHERE kind='financial_sync_required' AND id=?", (instrument_id,))
+        synced = sync_configured_opportunities(store, as_of=decision, config=config, instrument_id=instrument_id,
+                                              financial_only=True)
+        store.db.execute('RELEASE SAVEPOINT argus_financial_repair')
+    except Exception:
+        store.db.execute('ROLLBACK TO SAVEPOINT argus_financial_repair')
+        store.db.execute('RELEASE SAVEPOINT argus_financial_repair')
+        raise
+    return {'status': 'CURRENT', 'instrument_id': instrument_id, 'synchronized_scopes': len(synced)}
 
 
 def recompute_all_fundamentals(

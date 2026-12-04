@@ -1,4 +1,4 @@
-"""Fast offline tests for the 27-scenario integrated adversarial workload and restart equivalence."""
+"""Offline tests for the integrated adversarial workload and restart equivalence."""
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
@@ -20,6 +20,7 @@ from scripts.integrated_adversarial import (
     _make_protobuf_frame,
     collect_db_digest,
     run_workload,
+    run_with_process_interruption,
     seed_synthetic_fixture,
 )
 
@@ -52,6 +53,18 @@ EXPECTED_SCENARIOS = [
     '25_persistence_transaction_failure',
     '26_process_interruption',
     '27_restart_and_resumption',
+    '28_financial_period_gap',
+    '29_quarterly_debt_unavailable',
+    '30_point_in_time_financial_restatement',
+    '31_sector_pe_revision',
+    '32_liquidity_revision',
+    '33_pledged_percentage_revision',
+    '34_beta_revision',
+    '35_configured_financial_eligibility',
+    '36_multi_scope_opportunity_synchronization',
+    '37_cross_scope_savepoint_rollback',
+    '38_persisted_financial_sync_failure',
+    '39_authorized_financial_repair_after_restart',
 ]
 
 
@@ -81,12 +94,14 @@ def test_workload_releases_database_handle_after_failure(tmp_path,monkeypatch):
     assert not target.exists()
 
 
-def test_integrated_27_scenarios_and_restart_equivalence(tmp_path):
+def test_integrated_scenarios_and_fresh_process_restart_equivalence(tmp_path):
+    source = tmp_path / 'fixture.sqlite'
+    seed_synthetic_fixture(source, instrument_count=13)
     uninterrupted = run_workload(
-        None, tmp_path / 'uninterrupted.sqlite', interrupt=False, instrument_count=13
+        source, tmp_path / 'uninterrupted.sqlite', interrupt=False, instrument_count=13
     )
-    interrupted = run_workload(
-        None, tmp_path / 'interrupted.sqlite', interrupt=True, instrument_count=13
+    interrupted = run_with_process_interruption(
+        source, tmp_path / 'interrupted.sqlite', tmp_path / 'checkpoint.json', instrument_count=13
     )
 
     assert uninterrupted['contexts'] == 52
@@ -97,8 +112,10 @@ def test_integrated_27_scenarios_and_restart_equivalence(tmp_path):
     for kind in (
         'technical_state',
         'technical_history',
+        'financial_observations',
         'fundamental_snapshot',
         'fundamental_history',
+        'fundamental_version',
         'opportunity_state',
         'opportunity_history',
         'alert_event',
@@ -115,6 +132,8 @@ def test_integrated_27_scenarios_and_restart_equivalence(tmp_path):
     assert sorted(interrupted['scenarios'].keys()) == EXPECTED_SCENARIOS
     assert uninterrupted['scenarios']['26_process_interruption']['interrupted'] is False
     assert interrupted['scenarios']['26_process_interruption']['interrupted'] is True
+    assert interrupted['scenarios']['26_process_interruption']['worker_exit_code'] != 0
+    assert interrupted['scenarios']['26_process_interruption']['fresh_resume_process'] is True
 
     u_without_interrupt = {k: v for k, v in uninterrupted['scenarios'].items() if k != '26_process_interruption'}
     i_without_interrupt = {k: v for k, v in interrupted['scenarios'].items() if k != '26_process_interruption'}
@@ -140,6 +159,18 @@ def test_integrated_27_scenarios_and_restart_equivalence(tmp_path):
     assert sc['23_configuration_change']['after_save_status'] == 'RECOMPUTATION_REQUIRED'
     assert sc['23_configuration_change']['after_recompute_status'] == 'CURRENT'
     assert sc['25_persistence_transaction_failure']['rolled_back'] is True
+    assert sc['28_financial_period_gap']['missing'] == 'FY2023'
+    assert sc['29_quarterly_debt_unavailable']['values'] == ['28', None, '30']
+    assert sc['31_sector_pe_revision']['sector_pe']['after'] == '25'
+    assert sc['32_liquidity_revision']['quick_ratio']['after'] == '1.35'
+    assert sc['33_pledged_percentage_revision']['promoter_pledging_outstanding']['after'] == '2.4'
+    assert sc['34_beta_revision']['observations'] == 200
+    assert sc['35_configured_financial_eligibility']['after'] == 'NO_MATCH'
+    assert len(sc['36_multi_scope_opportunity_synchronization']['matching_scopes']) == 2
+    assert sc['37_cross_scope_savepoint_rollback']['discarded_trial_writes'] == {'opportunity_history': 1, 'alert_event': 0}
+    assert sc['38_persisted_financial_sync_failure']['accepted_revision_retained'] is True
+    assert sc['39_authorized_financial_repair_after_restart']['opportunity_identity_preserved'] is True
+    assert counts['financial_sync_required'] == 0
 
 
 def test_live_service_auth_guard_and_protobuf_issue_isolation(tmp_path):

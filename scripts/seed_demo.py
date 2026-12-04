@@ -6,8 +6,9 @@ import json
 from pathlib import Path
 import tempfile
 from argus.financial_fixtures import SYNTHETIC_AS_OF, SYNTHETIC_SCREENING_POLICIES, synthetic_universe
-from argus.config import AppConfig, FreshnessConfig, FundamentalPolicies, RankingConfig
-from argus.fundamental import compute_metrics, strict_screen
+from argus.config import AppConfig, FreshnessConfig, FundamentalPolicies, MarketCapConfig, RankingConfig
+from argus.fundamental_service import ingest_financial_observations
+from argus.market_risk import store_synthetic_benchmark
 from argus.pipeline import run_pipeline
 from argus.providers import FixtureProvider
 from argus.registry import parse_constituents, parse_upstox_master, reconcile
@@ -31,6 +32,7 @@ def main():
     cases=synthetic_universe(args.instruments)
     demo_config=(AppConfig(fundamental_policies=FundamentalPolicies(**SYNTHETIC_SCREENING_POLICIES),
                           ranking=RankingConfig(minimum_coverage='0.9'),
+                          market_cap=MarketCapConfig(small_max_crore=500, mid_max_crore=2000),
                           freshness=FreshnessConfig(market_seconds=259200), opportunity_expiry_seconds=259200)
                  if args.demonstration_strategy else None)
     with tempfile.TemporaryDirectory(prefix='argus-seed-') as temp:
@@ -69,17 +71,9 @@ def main():
                 db.put_mapping({'id':'synthetic-map-'+case['id'],'instrument_id':case['id'],
                                 'provider_key':row['provider_instrument_key'],'data_mode':'SYNTHETIC'})
         repository=TechnicalRepository(db,sessions,expiry_seconds=demo_config.opportunity_expiry_seconds if demo_config else None)
+        store_synthetic_benchmark(db, sessions)
         for i,case in enumerate(cases):
             iid=case['id']
-            metrics=compute_metrics(case['observations'],as_of=as_of,sector=case['sector'])
-            screen=strict_screen(metrics)
-            record={**metrics,'instrument_id':iid,'symbol':case['symbol'],'data_mode':'SYNTHETIC',
-                    'variant':case['variant'],'screen':screen}
-            with db.transaction():
-                db.put_record('fundamental_snapshot',iid,record)
-                db.put_record('financial_observations',iid,{'instrument_id':iid,'data_mode':'SYNTHETIC',
-                                                           'observations':case['observations']})
-            metrics_count+=1
             for tf in ('5m','15m','60m','1d'):
                 intervals=expected_intervals(sessions,tf,iid)[-201:]
                 valid={(x['session_id'],x['start'].isoformat(),x['end'].isoformat()) for x in intervals}
@@ -91,6 +85,9 @@ def main():
                                     lambda x:(x['session_id'],x['start'],x['end']) in valid)
                 if result['inserted']!=201 or result['rejected']: raise RuntimeError('synthetic ingestion failed')
                 repository.restore(iid,tf,as_of=as_of)
+            ingest_financial_observations(db, iid, case['observations'], as_of=as_of,
+                                          sector=case['sector'], symbol=case['symbol'], config=demo_config)
+            metrics_count+=1
         print(json.dumps({'data_mode':'SYNTHETIC','database':str(path),'instruments':len(cases),
                           'fundamental_snapshots':metrics_count,'technical_contexts':len(cases)*4,
                           'candles':db.count('candles'),'mapping_counts':mapping['counts'],

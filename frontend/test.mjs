@@ -17,6 +17,8 @@ function node(selector) {
       addEventListener(name, fn) {
         this['on' + name] = fn;
       },
+      insertAdjacentHTML(_position, markup) { this.innerHTML += markup; },
+      remove() { nodes.delete(selector); },
     });
   }
   return nodes.get(selector);
@@ -44,6 +46,13 @@ const baseSettings = {
   ranking: { minimum_coverage: 0.5 },
   strategies: [],
 };
+
+const annualPeriods = ['2022-03-31', '2023-03-31', '2024-03-31'].map((period_end, i) => ({ period_end, label: `FY ${2022 + i}` }));
+const yearlyRevenue = annualPeriods.map((period, i) => ({
+  ...period, state: 'VALID', value: 1000 + i * 200, comparable_to_latest: true, unit: 'crore', currency: 'INR',
+  change: { state: 'VALID', value: 200, percent: 20 }, change_percent: 20,
+  methodology: 'reported_annual_flow', inputs: [{ source: 'fixture-filing' }],
+}));
 
 const routes = {
   '/api/v1/system/status': {
@@ -106,12 +115,14 @@ const routes = {
     projection_status: { technical_projection_status: 'CURRENT' },
   },
   '/api/v1/opportunities': { total: 0, records: [] },
+  '/api/v1/fundamental/metrics': { market_cap_policy: { small_max_crore: '1000', mid_max_crore: '5000' }, sectors: ['Technology', 'Utilities'] },
   '/api/v1/fundamental/scanner': {
     total: 1,
     records: [
       {
         instrument_id: 'SYN1',
         sector: 'Technology',
+        freshness: 'FRESH',
         as_of: '2025-01-01T00:00:00Z',
         screen: { verdict: 'INSUFFICIENT' },
         ranking: { state: 'VALID', score: 0.82, coverage: 0.75 },
@@ -120,6 +131,7 @@ const routes = {
           roce: { state: 'VALID', value: 18.5, unit: 'percent', period_end: '2024-03-31' },
           pe: { state: 'VALID', value: 22.4, unit: 'ratio', period_end: '2024-03-31' },
         },
+        financial_history: { annual: { periods: annualPeriods, series: { revenue: yearlyRevenue } } },
         trends: {
           revenue: [
             { period_end: '2023-03-31', value: 1000, unit: 'crore', state: 'VALID' },
@@ -141,6 +153,14 @@ const routes = {
         roce: { state: 'VALID', value: 24.0, unit: 'percent', period_end: '2024-03-31' },
         promoter_holding: { state: 'VALID', value: 52.3, unit: 'percent', period_end: '2024-03-31' },
         institutional_ownership: { state: 'VALID', value: 28.4, unit: 'percent', period_end: '2024-03-31' },
+        quick_ratio: { state: 'VALID', value: '0.87', unit: 'ratio', period_end: '2024-03-31' },
+        promoter_pledging: { state: 'VALID', value: '9.5', unit: 'percent', denominator_type: 'promoter_shares' },
+        promoter_pledging_outstanding: { state: 'VALID', value: '4.8', unit: 'percent', denominator_type: 'total_outstanding_shares' },
+        beta: { state: 'VALID', value: '1.12', benchmark: 'NIFTY 50', lookback_days: 365, observations: 204, adjustment_basis: 'TOTAL_RETURN_ADJUSTED' },
+      },
+      financial_history: {
+        annual: { periods: annualPeriods, series: { revenue: yearlyRevenue }, coverage: { expected_periods: 3, valid_periods: { debt: 0, revenue: 3 } } },
+        quarterly: { periods: [{ period_end: '2024-06-30', label: 'FY 2025 Q1' }], series: { net_profit: [{ period_end: '2024-06-30', label: 'FY 2025 Q1', state: 'VALID', value: '-20', unit: 'crore', currency: 'INR', comparable_to_latest: true }] } },
       },
       trends: {
         revenue: [
@@ -359,6 +379,10 @@ node('#filter-metric').value = 'roe';
 node('#filter-metric-min').value = '15';
 node('#filter-metric-max').value = '30';
 node('#filter-metric-state').value = 'VALID';
+node('#filter-freshness').value = 'FRESH';
+node('#filter-market-cap-category').value = 'UNAVAILABLE';
+node('#filter-coverage-min').value = '0.7';
+node('#filter-metric-group').value = 'Three-year history';
 node('#filter-order-by').value = 'roe';
 node('#filter-descending').value = 'true';
 await clickAction('apply-filter');
@@ -369,8 +393,15 @@ assert.equal(lastGet.searchParams.get('metric'), 'roe');
 assert.equal(lastGet.searchParams.get('metric_min'), '15');
 assert.equal(lastGet.searchParams.get('metric_max'), '30');
 assert.equal(lastGet.searchParams.get('metric_state'), 'VALID');
+assert.equal(lastGet.searchParams.get('freshness'), 'FRESH');
+assert.equal(lastGet.searchParams.get('market_cap_category'), 'UNAVAILABLE');
+assert.equal(lastGet.searchParams.get('coverage_min'), '0.7');
 assert.equal(lastGet.searchParams.get('order_by'), 'roe');
 assert.equal(lastGet.searchParams.get('descending'), 'true');
+assert.match(node('#view').innerHTML, /Annual revenue<\/th>/);
+assert.match(node('#view').innerHTML, /FY 2024 · VALID">1,400 INR crore/);
+assert.match(node('#view').innerHTML, /value="Utilities"/);
+assert.doesNotMatch(node('#view').innerHTML, /<th>ROE<\/th>/);
 
 // 4. Synthetic Replay toggle & as_of propagation
 routes['/api/v1/system/status'].demonstration_strategy = { evaluation_at: '2025-01-01T00:00:00Z' };
@@ -406,6 +437,9 @@ for (const [key, value] of Object.entries({
   rvol_lookback: '20',
   market_seconds: '120',
   fundamentals_days: '120',
+  beta_benchmark: 'NIFTY 50',
+  beta_lookback_days: '365',
+  beta_min_observations: '200',
   mode: 'strict',
 })) {
   node('#setting-' + key).value = value;
@@ -443,7 +477,24 @@ node('#setting-promoter_min_percent').value = '40';
 node('#setting-institutional_min_percent').value = '10';
 node('#setting-weighted_score_min').value = '95';
 node('#setting-mode').value = 'weighted';
+node('#setting-beta_benchmark').value = 'NIFTY 100';
+node('#setting-beta_lookback_days').value = '400';
+node('#setting-beta_min_observations').value = '180';
+node('#setting-small_max_crore').value = '1000';
+node('#setting-mid_max_crore').value = '5000';
+await clickAction('add-criterion');
+assert.match(node('#metric-criteria').innerHTML, /criterion-0-operator/);
+node('#criterion-0-metric').value = 'quarterly.revenue';
+node('#criterion-0-operator').value = 'improving';
+await clickAction('add-criterion');
+node('#criterion-1-metric').value = 'roe';
+node('#criterion-1-operator').value = 'gt';
+node('#criterion-1-threshold').value = '20';
+await clickAction('remove-criterion', { id: '1' });
 await clickAction('save-settings');
+assert.deepEqual(lastWrite.body.beta, { benchmark: 'NIFTY 100', lookback_days: 400, min_observations: 180 });
+assert.deepEqual(lastWrite.body.market_cap, { small_max_crore: 1000, mid_max_crore: 5000 });
+assert.deepEqual(lastWrite.body.screening.metric_criteria, [{ metric: 'quarterly.revenue', operator: 'improving', threshold: null, maximum: null }]);
 assert.equal(lastWrite.body.opportunity_expiry_seconds, 900);
 assert.equal(lastWrite.body.ranking.minimum_coverage, 0.6);
 assert.equal(lastWrite.body.screening.pe_max, 25);
@@ -487,6 +538,8 @@ assert.equal(lastWrite.body.strategies[0].broader_timeframe, '60m');
 assert.equal(lastWrite.body.strategies[0].crossover_pair, 'either');
 assert.equal(lastWrite.body.strategies[0].crossover_direction, 'BEARISH');
 assert.equal(lastWrite.body.strategies[0].expiry_seconds, 300);
+assert.equal(lastWrite.body.beta.benchmark, 'NIFTY 100', 'saving a profile must retain just-saved beta settings');
+assert.equal(lastWrite.body.screening.metric_criteria[0].metric, 'quarterly.revenue', 'saving a profile must retain just-saved eligibility criteria');
 
 // Rebuild technical projections button in RECOMPUTATION_REQUIRED state
 routes['/api/v1/settings'].projection_status = { technical_projection_status: 'RECOMPUTATION_REQUIRED' };
@@ -621,8 +674,19 @@ assert.ok(fundDetailReq, 'should fetch fundamental instrument detail');
 assert.equal(fundDetailReq.searchParams.get('as_of'), '2025-01-01T00:00:00Z');
 assert.equal(fundScanReq.searchParams.get('as_of'), '2025-01-01T00:00:00Z');
 assert.match(node('#view').innerHTML, /SMA 200/);
-assert.match(node('#view').innerHTML, /promoter holding/);
-assert.match(node('#view').innerHTML, /institutional ownership/);
+assert.match(node('#view').innerHTML, /Promoter holding<\/td><td class="mono">52\.3/);
+assert.match(node('#view').innerHTML, /Institutional ownership<\/td><td class="mono">28\.4/);
+assert.match(node('#view').innerHTML, /Quick ratio<\/td><td class="mono">0\.87/);
+assert.match(node('#view').innerHTML, /Denominator · Promoter-held shares/);
+assert.match(node('#view').innerHTML, /Denominator · Total outstanding equity shares/);
+assert.match(node('#view').innerHTML, /<small>Benchmark<\/small><strong>NIFTY 50/);
+assert.match(node('#view').innerHTML, /<small>Aligned returns<\/small><strong>204/);
+assert.match(node('#view').innerHTML, /Three-year financial history/);
+assert.match(node('#view').innerHTML, /Three-quarter financial history/);
+assert.match(node('#view').innerHTML, /FY 2025 Q1<\/span><strong class="mono">-20 INR crore/);
+assert.match(node('#view').innerHTML, /financial-bar negative-bar/);
+assert.match(node('#view').innerHTML, /0 of 3 periods/);
+assert.match(node('#view').innerHTML, /fixture-filing/);
 assert.match(node('#view').innerHTML, /Ownership trends/);
 assert.match(node('#view').innerHTML, /2024-03-31: — \(UNVERIFIED\)/);
 assert.match(node('#view').innerHTML, /Screening explanation/);

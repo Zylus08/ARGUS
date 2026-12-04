@@ -70,6 +70,9 @@ def test_unset_weighted_threshold_preserves_historical_configuration_fingerprint
     historical = AppConfig().model_dump(mode='json')
     del historical['screening']['weighted_score_min']
     del historical['hidden_alert_categories']
+    del historical['screening']['metric_criteria']
+    del historical['beta']
+    del historical['market_cap']
     encoded = json.dumps(historical, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
     expected = hashlib.sha256(encoded.encode()).hexdigest()
     assert AppConfig().fingerprint() == expected

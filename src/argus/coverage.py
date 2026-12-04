@@ -182,9 +182,13 @@ def audit_store_coverage(store, *, as_of=None) -> dict:
 
     instrument_rows = store.db.execute('SELECT id, payload FROM instruments ORDER BY id').fetchall()
     instruments = {}
+    benchmarks = set()
     modes = set()
     for iid, raw in instrument_rows:
         payload = json.loads(raw)
+        if payload.get('kind') == 'benchmark':
+            benchmarks.add(iid)
+            continue
         instruments[iid] = payload
         modes.add(payload.get('data_mode') or payload.get('mode') or 'UNAVAILABLE')
 
@@ -198,7 +202,7 @@ def audit_store_coverage(store, *, as_of=None) -> dict:
     candle_instruments = set()
     candles_by_tf = defaultdict(set)
     for iid, tf, avail_raw, raw_payload in candle_rows:
-        if decision is not None and _aware_utc(avail_raw) > decision:
+        if iid in benchmarks or (decision is not None and _aware_utc(avail_raw) > decision):
             continue
         candle_count += 1
         candle_instruments.add(iid)

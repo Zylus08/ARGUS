@@ -1,6 +1,6 @@
 {
-  "git_head_at_update": "b819551f6478630e555123b802465b8860ae7193",
-  "updated_at": "2026-12-03T08:55:49.950020+00:00",
+  "git_head_at_update": "0e81158d573a8c989edb9f213612b0f80f4d1d57",
+  "updated_at": "2026-12-04T06:05:23.746834+00:00",
   "acceptance_counts": {
     "PASS": 80,
     "PARTIAL": 4,
@@ -80,7 +80,7 @@
       "detail": "External evidence or client authorization unavailable."
     }
   ],
-  "current_work_package": "Live opportunity synchronization and final certification",
+  "current_work_package": "Consolidated offline certification",
   "completed_tasks": [
     "Persisted autonomous closure directive and verified baseline commit.",
     "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
@@ -115,7 +115,9 @@
     "Implemented scanner sorting, atomic watchlist inclusion, expanded company intelligence, locked Windows setup and opt-in live runtime.",
     "Implemented weighted screening with explicit score policy, observed ownership trends, alert visibility settings and disabled-timeframe fail-closed behavior.",
     "Verified source 7eb81ef: 231 Python tests, 3 subtests, frontend build and HTTP smoke passed; metric filtering verified in browser.",
-    "Closed twelve offline product, security, packaging and documentation gates against implemented behavior and browser/HTTP evidence."
+    "Closed twelve offline product, security, packaging and documentation gates against implemented behavior and browser/HTTP evidence.",
+    "Verified existing stabilization commit 0e81158 and clean checkout with no interrupted workload database present.",
+    "Integrated mandatory company metrics, reporting history, risk, configured screening, operator import, and revision-driven opportunity synchronization."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
@@ -144,8 +146,10 @@
     "Consolidated regression: 215 tests and 3 subtests passed, one deprecation warning; M0 reference tests and frontend build/smoke passed; synthetic browser checks exercised scanner and company.",
     "Full regression 228 passed and 3 subtests before timeframe control; targeted timeframe, settings and weighted tests passed. Synthetic browser verified alert visibility and weighted unset-threshold behavior.",
     "Final 500-instrument workload is running against clean source 7f65fa3; result pending. Validation error reflected untrusted input and is being repaired.",
-    "500-instrument workload passed on 7f65fa3 with clean source; 232 tests and 3 subtests passed after subsequent API-only security remediation."
+    "500-instrument workload passed on 7f65fa3 with clean source; 232 tests and 3 subtests passed after subsequent API-only security remediation.",
+    "Stabilization regression on 0e81158: 246 passed, 3 subtests passed, one Starlette/httpx deprecation warning. Frontend build and smoke passed.",
+    "277 tests and 3 subtests passed, with one Starlette/httpx deprecation warning. Five original/reference tests passed. Frontend build and smoke and loopback HTTP smoke passed. The 13-instrument rehearsal passed 39 scenarios with actual worker termination and fresh-process restart."
   ],
-  "next_executable_task": "Complete and test automatic opportunity invalidation and synchronization during live gaps/recovery, commit source, rerun full regression and the 500-instrument interrupted workload, then reconcile A03, I01, J10 and K04.",
+  "next_executable_task": "From a clean validated source commit, run .venv\\Scripts\\python.exe -m scripts.integrated_adversarial, then reconcile A03, I01, J10, K04 and the client addendum against the final artifact and browser evidence.",
   "note": "git_head_at_update is the pre-existing HEAD observed when this file was written, not a claim about the commit containing this file. Inspect git status and rev-parse HEAD for the current checkout."
 }

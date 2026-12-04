@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from .domain import Record
+from .metric_registry import HISTORY_METRICS, SCALAR_METRICS
 
 
 class FreshnessConfig(Record):
@@ -24,6 +25,61 @@ class RateLimitConfig(Record):
     backoff_seconds: float = Field(default=1, gt=0, le=60)
 
 
+class MetricCriterion(Record):
+    metric: str = Field(max_length=80)
+    operator: Literal['gt', 'ge', 'lt', 'le', 'between', 'below_sector', 'positive', 'negative',
+                      'improving', 'declining', 'minimum_coverage', 'descriptive', 'disabled']
+    threshold: Decimal | None = None
+    maximum: Decimal | None = None
+
+    @model_validator(mode='after')
+    def compatible(self):
+        if self.metric not in SCALAR_METRICS | HISTORY_METRICS | {'coverage'}:
+            raise ValueError('Unsupported screening metric')
+        numeric = self.operator in {'gt', 'ge', 'lt', 'le', 'between', 'minimum_coverage'}
+        if numeric != (self.threshold is not None):
+            raise ValueError('A threshold is required only for numeric comparisons')
+        if self.operator == 'between':
+            if self.maximum is None or self.maximum < self.threshold:
+                raise ValueError('Provide ordered bounds for a between comparison')
+        elif self.maximum is not None:
+            raise ValueError('Maximum applies only to a between comparison')
+        if self.operator == 'minimum_coverage' and (self.metric != 'coverage' or not 0 <= self.threshold <= 1):
+            raise ValueError('Coverage minimum requires the coverage metric and a threshold from 0 to 1')
+        if self.metric == 'coverage' and self.operator not in {'minimum_coverage', 'descriptive', 'disabled'}:
+            raise ValueError('Coverage supports the minimum coverage operator')
+        if self.operator == 'below_sector' and self.metric != 'pe':
+            raise ValueError('Relative sector comparison requires stock P/E')
+        if self.operator in {'improving', 'declining'} and self.metric not in HISTORY_METRICS:
+            raise ValueError('Historical trend requires an annual or quarterly series')
+        if self.metric in HISTORY_METRICS and self.operator not in {'improving', 'declining', 'descriptive', 'disabled'}:
+            raise ValueError('Historical series support trend comparisons')
+        return self
+
+
+class BetaConfig(Record):
+    benchmark: str = Field(default='NIFTY 50', min_length=1, max_length=120, pattern=r'^[A-Za-z0-9][A-Za-z0-9 ._&|:-]*$')
+    lookback_days: int = Field(default=365, ge=30, le=1827)
+    min_observations: int = Field(default=200, ge=2, le=1305)
+
+    @model_validator(mode='after')
+    def compatible(self):
+        if self.min_observations >= self.lookback_days:
+            raise ValueError('Minimum beta observations must fit within the lookback')
+        return self
+
+
+class MarketCapConfig(Record):
+    small_max_crore: Decimal = Field(gt=0)
+    mid_max_crore: Decimal = Field(gt=0)
+
+    @model_validator(mode='after')
+    def ordered(self):
+        if self.small_max_crore >= self.mid_max_crore:
+            raise ValueError('Small-cap upper bound must be below mid-cap upper bound')
+        return self
+
+
 class ScreeningConfig(Record):
     mode: Literal['strict', 'weighted'] = 'strict'
     weighted_score_min: Decimal | None = Field(default=None, ge=0, le=100)
@@ -36,6 +92,14 @@ class ScreeningConfig(Record):
     peg_max: float | None = Field(default=None, gt=0)
     promoter_min_percent: float | None = Field(default=None, ge=0, le=100)
     institutional_min_percent: float | None = Field(default=None, ge=0, le=100)
+    metric_criteria: list[MetricCriterion] = Field(default_factory=list, max_length=100)
+
+    @model_validator(mode='after')
+    def unique_criteria(self):
+        identities = [(criterion.metric, criterion.operator) for criterion in self.metric_criteria]
+        if len(identities) != len(set(identities)):
+            raise ValueError('Metric and operator combinations must be unique')
+        return self
 
 
 class StrategyProfile(Record):
@@ -164,6 +228,8 @@ class AppConfig(Record):
     ranking: RankingConfig = Field(default_factory=RankingConfig)
     strategies: list[StrategyProfile] = Field(default_factory=list)
     sector_profiles: list[SectorProfile] = Field(default_factory=list)
+    beta: BetaConfig = Field(default_factory=BetaConfig)
+    market_cap: MarketCapConfig | None = None
     hidden_alert_categories: list[Literal[
         'NEW_COMBINED_OPPORTUNITY', 'FRESH_TECHNICAL_CROSSOVER', 'WATCHLIST_OPPORTUNITY',
         'STALE_DATA_WARNING', 'PROVIDER_DISCONNECT', 'PROVIDER_RECOVERY',
@@ -210,6 +276,12 @@ class AppConfig(Record):
         # threshold. Absence and explicit null must retain their old identity.
         if values['screening']['weighted_score_min'] is None:
             del values['screening']['weighted_score_min']
+        if not self.screening.metric_criteria:
+            del values['screening']['metric_criteria']
+        if self.beta == BetaConfig():
+            del values['beta']
+        if self.market_cap is None:
+            del values['market_cap']
         payload = json.dumps(values, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
         return hashlib.sha256(payload.encode()).hexdigest()
 

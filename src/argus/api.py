@@ -6,20 +6,25 @@ import os
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 from argus.alerts import acknowledge_alert_record, query_alerts as query_unified_alerts
 from argus.backtest import evaluate as evaluate_backtest, evaluate_saved_fixture
 from argus.config import AppConfig
 import argus.config as config_models
 from argus.coverage import audit_store_coverage
+from argus.financial_import import FinancialImport, ImportedFinancialObservation
+from argus.fundamental import normalize_financial_observations
+from argus.fundamental_service import ingest_financial_observations, repair_financial_screening
 from argus.live_health import read_feed_health
 from argus.live_service import LiveMarketService
+from argus.metric_registry import HISTORY_METRICS, SCALAR_METRICS, registry as financial_metric_registry
 from argus.market_status import market_session_status
 from argus.opportunities import sync_opportunities
 from argus.product import (
@@ -74,6 +79,10 @@ class WatchlistMember(BaseModel):
     instrument_id: str = Field(min_length=1, max_length=120)
 
 
+class FinancialRepair(BaseModel):
+    operator_authorized: StrictBool
+
+
 class BacktestInput(BaseModel):
     candles: list[dict] = Field(max_length=10000)
     signals: list[dict] = Field(max_length=10000)
@@ -109,7 +118,7 @@ def create_app(path=None):
     # Pydantic errors contain raw input and custom exception context. Never
     # reflect those values: a mistyped credential can otherwise reach the UI.
     safe_fields = {'body', 'query', 'path', 'header'}
-    for value in list(vars(config_models).values()) + [WatchlistInput, WatchlistRename, WatchlistMember, BacktestInput, SavedBacktestInput]:
+    for value in list(vars(config_models).values()) + [WatchlistInput, WatchlistRename, WatchlistMember, BacktestInput, SavedBacktestInput, FinancialImport, ImportedFinancialObservation, FinancialRepair]:
         if isinstance(value, type) and issubclass(value, BaseModel):
             safe_fields.update(value.model_fields)
     messages = {
@@ -471,6 +480,9 @@ def create_app(path=None):
         metric_min: float | None = Query(None, allow_inf_nan=False),
         metric_max: float | None = Query(None, allow_inf_nan=False),
         metric_state: str | None = None,
+        market_cap_category: Literal['SMALL', 'MID', 'LARGE', 'UNAVAILABLE'] | None = None,
+        coverage_min: float | None = Query(None, ge=0, le=1, allow_inf_nan=False),
+        freshness: Literal['FRESH', 'STALE', 'UNAVAILABLE'] | None = None,
         order_by: str = 'instrument_id',
         descending: bool = False,
         limit: int = Query(100, ge=1, le=500),
@@ -489,6 +501,9 @@ def create_app(path=None):
                 metric_min=metric_min,
                 metric_max=metric_max,
                 metric_state=metric_state,
+                market_cap_category=market_cap_category,
+                coverage_min=coverage_min,
+                freshness=freshness,
                 order_by=order_by,
                 descending=descending,
                 limit=limit,
@@ -500,6 +515,58 @@ def create_app(path=None):
         if replay:
             result.update(evaluation_mode='SYNTHETIC_REPLAY', evaluation_at=replay.isoformat())
         return result
+
+    @app.get('/api/v1/fundamental/metrics')
+    def fundamental_metrics():
+        with Store(db_path) as store:
+            saved = store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
+            sectors = [row[0] for row in store.db.execute(
+                "SELECT DISTINCT trim(json_extract(payload,'$.sector')) AS sector FROM instruments "
+                "WHERE sector IS NOT NULL AND sector <> '' AND lower(sector) <> 'unknown' ORDER BY lower(sector), sector")]
+        config = AppConfig.model_validate_json(saved[0]) if saved else AppConfig()
+        return {
+            'records': financial_metric_registry(),
+            'scalar_metrics': sorted(SCALAR_METRICS),
+            'historical_series': sorted(HISTORY_METRICS),
+            'sectors': sectors,
+            'provider_capabilities': [UpstoxProvider().capability_profile()],
+            'market_cap_policy': config.market_cap.model_dump(mode='json') if config.market_cap else None,
+            'beta_policy': config.beta.model_dump(mode='json'),
+            'authentic_coverage': 'EXTERNAL_VERIFICATION_REQUIRED',
+        }
+
+    @app.post('/api/v1/fundamental/import')
+    def import_fundamentals(payload: FinancialImport):
+        with Store(db_path) as store:
+            instrument = store.db.execute('SELECT payload FROM instruments WHERE id=?', (payload.instrument_id,)).fetchone()
+            if instrument is None:
+                raise HTTPException(404, 'Instrument not found')
+            if json.loads(instrument[0]).get('data_mode') == 'SYNTHETIC':
+                raise HTTPException(409, 'Use an operator-managed instrument for financial imports.')
+            raw = [{**row.model_dump(mode='json', exclude_none=True), 'source_kind': 'OPERATOR_IMPORTED'}
+                   for row in payload.observations]
+            normalized = normalize_financial_observations(raw, instrument_id=payload.instrument_id,
+                                                          source='Operator financial import', data_mode='HISTORICAL_REPLAY')
+            if normalized['rejected']:
+                raise HTTPException(422, 'Financial import contains unsupported fields, units or reporting periods.')
+            try:
+                result = ingest_financial_observations(store, payload.instrument_id, normalized['observations'],
+                                                       as_of=datetime.now(timezone.utc), basis=payload.basis,
+                                                       data_mode='HISTORICAL_REPLAY')
+            except (ValueError, TypeError, KeyError) as exc:
+                raise HTTPException(422, _safe_api_error(exc)) from None
+        return {key: result[key] for key in ('instrument_id', 'inserted', 'duplicates', 'verdict', 'opportunity_sync_status')}
+
+    @app.post('/api/v1/fundamental/instruments/{instrument_id}/repair')
+    def repair_fundamental(instrument_id: str, payload: FinancialRepair):
+        if payload.operator_authorized is not True:
+            raise HTTPException(422, 'Explicit operator authorization required')
+        with Store(db_path) as store:
+            try:
+                return repair_financial_screening(store, instrument_id, as_of=datetime.now(timezone.utc),
+                                                  operator_authorized=payload.operator_authorized)
+            except Exception:
+                raise HTTPException(409, 'Screening repair failed. Results remain stale.') from None
 
     @app.get('/api/v1/fundamental/instruments/{instrument_id}')
     def fundamental_detail(instrument_id: str, as_of: datetime | None = None):
@@ -525,9 +592,22 @@ def create_app(path=None):
                 except ValueError:
                     pass
             fundamental_history.append(entry)
+        observations = json.loads(row[0]) if row else None
+        if replay is not None and observations is not None:
+            raw = observations if isinstance(observations, list) else observations.get('observations', [])
+            visible = []
+            for item in raw:
+                try:
+                    available = datetime.fromisoformat(str(item['available_at']).replace('Z', '+00:00'))
+                    ingested = datetime.fromisoformat(item['ingested_at']) if item.get('ingested_at') else available
+                    if available.tzinfo is not None and ingested.tzinfo is not None and max(ingested, available) <= replay:
+                        visible.append(item)
+                except (ValueError, TypeError, KeyError):
+                    continue
+            observations = visible if isinstance(observations, list) else {**observations, 'observations': visible}
         payload = {
             'snapshot': result['records'][0],
-            'financial_observations': json.loads(row[0]) if row else None,
+            'financial_observations': observations,
             'fundamental_history': fundamental_history,
             'limitations': ['Source fields are unavailable where no financial observations were retained.'],
         }

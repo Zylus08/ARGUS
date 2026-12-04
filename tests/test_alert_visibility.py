@@ -45,6 +45,9 @@ def test_visibility_validation_and_default_fingerprint_compatibility():
     payload = cfg.model_dump(mode='json')
     del payload['hidden_alert_categories']
     del payload['screening']['weighted_score_min']
+    del payload['screening']['metric_criteria']
+    del payload['beta']
+    del payload['market_cap']
     old = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode()).hexdigest()
     assert cfg.fingerprint() == old
     assert AppConfig(hidden_alert_categories=['PROVIDER_RECOVERY']).fingerprint() != old

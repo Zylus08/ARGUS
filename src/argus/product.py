@@ -5,28 +5,32 @@ import json
 
 from argus.alerts import query_alerts
 from argus.config import AppConfig
-from argus.fundamental_service import screen_for_config
+from argus.fundamental_service import read_fundamental_snapshot
+from argus.metric_registry import SCALAR_METRICS
 from argus.opportunities import evaluate_opportunities
 from argus.live_health import verified_live_health
 from argus.storage import Store
 
-_FUNDAMENTAL_ORDER_FIELDS = ('instrument_id', 'verdict', 'score', 'roe', 'roce', 'revenue_cagr', 'pe')
+_FUNDAMENTAL_ORDER_FIELDS = SCALAR_METRICS | {'instrument_id', 'verdict', 'score', 'coverage'}
 _OPPORTUNITY_ORDER_FIELDS = ('instrument_id', 'timeframe', 'result', 'lifecycle', 'decision_at', 'symbol', 'company', 'sector', 'score', 'coverage', 'rvol', 'price')
 _VALID_RESULTS = ('MATCH', 'NO_MATCH', 'INSUFFICIENT_DATA')
 
 
 def _sort_fundamental_rows(rows, order_by, descending):
-    if order_by in ('score', 'roe', 'roce', 'revenue_cagr', 'pe'):
+    if order_by in SCALAR_METRICS | {'score', 'coverage'}:
         def extract(row):
-            raw = (
-                (row.get('ranking') or {}).get('score')
-                if order_by == 'score'
-                else ((row.get('metrics') or {}).get(order_by) or {}).get('value')
-            )
+            if order_by == 'score':
+                raw = row.get('ranking', {}).get('score')
+            elif order_by == 'coverage':
+                raw = row.get('client_metric_coverage', {}).get('ratio')
+            else:
+                item = row.get('metrics', {}).get(order_by, {})
+                raw = item.get('value') if item.get('state') == 'VALID' else None
             if raw is None:
                 return None
             try:
-                return Decimal(str(raw))
+                value = Decimal(str(raw))
+                return value if value.is_finite() else None
             except (InvalidOperation, ValueError):
                 return None
 
@@ -59,6 +63,9 @@ def fundamentals(
     metric_min=None,
     metric_max=None,
     metric_state=None,
+    market_cap_category=None,
+    coverage_min=None,
+    freshness=None,
     order_by='instrument_id',
     descending=False,
     limit=100,
@@ -73,35 +80,37 @@ def fundamentals(
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError('evaluation_at must be timezone aware')
     with Store(path) as db:
-        rows = [json.loads(x[0]) for x in db.db.execute("SELECT payload FROM records WHERE kind='fundamental_snapshot' ORDER BY id")]
-        inst_sectors = {
-            row[0]: json.loads(row[1]).get('sector')
+        rows = [json.loads(x[0]) for x in db.db.execute(
+            "SELECT payload FROM records WHERE kind='fundamental_snapshot' AND (? IS NULL OR id=?) ORDER BY id",
+            (instrument, instrument))]
+        instruments = {
+            row[0]: json.loads(row[1])
             for row in db.db.execute('SELECT id, payload FROM instruments')
         }
         settings = db.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
-    config = AppConfig.model_validate_json(settings[0]) if settings else AppConfig()
-    rows = [row for row in rows if datetime.fromisoformat(row['as_of'].replace('Z', '+00:00')) <= now]
-    for row in rows:
-        if not row.get('sector') and inst_sectors.get(row['instrument_id']):
-            row['sector'] = inst_sectors[row['instrument_id']]
-    if instrument:
-        rows = [r for r in rows if r['instrument_id'] == instrument]
-    if search:
-        search_cf = search.casefold()
-        rows = [
-            r for r in rows
-            if search_cf in (str(r['instrument_id']) + ' ' + str(r.get('symbol', '')) + ' ' + str(r.get('sector', ''))).casefold()
-        ]
-    if sector:
-        sector_cf = sector.strip().casefold()
-        rows = [r for r in rows if str(r.get('sector') or '').strip().casefold() == sector_cf]
+        config = AppConfig.model_validate_json(settings[0]) if settings else AppConfig()
+        has_benchmark = db.db.execute('SELECT 1 FROM instruments WHERE id=?', (config.beta.benchmark,)).fetchone() is not None
+        evaluated = []
+        for row in rows:
+            iid = row['instrument_id']
+            identity = instruments.get(iid, {})
+            if not row.get('sector') and identity.get('sector'):
+                row['sector'] = identity['sector']
+            if sector and str(row.get('sector') or '').strip().casefold() != sector.strip().casefold():
+                continue
+            if search and search.casefold() not in ' '.join(str(x or '') for x in (iid, row.get('symbol'), row.get('sector'), identity.get('name'))).casefold():
+                continue
+            snapshot = read_fundamental_snapshot(db, row, now, config, with_market_risk=has_benchmark)
+            if snapshot is not None:
+                evaluated.append(snapshot)
+        rows = evaluated
 
-    for row in rows:
-        if 'metrics' in row and 'trends' in row:
-            dated = {**row, 'as_of': now.isoformat()}
-            row['screen'], row['ranking'] = screen_for_config(dated, config)
-            row['screen_evaluated_at'] = now.isoformat()
-            row['configuration_fingerprint'] = config.fingerprint()
+    if market_cap_category:
+        rows = [row for row in rows if (row.get('market_cap_category') or 'UNAVAILABLE') == market_cap_category]
+    if coverage_min is not None:
+        rows = [row for row in rows if Decimal(row['client_metric_coverage']['ratio']) >= Decimal(str(coverage_min))]
+    if freshness:
+        rows = [row for row in rows if row['freshness'] == freshness]
 
     if verdict:
         verdict_norm = verdict.strip().upper()
@@ -191,6 +200,7 @@ def opportunities(
             profile=profile,
             timeframe=timeframe,
             search=None,
+            instrument_id=instrument,
         )
         instruments = {key: json.loads(payload) for key, payload in db.db.execute('SELECT id,payload FROM instruments')}
         states = [json.loads(row[0]) for row in db.db.execute("SELECT payload FROM records WHERE kind='technical_state'")]

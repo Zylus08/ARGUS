@@ -192,6 +192,8 @@ Do not rely exclusively on report descriptions.
 
 The existing 94-gate matrix is the authoritative remaining execution backlog.
 
+The [December 3 client requirements addendum](reports/FINAL/CLIENT_REQUIREMENTS_2026_12_03.json) defines the required financial and market-risk parameters and supplementary metrics. Track it in the [client acceptance record](reports/FINAL/CLIENT_REQUIREMENTS_ACCEPTANCE.json) alongside the original 94 gates. Use the [fundamental metric dictionary](reports/FINAL/FUNDAMENTAL_METRIC_DICTIONARY.json) for calculation and provenance requirements and the [provider coverage record](reports/FINAL/FUNDAMENTAL_PROVIDER_COVERAGE.json) for source availability and verification.
+
 Do not replace it with a smaller gate matrix.
 
 Do not change gate definitions merely to increase the completion percentage.

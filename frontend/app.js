@@ -12,22 +12,23 @@ const pages = [
   ['health', 'System Health', '◉', 'Understand provider status, data quality and operating mode.'],
 ];
 
-const FUNDAMENTAL_COLUMNS = [
-  ['roe', 'ROE'],
-  ['roce', 'ROCE'],
-  ['operating_profit_margin', 'Operating margin'],
-  ['net_profit_margin', 'Net margin'],
-  ['revenue_cagr', 'Revenue CAGR'],
-  ['eps_growth', 'EPS growth'],
-  ['debt_to_equity', 'Debt / equity'],
-  ['interest_coverage', 'Interest cover'],
-  ['operating_cash_flow', 'Operating cash flow'],
-  ['free_cash_flow', 'Free cash flow'],
-  ['pe', 'P/E'],
-  ['peg', 'PEG'],
-  ['promoter_holding', 'Promoter holding'],
-  ['institutional_ownership', 'Institutional holding'],
-];
+const METRIC_GROUPS = {
+  Profitability: [['roe', 'ROE'], ['roce', 'ROCE'], ['roa', 'ROA'], ['operating_profit_margin', 'Operating margin'], ['net_profit_margin', 'Net margin']],
+  Valuation: [['market_cap', 'Market cap'], ['pe', 'P/E'], ['sector_pe', 'Sector P/E'], ['pe_relative_to_sector', 'P/E vs sector'], ['price_to_book', 'P/B'], ['peg', 'PEG'], ['dividend_yield', 'Dividend yield'], ['ev_ebitda', 'EV / EBITDA']],
+  Growth: [['revenue_cagr', 'Revenue CAGR'], ['revenue_cagr_3y', '3-year revenue CAGR'], ['revenue_cagr_5y', '5-year revenue CAGR'], ['profit_cagr_3y', '3-year profit CAGR'], ['profit_cagr_5y', '5-year profit CAGR']],
+  Earnings: [['quarterly_profit_growth', 'Quarterly profit growth'], ['quarterly_revenue_growth', 'Quarterly revenue growth'], ['eps_growth', 'EPS growth'], ['eps_cagr', 'EPS CAGR']],
+  Strength: [['debt_to_equity', 'Debt / equity'], ['interest_coverage', 'Interest cover'], ['current_ratio', 'Current ratio'], ['quick_ratio', 'Quick ratio'], ['cash_ratio', 'Cash ratio'], ['operating_cash_flow', 'Operating cash flow'], ['free_cash_flow', 'Free cash flow'], ['cash_conversion', 'Cash conversion']],
+  Ownership: [['promoter_holding', 'Promoter holding'], ['promoter_pledging', 'Pledged / promoter-held shares'], ['promoter_pledging_outstanding', 'Pledged / all outstanding shares'], ['institutional_ownership', 'Institutional ownership'], ['fii_holding', 'FII holding'], ['dii_holding', 'DII holding']],
+  Risk: [['beta', 'Stock beta'], ['annualized_volatility', 'Annualised volatility'], ['52_week_high', '52-week high'], ['52_week_low', '52-week low']],
+};
+const FUNDAMENTAL_COLUMNS = Object.values(METRIC_GROUPS).flat();
+const METRIC_LABELS = Object.fromEntries(FUNDAMENTAL_COLUMNS);
+const HISTORY_FIELDS = [['revenue', 'Revenue'], ['net_profit', 'Net profit'], ['debt', 'Interest-bearing debt']];
+const HISTORY_CRITERIA = ['annual', 'quarterly'].flatMap((period) => HISTORY_FIELDS.map(([id, label]) => [`${period}.${id}`, `${period === 'annual' ? 'Annual' : 'Quarterly'} ${label.toLowerCase()}`]));
+const SCREENER_GROUPS = { ...METRIC_GROUPS, 'Three-year history': HISTORY_CRITERIA.slice(0, 3), 'Three-quarter history': HISTORY_CRITERIA.slice(3) };
+const POLICY_OPERATORS = [['gt', 'Greater than'], ['ge', 'At least'], ['lt', 'Less than'], ['le', 'At most'], ['between', 'Between'], ['below_sector', 'Below sector P/E'], ['positive', 'Positive'], ['negative', 'Negative'], ['improving', 'Improving trend'], ['declining', 'Declining trend'], ['minimum_coverage', 'Minimum coverage'], ['descriptive', 'Descriptive only'], ['disabled', 'Disabled']];
+const BETA_DEFAULTS = { benchmark: 'NIFTY 50', lookback_days: 365, min_observations: 200 };
+const TIMEFRAMES = ['5m', '15m', '60m', '1d'];
 
 const ALERT_TYPES = [
   'NEW_COMBINED_OPPORTUNITY',
@@ -71,6 +72,9 @@ const state = {
   metricMin: '',
   metricMax: '',
   metricState: '',
+  metricGroup: 'Profitability',
+  marketCapCategory: '',
+  coverageMin: '',
   oppMode: 'combined',
   oppResult: '',
   oppLifecycle: '',
@@ -91,6 +95,8 @@ const state = {
   profile: '',
   profileEdit: '',
   settings: null,
+  criterionRows: [],
+  nextCriterionId: 0,
   recomputeFeedback: '',
   recomputeOk: true,
 };
@@ -135,6 +141,8 @@ const selectOptions = (items, selected, emptyLabel = '') => {
     return `<option value="${escapeHtml(val)}" ${String(val) === String(selected) ? 'selected' : ''}>${escapeHtml(label)}</option>`;
   }).join('');
 };
+const metricGroupOptions = (groups, selected) => Object.entries(groups).map(([group, metrics]) =>
+  `<optgroup label="${escapeHtml(group)}">${selectOptions(metrics, selected)}</optgroup>`).join('');
 const pagination = (total) =>
   `<div class="toolbar"><button class="button" data-action="previous" ${state.offset === 0 ? 'disabled' : ''}>Previous</button><button class="button" data-action="next" ${state.offset + state.pageSize >= total ? 'disabled' : ''}>Next</button><span class="results-count">SHOWING ${total ? state.offset + 1 : 0}–${Math.min(state.offset + state.pageSize, total)} OF ${number(total, 0)}</span></div>`;
 
@@ -355,45 +363,78 @@ function technicalTable(data) {
   );
 }
 
-function fundamentalToolbar(total = 0) {
+function financialValue(metric, includeUnit = true) {
+  if (!metric || metric.state !== 'VALID' || metric.value == null) return '—';
+  const formatted = number(metric.value);
+  if (!includeUnit || formatted === '—') return formatted;
+  if (metric.unit === 'percent') return formatted + '%';
+  if (['currency', 'thousand', 'lakhs', 'million', 'crore'].includes(metric.unit)) {
+    const unit = [metric.currency, metric.unit === 'currency' ? '' : metric.unit].filter(Boolean).join(' ');
+    return unit ? `${formatted} ${text(unit)}` : formatted;
+  }
+  return formatted;
+}
+
+function fundamentalToolbar(total = 0, marketCapPolicy = null, sectors = []) {
+  const classes = marketCapPolicy ? [['SMALL', 'Small'], ['MID', 'Mid'], ['LARGE', 'Large'], ['UNAVAILABLE', 'Unavailable']] : [];
   return `<div class="toolbar">
     <label class="field search-field">Instrument<input id="filter-search" type="search" placeholder="Search instrument identifier" value="${escapeHtml(state.search)}"></label>
     <label class="field">Eligibility verdict<select id="filter-verdict">${selectOptions(['PASS', 'FAIL', 'INSUFFICIENT', 'UNSUPPORTED'], state.verdict, 'All verdicts')}</select></label>
-    <label class="field">Sector<input id="filter-sector" type="search" placeholder="Filter sector" value="${escapeHtml(state.sector)}"></label>
-    <label class="field">Financial metric<select id="filter-metric">${selectOptions([['score', 'Quality score'], ...FUNDAMENTAL_COLUMNS], state.metric, 'All metrics')}</select></label>
+    <label class="field">Sector<input id="filter-sector" type="search" list="fundamental-sectors" placeholder="Filter sector" value="${escapeHtml(state.sector)}"><datalist id="fundamental-sectors">${selectOptions(sectors, '')}</datalist></label>
+    <label class="field">Metric group<select id="filter-metric-group">${selectOptions(Object.keys(SCREENER_GROUPS), state.metricGroup)}</select></label>
+    <label class="field">Market cap category<select id="filter-market-cap-category" ${classes.length ? '' : 'disabled'}>${selectOptions(classes, state.marketCapCategory, classes.length ? 'All categories' : 'Configure cutoffs in Settings')}</select></label>
+    <label class="field">Minimum coverage (0–1)<input id="filter-coverage-min" type="number" min="0" max="1" step="any" value="${escapeHtml(state.coverageMin)}"></label>
+    <label class="field">Fundamental freshness<select id="filter-freshness">${selectOptions(['FRESH', 'STALE', 'UNAVAILABLE'], state.freshness, 'All freshness states')}</select></label>
+    <label class="field">Financial metric<select id="filter-metric">${selectOptions([['score', 'Quality score']], state.metric, 'All metrics')}${metricGroupOptions(METRIC_GROUPS, state.metric)}</select></label>
     <label class="field">Minimum value<input id="filter-metric-min" type="number" step="any" value="${escapeHtml(state.metricMin)}"></label>
     <label class="field">Maximum value<input id="filter-metric-max" type="number" step="any" value="${escapeHtml(state.metricMax)}"></label>
-    <label class="field">Metric state<select id="filter-metric-state">${selectOptions(['VALID', 'MISSING', 'UNAVAILABLE', 'UNVERIFIED', 'UNSUPPORTED', 'INVALID', 'INSUFFICIENT_HISTORY', 'NOT_APPLICABLE'], state.metricState, 'All states')}</select></label>
+    <label class="field">Metric state<select id="filter-metric-state">${selectOptions(['VALID', 'MISSING', 'UNAVAILABLE', 'UNVERIFIED', 'UNSUPPORTED', 'INVALID', 'INSUFFICIENT_HISTORY', 'NOT_APPLICABLE', 'INCOMPATIBLE_BASIS', 'STALE'], state.metricState, 'All states')}</select></label>
     <span id="fundamental-filter-message" class="message" role="status"></span>
-    <label class="field">Sort by<select id="filter-order-by">${selectOptions([['instrument_id', 'Instrument'], ['score', 'Quality score'], ['roe', 'ROE'], ['roce', 'ROCE'], ['revenue_cagr', 'Revenue CAGR'], ['pe', 'P/E']], state.orderBy || 'instrument_id')}</select></label>
+    <label class="field">Sort by<select id="filter-order-by">${selectOptions([['instrument_id', 'Instrument'], ['score', 'Quality score'], ['coverage', 'Coverage']], state.orderBy || 'instrument_id')}${metricGroupOptions(METRIC_GROUPS, state.orderBy)}</select></label>
     <label class="field">Order<select id="filter-descending">${selectOptions([['false', 'Ascending'], ['true', 'Descending']], String(state.descending))}</select></label>
     <button class="button" data-action="apply-filter">Apply filters</button><button class="button" data-action="clear-filter">Clear</button>
     <span class="results-count">${number(total, 0)} RECORDS</span>
   </div>`;
 }
 
-function fundamentalTable(data) {
+function fundamentalTable(data, catalog) {
   const records = rowData(data);
-  const value = (m) => (m?.state === 'VALID' && m.value !== null && m.value !== undefined ? number(m.value) + (m.unit === 'percent' ? '%' : '') : '—');
+  const columns = SCREENER_GROUPS[state.metricGroup] || METRIC_GROUPS.Profitability;
+  const metricCell = (row, key) => {
+    if (key.includes('.')) {
+      const [group, id] = key.split('.');
+      const points = row.financial_history?.[group]?.series?.[id] || [];
+      const values = points.map((point) => `<span title="${escapeHtml([point.label, point.state, point.reason].filter(Boolean).join(' · '))}">${financialValue(point)}</span>`);
+      return values.length ? values.join(' · ') : '—';
+    }
+    const metric = row.metrics?.[key];
+    const evidence = [metric?.state || 'UNAVAILABLE', metric?.reason, metric?.freshness, metric?.period_end];
+    if (key === 'beta') evidence.push(metric?.benchmark, metric?.lookback_days == null ? '' : `${metric.lookback_days} days`);
+    return `<span title="${escapeHtml(evidence.filter(Boolean).join(' · '))}">${financialValue(metric)}</span>`;
+  };
+  const sectors = catalog?.sectors || [...new Set(records.map((row) => row.sector).filter(Boolean))].sort();
   const table = records.length
-    ? `<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Eligibility</th><th>Score / coverage</th><th>Sector</th>${FUNDAMENTAL_COLUMNS.map((c) => `<th>${escapeHtml(c[1])}</th>`).join('')}<th>As of</th></tr></thead><tbody>${records.map((row) => `<tr><td><a class="symbol" href="#company/${encodeURIComponent(row.instrument_id || '')}">${text(row.instrument_id)}</a></td><td>${tag(row.screen?.verdict || 'UNAVAILABLE')}</td><td title="${escapeHtml(row.ranking?.reason || 'Ranking unavailable')}">${row.ranking?.state === 'VALID' ? number(row.ranking.score) + ' / ' + number(Number(row.ranking.coverage) * 100) + '%' : text(row.ranking?.state)}</td><td>${text(row.sector)}</td>${FUNDAMENTAL_COLUMNS.map(([key]) => `<td class="mono" title="${escapeHtml(row.metrics?.[key]?.state || 'UNAVAILABLE')}">${value(row.metrics?.[key])}</td>`).join('')}<td class="mono">${timestamp(row.as_of)}</td></tr>`).join('')}</tbody></table></div>`
+    ? `<div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Eligibility</th><th>Score / coverage</th><th>Sector</th>${columns.map((c) => `<th>${escapeHtml(c[1])}</th>`).join('')}<th>Freshness</th><th>As of</th></tr></thead><tbody>${records.map((row) => `<tr><td><a class="symbol" href="#company/${encodeURIComponent(row.instrument_id || '')}">${text(row.symbol || row.instrument_id)}</a></td><td>${tag(row.screen?.verdict || 'UNAVAILABLE')}</td><td title="${escapeHtml(row.ranking?.reason || 'Ranking unavailable')}">${row.ranking?.state === 'VALID' ? number(row.ranking.score) : text(row.ranking?.state)} / ${row.ranking?.coverage == null ? '—' : percent(row.ranking.coverage)}</td><td>${text(row.sector)}</td>${columns.map(([key]) => `<td class="mono">${metricCell(row, key)}${key === 'market_cap' && row.market_cap_category ? ' ' + tag(row.market_cap_category) : ''}</td>`).join('')}<td>${tag(row.freshness || 'UNAVAILABLE')}</td><td class="mono">${timestamp(row.as_of)}</td></tr>`).join('')}</tbody></table></div>`
     : empty('No fundamental results', 'Financial metrics appear when compatible observations have been evaluated.');
   return panel(
     'Fundamental results',
     'Metric values require valid, compatible source observations',
-    fundamentalToolbar(data?.total ?? records.length) + table +
+    fundamentalToolbar(data?.total ?? records.length, catalog?.market_cap_policy || data?.market_cap_policy, sectors) + table +
       '<div class="note">A dash indicates missing, unsupported or invalid data. Hover over a metric for its status. Values are not investment recommendations.</div>' +
       pagination(data?.total ?? records.length)
   );
 }
 
-function renderExplanationDrawer(opp) {
-  if (!opp) return '';
+function opportunityConditions(opp) {
   const conditions = Array.isArray(opp.conditions) ? opp.conditions : [];
-  const limitations = Array.isArray(opp.limitations) ? opp.limitations : [];
-  const condTable = conditions.length
+  return conditions.length
     ? `<div class="table-wrap"><table><thead><tr><th>Condition</th><th>State</th><th>Reason</th></tr></thead><tbody>${conditions.map((c) => `<tr><td class="mono">${text(c.condition)}</td><td>${tag(c.state)}</td><td>${text(c.reason)}</td></tr>`).join('')}</tbody></table></div>`
     : '<div class="note">No condition breakdown was supplied for this record.</div>';
+}
+
+function renderExplanationDrawer(opp) {
+  if (!opp) return '';
+  const limitations = Array.isArray(opp.limitations) ? opp.limitations : [];
   return `<div class="drawer" role="region" aria-label="Opportunity explanation">
     <div class="drawer-head">
       <div><h3>Explanation · ${text(opp.instrument_id)}</h3><small class="muted">Point-in-time evaluation evidence</small></div>
@@ -413,7 +454,7 @@ function renderExplanationDrawer(opp) {
         ${detailCard('Decision at', timestamp(opp.decision_at))}
         ${detailCard('Configuration fingerprint', opp.configuration_fingerprint || 'Unavailable')}
       </div>
-      <div class="section-stack">${condTable}</div>
+      <div class="section-stack">${opportunityConditions(opp)}</div>
       ${limitations.length ? `<div class="note"><strong>Limitations:</strong> ${limitations.map(escapeHtml).join(' · ')}</div>` : ''}
     </div>
   </div>`;
@@ -513,10 +554,45 @@ function detailCard(label, value) {
   return `<div class="detail-block"><small>${escapeHtml(label)}</small><strong>${text(value)}</strong></div>`;
 }
 
+function financialHistoryView(history) {
+  if (!history?.periods?.length) {
+    return empty('Financial history unavailable', history?.reason || 'No eligible reporting periods are available.');
+  }
+  return `<div class="financial-charts">${HISTORY_FIELDS.map(([id, label]) => {
+    const series = new Map((history.series?.[id] || []).map((row) => [row.period_end, row]));
+    const rows = history.periods.map((period) => series.get(period.period_end) || { ...period, state: 'UNAVAILABLE' });
+    const values = rows.map((row) => row.state === 'VALID' && row.value != null && row.comparable_to_latest
+      ? Number(row.value) : null);
+    const scale = Math.max(0, ...values.filter(Number.isFinite).map(Math.abs)) || 1;
+    const signed = values.some((value) => value < 0);
+    const chart = rows.map((row, index) => {
+      const value = values[index];
+      const width = Math.abs(value) / scale * (signed ? 50 : 100);
+      const bar = Number.isFinite(value) ? `<span class="financial-bar ${value < 0 ? 'negative-bar' : ''}" style="--width:${width}%"></span>` : '';
+      const changes = [['Prior period', row.change], ['Year over year', row.year_on_year]];
+      const detail = [row.period_end && `Period end · ${row.period_end}`, row.methodology, row.basis,
+        row.available_at && `Available · ${timestamp(row.available_at)}`,
+        ...new Set((row.inputs || []).map((input) => input.source).filter(Boolean)),
+        ...changes.filter(([, change]) => change).map(([name, change]) => change.state === 'VALID'
+          ? `${name} · ${number(change.value)}${change.percent == null ? '' : ` (${number(change.percent)}%)`}${change.reason ? ` · ${change.reason}` : ''}`
+          : `${name} · ${change.state}${change.reason ? ` · ${change.reason}` : ''}`),
+        row.reason].filter(Boolean);
+      const incomparable = row.state === 'VALID' && !row.comparable_to_latest;
+      return `<li><span class="chart-period" title="${escapeHtml(row.period_end || '')}">${text(row.label || row.period_end)}</span><strong class="mono">${financialValue(row)}</strong>
+        <span aria-hidden="true" class="financial-bar-track${signed ? ' signed-track' : ''}">${bar}</span>
+        <small class="chart-state">${text(row.state || 'UNAVAILABLE')}${incomparable ? ' · Incomparable' : ''}${row.change_percent == null ? '' : ' · Period ' + number(row.change_percent) + '%'}${row.yoy_percent == null ? '' : ' · YoY ' + number(row.yoy_percent) + '%'}</small>
+        ${detail.length ? `<details><summary>Period evidence</summary>${detail.map((item) => `<div>${text(item)}</div>`).join('')}</details>` : ''}</li>`;
+    }).join('');
+    const coverage = history.coverage?.valid_periods?.[id];
+    return `<section class="financial-chart" aria-label="${escapeHtml(label)} history"><h3>${escapeHtml(label)}</h3><ul>${chart}</ul><div class="note">${coverage == null ? 'Coverage unavailable' : `${number(coverage, 0)} of ${number(history.coverage.expected_periods, 0)} periods`} · ${text(history.basis || 'Basis unavailable')}</div></section>`;
+  }).join('')}</div>`;
+}
+
 function companyView(id, instrument, scanner, history, fundamentalScanner, fundamentalDetail, watchlists, opportunities) {
   const lookupBar = `<div class="toolbar"><label class="field search-field">Instrument identifier<input id="company-search" value="${escapeHtml(id)}" placeholder="e.g. SYN-FIN-0000"></label><button class="button" data-action="company-search">Find instrument</button></div>`;
   const item = instrument?.record;
   const states = rowData(scanner);
+  const technicalByTimeframe = new Map(states.map((row) => [(row.snapshot || row).timeframe, row]));
   const f = fundamentalDetail?.snapshot || rowData(fundamentalScanner).find((x) => x.instrument_id === id);
   if (!id || (!item && !states.length && !f)) {
     return panel('Company lookup', 'Search the local instrument registry', lookupBar + empty(id ? 'Instrument not found' : 'Find a company', 'Enter an instrument identifier to inspect available records.'));
@@ -535,27 +611,34 @@ function companyView(id, instrument, scanner, history, fundamentalScanner, funda
     ${detailCard('Exchange', item?.exchange || 'Unavailable')}
     ${detailCard('Listing status', item?.listing_status || 'Unverified')}
     ${detailCard('Fundamental eligibility', f?.screen?.verdict || 'Unavailable')}
+    ${detailCard('Fundamental freshness', f?.freshness || 'Unavailable')}
     ${detailCard('Financial coverage', f?.ranking?.coverage == null ? 'Unavailable' : percent(f.ranking.coverage))}
     ${detailCard('Source', sources.join(', ') || f?.provenance?.source || f?.source || 'Unavailable')}
     ${detailCard('Financial evaluated at', f?.screen_evaluated_at ? timestamp(f.screen_evaluated_at) : 'Unavailable')}
   </div>`;
 
-  const techDetail = states.length
-    ? `<div class="table-wrap"><table><thead><tr><th>Timeframe</th><th>Close</th><th>SMA 5</th><th>SMA 20</th><th>SMA 50</th><th>SMA 200</th><th>5 / 20</th><th>50 / 200</th><th>RVOL</th><th>Volume confirmation</th><th>Status</th><th>Freshness</th><th>Bar closed</th></tr></thead><tbody>${states.map((row) => {
+  const techDetail = `<div class="table-wrap"><table><thead><tr><th>Timeframe</th><th>Close</th><th>SMA 5</th><th>SMA 20</th><th>SMA 50</th><th>SMA 200</th><th>5 / 20</th><th>50 / 200</th><th>RVOL</th><th>Volume confirmation</th><th>Status</th><th>Freshness</th><th>Bar closed</th></tr></thead><tbody>${TIMEFRAMES.map((timeframe) => {
+      const row = technicalByTimeframe.get(timeframe) || { timeframe };
       const s = row.snapshot || row;
       const sma = s.sma || {};
       return `<tr><td class="mono">${text(s.timeframe)}</td><td class="mono">${number(s.close)}</td><td class="mono">${number(sma['5'] ?? sma[5])}</td><td class="mono">${number(sma['20'] ?? sma[20])}</td><td class="mono">${number(sma['50'] ?? sma[50])}</td><td class="mono">${number(sma['200'] ?? sma[200])}</td><td>${trendTag(s.trend?.['5/20'])}</td><td>${trendTag(s.trend?.['50/200'])}</td><td class="mono">${s.rvol == null ? '—' : number(s.rvol) + '×'}</td><td>${tag(s.volume_confirmation || 'UNAVAILABLE')}</td><td>${tag(s.status || 'UNAVAILABLE')}</td><td>${tag(row.freshness || s.freshness || 'UNAVAILABLE')}</td><td class="mono">${timestamp(s.bar_closed || s.candle_end)}</td></tr>`;
-    }).join('')}</tbody></table></div>`
-    : empty('No technical state', 'No completed technical observations are stored for this instrument.');
+    }).join('')}</tbody></table></div>`;
 
   const metricMap = f?.metrics || {};
   const metricKeys = [...new Set([...FUNDAMENTAL_COLUMNS.map(([k]) => k), ...Object.keys(metricMap)])];
   const financial = f
-    ? `<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th><th>Unit</th><th>Period</th><th>State</th></tr></thead><tbody>${metricKeys.map((name) => {
+    ? `<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Value</th><th>Unit</th><th>Period</th><th>State</th><th>Evidence</th></tr></thead><tbody>${metricKeys.map((name) => {
       const m = metricMap[name];
-      const val = m?.state === 'VALID' && m.value != null ? number(m.value) : '—';
-      const period = m?.period_end || m?.period || (f.as_of ? timestamp(f.as_of) : '—');
-      return `<tr><td>${escapeHtml(name.replaceAll('_', ' '))}</td><td class="mono">${val}</td><td class="mono">${text(m?.unit)}</td><td class="mono">${text(period)}</td><td>${tag(m?.state || 'UNAVAILABLE')}</td></tr>`;
+      const val = financialValue(m, false);
+      const period = m?.period_end || m?.period;
+      const denominator = { promoter_shares: 'Promoter-held shares', total_outstanding_shares: 'Total outstanding equity shares' }[m?.denominator_type];
+      const metricSources = [...new Set((m?.inputs || []).map((entry) => entry.source).filter(Boolean))];
+      const benchmark = m?.benchmark;
+      const details = [m?.methodology, m?.reason, denominator && `Denominator · ${denominator}`, m?.calculation,
+        m?.basis || m?.adjustment_basis, m?.sector_applicability, m?.freshness, m?.coverage == null ? '' : `Coverage · ${percent(m.coverage)}`,
+        m?.available_at && `Available · ${timestamp(m.available_at)}`, metricSources.join(', '),
+        benchmark?.source, benchmark?.methodology, benchmark?.effective_at && `Benchmark date · ${timestamp(benchmark.effective_at)}`].filter(Boolean);
+      return `<tr><td>${text(METRIC_LABELS[name] || name.replaceAll('_', ' '))}</td><td class="mono">${val}</td><td class="mono">${text([m?.currency, m?.unit].filter(Boolean).join(' '))}</td><td class="mono">${text(period)}</td><td>${tag(m?.state || 'UNAVAILABLE')}</td><td class="metric-evidence">${details.length ? `<details><summary>View evidence</summary>${details.map((item) => `<div>${text(item)}</div>`).join('')}</details>` : '—'}</td></tr>`;
     }).join('')}</tbody></table></div><div class="note">Available as of ${timestamp(f.as_of)}. Missing or unsupported values are not zero.</div>`
     : empty('Financial data unavailable', 'Fundamental metrics and five-year trends require compatible, legitimately sourced observations.');
 
@@ -582,12 +665,18 @@ function companyView(id, instrument, scanner, history, fundamentalScanner, funda
   const criteria = f?.screen?.criteria || [];
   const explanation = criteria.length ? `<div class="table-wrap"><table><thead><tr><th>Criterion</th><th>State</th><th>Result</th><th>Reason</th></tr></thead><tbody>${criteria.map((c) => `<tr><td>${text(c.metric)}</td><td>${tag(c.state || 'UNAVAILABLE')}</td><td>${c.passed == null ? '—' : c.passed ? 'PASS' : 'FAIL'}</td><td>${text(c.reason)}</td></tr>`).join('')}</tbody></table></div>` : empty('Screening explanation unavailable', 'No criteria have been evaluated for this instrument.');
   const oppRows = rowData(opportunities);
-  const oppView = opportunities == null ? empty('Opportunities unavailable', 'The opportunity service did not respond.', true) : oppRows.length ? `<div class="table-wrap"><table><thead><tr><th>Timeframe</th><th>Result</th><th>Lifecycle</th><th>Decision at</th></tr></thead><tbody>${oppRows.map((r) => `<tr><td>${text(r.timeframe)}</td><td>${tag(r.result || 'UNAVAILABLE')}</td><td>${tag(r.lifecycle || 'UNAVAILABLE')}</td><td>${timestamp(r.decision_at)}</td></tr>`).join('')}</tbody></table></div>` : empty('No combined opportunities', 'No combined opportunities are available for this instrument.');
+  const oppView = opportunities == null ? empty('Opportunities unavailable', 'The opportunity service did not respond.', true) : oppRows.length ? `<div class="panel-body company-opportunities">${oppRows.map((r) => `<details><summary>${text(r.timeframe)} · ${text(r.strategy_profile || 'Default')} · ${tag(r.result || 'UNAVAILABLE')} ${tag(r.lifecycle || 'UNAVAILABLE')} · ${timestamp(r.decision_at)}</summary>${opportunityConditions(r)}${r.limitations?.length ? `<div class="note">${r.limitations.map(escapeHtml).join(' · ')}</div>` : ''}</details>`).join('')}</div>` : empty('No combined opportunities', 'No combined opportunities are available for this instrument.');
+
+  const beta = metricMap.beta;
+  const risk = `<div class="detail-grid panel-body">${detailCard('Stock beta', financialValue(beta, false))}${detailCard('Benchmark', beta?.benchmark || 'Unavailable')}${detailCard('Lookback', beta?.lookback_days == null ? 'Unavailable' : `${beta.lookback_days} days`)}${detailCard('Aligned returns', beta?.observations ?? 'Unavailable')}${detailCard('Adjustment basis', beta?.adjustment_basis || 'Unavailable')}${detailCard('Status', beta?.state || 'UNAVAILABLE')}</div><div class="note">${text(beta?.methodology || 'Daily simple returns aligned to the benchmark calendar.')}${beta?.reason ? ' · ' + text(beta.reason) : ''}</div>`;
 
   return `${panel('Company intelligence', 'Lookup and watchlist assignment', lookupBar + watchlistControl)}
     <div class="section-stack">${meta}</div>
     <div class="section-stack">${panel('Technical detail', 'Latest persisted states and moving averages by timeframe', techDetail)}</div>
     <div class="section-stack">${panel('Financial intelligence', 'All fundamental metrics with unit, period and validity state', financial)}</div>
+    <div class="section-stack">${panel('Three-year financial history', 'Revenue, net profit and year-end financial debt', financialHistoryView(f?.financial_history?.annual))}</div>
+    <div class="section-stack">${panel('Three-quarter financial history', 'Standalone quarterly flows and quarter-end financial debt', financialHistoryView(f?.financial_history?.quarterly))}</div>
+    <div class="section-stack">${panel('Market risk', 'Historical stock and benchmark returns', risk)}</div>
     <div class="section-stack">${panel('Financial trends', 'Five-year fiscal observations where available', trendView)}</div>
     <div class="section-stack">${panel('Ownership trends', 'Available shareholding observations', ownershipView)}</div>
     <div class="section-stack">${panel('Screening explanation', 'Criteria and missing evidence', explanation)}</div>
@@ -715,10 +804,27 @@ function watchlistView(data) {
   );
 }
 
+function metricCriterionRow(id, criterion) {
+  const prefix = `criterion-${id}-`;
+  const metricGroups = { ...SCREENER_GROUPS, Coverage: [['coverage', 'Ranking coverage']] };
+  const groupOptions = metricGroupOptions(metricGroups, criterion.metric);
+  return `<div class="settings-grid criterion-row" id="criterion-row-${id}">
+    <label class="field">Metric<select id="${prefix}metric">${groupOptions}</select></label>
+    <label class="field">Operator<select id="${prefix}operator">${selectOptions(POLICY_OPERATORS, criterion.operator)}</select></label>
+    <label class="field">Threshold<input id="${prefix}threshold" type="number" step="any" value="${escapeHtml(criterion.threshold ?? '')}"></label>
+    <label class="field">Upper bound<input id="${prefix}maximum" type="number" step="any" value="${escapeHtml(criterion.maximum ?? '')}"></label>
+    <button class="button" data-action="remove-criterion" data-id="${id}">Remove criterion</button>
+  </div>`;
+}
+
 function settingsView(data, historyData) {
   const c = data?.config || data?.configuration || data;
   if (!c?.screening || !c?.freshness) return unavailablePage('Strategy settings', 'Screening configuration', 'The settings service returned an unsupported configuration shape.');
   state.settings = JSON.parse(JSON.stringify(c));
+  const beta = c.beta || BETA_DEFAULTS;
+  const criteria = c.screening.metric_criteria || [];
+  state.criterionRows = criteria.map((_, id) => id);
+  state.nextCriterionId = criteria.length;
   const fields = [
     ['roe_percent_gt', 'ROE threshold (%)', c.screening.roe_percent_gt, false],
     ['roce_percent_gt', 'ROCE threshold (%)', c.screening.roce_percent_gt, false],
@@ -769,6 +875,20 @@ function settingsView(data, historyData) {
     ${POLICY_NUMBER_FIELDS.map(([id, label]) => `<label class="field">${escapeHtml(label)}<input id="policy-${id}" type="number" step="any" value="${escapeHtml(policies[id] ?? '')}" placeholder="Unset"></label>`).join('')}
   </div>`;
 
+  const metricControls = `<div class="settings-section"><h3>Metric eligibility criteria</h3>
+    <p>Enter a threshold for numeric comparisons, including minimum coverage. Enter an upper bound only for Between. Annual and quarterly trend comparisons use comparable periods.</p>
+    <div id="metric-criteria">${criteria.map((criterion, id) => metricCriterionRow(id, criterion)).join('')}</div>
+    <button class="button" data-action="add-criterion">Add criterion</button>
+  </div><div class="settings-section"><h3>Market capitalisation categories</h3>
+    <p>Set both cutoffs to enable categories. Small and mid caps include their upper bounds.</p><div class="settings-grid">
+    <label class="field">Small-cap upper bound (INR crore)<input id="setting-small_max_crore" type="number" step="any" value="${escapeHtml(c.market_cap?.small_max_crore ?? '')}" placeholder="Unset"></label>
+    <label class="field">Mid-cap upper bound (INR crore)<input id="setting-mid_max_crore" type="number" step="any" value="${escapeHtml(c.market_cap?.mid_max_crore ?? '')}" placeholder="Unset"></label>
+  </div></div><div class="settings-section"><h3>Stock beta</h3><div class="settings-grid">
+    <label class="field">Benchmark identifier<input id="setting-beta_benchmark" maxlength="120" value="${escapeHtml(beta.benchmark)}"></label>
+    <label class="field">Lookback (calendar days)<input id="setting-beta_lookback_days" type="number" step="1" min="30" max="1827" value="${escapeHtml(beta.lookback_days)}"></label>
+    <label class="field">Minimum aligned returns<input id="setting-beta_min_observations" type="number" step="1" min="2" max="1305" value="${escapeHtml(beta.min_observations)}"></label>
+  </div></div>`;
+
   const histRows = rowData(historyData);
   const historyPanel = panel(
     'Configuration history',
@@ -784,6 +904,7 @@ function settingsView(data, historyData) {
     `<div class="panel-body">${feedbackBanner}${projectionNotice}<div class="callout warn">These thresholds are provisional assumptions, not predictions of returns. A fixed-weight score is displayed only when all required policies and minimum coverage are configured.</div>
       <div class="settings-grid" style="margin-top:18px">${fields.map(([id, label, value, optionalField]) => `<label class="field">${escapeHtml(label)}<input id="setting-${id}" type="number" step="any" value="${escapeHtml(value)}" ${optionalField ? 'placeholder="Unset"' : ''}></label>`).join('')}<label class="field">Eligibility mode<select id="setting-mode"><option value="strict" ${c.screening.mode === 'strict' ? 'selected' : ''}>Strict screening</option><option value="weighted" ${c.screening.mode === 'weighted' ? 'selected' : ''}>Weighted screening</option></select></label></div>
       ${policyControls}
+      ${metricControls}
       <div class="note">Enabled technical timeframes</div><div class="settings-grid">${['5m', '15m', '60m', '1d'].map((tf) => `<label class="checkbox-field"><input id="enabled-timeframe-${tf}" type="checkbox" ${(c.timeframes || []).includes(tf) ? 'checked' : ''}> ${tf}</label>`).join('')}</div>
       <div class="note">Hidden alert categories remain recorded and are restored when unhidden.</div><div class="settings-grid">${ALERT_TYPES.map((type) => `<label class="checkbox-field"><input id="alert-hide-${escapeHtml(type)}" type="checkbox" ${(c.hidden_alert_categories || []).includes(type) ? 'checked' : ''}> Hide ${escapeHtml(type.replaceAll('_', ' '))}</label>`).join('')}</div>
       <div class="setting-actions"><button class="button primary" data-action="save-settings">Save settings</button><button class="button" data-action="reset-settings">Restore proposed defaults</button><span class="message" id="settings-message" role="status"></span></div>
@@ -959,7 +1080,7 @@ async function render() {
     ]);
     html = healthView(system, providers, coverage, quality);
   } else if (state.page === 'fundamental') {
-    const response = await get('/api/v1/fundamental/scanner', {
+    const [catalog, response] = await Promise.all([optional('/api/v1/fundamental/metrics'), get('/api/v1/fundamental/scanner', {
       search: state.search,
       verdict: state.verdict,
       sector: state.sector,
@@ -967,14 +1088,17 @@ async function render() {
       metric_min: state.metricMin,
       metric_max: state.metricMax,
       metric_state: state.metricState,
+      market_cap_category: state.marketCapCategory,
+      coverage_min: state.coverageMin,
+      freshness: state.freshness,
       order_by: state.orderBy || '',
       descending: state.orderBy ? (state.descending ? 'true' : 'false') : '',
       limit: state.pageSize,
       offset: state.offset,
       ...replayParams,
-    });
+    })]);
     html = response.ok
-      ? fundamentalTable(response.data)
+      ? fundamentalTable(response.data, catalog)
       : unavailablePage('Fundamental screening', 'Financial metrics and eligibility', 'Financial statement coverage and screening are not currently available. No missing figures are treated as zero.');
   } else if (state.page === 'watchlists') {
     const response = await get('/api/v1/watchlists');
@@ -1011,6 +1135,9 @@ function resetFilters() {
   state.metricMin = '';
   state.metricMax = '';
   state.metricState = '';
+  state.metricGroup = 'Profitability';
+  state.marketCapCategory = '';
+  state.coverageMin = '';
   state.oppMode = 'combined';
   state.oppResult = '';
   state.oppLifecycle = '';
@@ -1052,6 +1179,9 @@ function readFiltersFromDom() {
   state.metricMin = $('#filter-metric-min')?.value || '';
   state.metricMax = $('#filter-metric-max')?.value || '';
   state.metricState = $('#filter-metric-state')?.value || '';
+  state.metricGroup = $('#filter-metric-group')?.value || 'Profitability';
+  state.marketCapCategory = $('#filter-market-cap-category')?.value || '';
+  state.coverageMin = $('#filter-coverage-min')?.value || '';
   state.oppMode = $('#filter-opp-mode')?.value || 'combined';
   state.oppResult = $('#filter-opp-result')?.value || '';
   state.oppLifecycle = $('#filter-opp-lifecycle')?.value || '';
@@ -1184,6 +1314,11 @@ document.addEventListener('click', async (event) => {
       const max = $('#filter-metric-max')?.value;
       const metricState = $('#filter-metric-state')?.value;
       const message = $('#fundamental-filter-message');
+      const coverage = parseOptionalNumber($('#filter-coverage-min')?.value, { min: 0, max: 1 });
+      if (!coverage.ok) {
+        message.textContent = 'Minimum coverage must be between 0 and 1.';
+        return;
+      }
       if ((!metric && (min || max || metricState)) || (min !== '' && max !== '' && Number(min) > Number(max))) {
         message.textContent = 'Select a metric and ensure the minimum does not exceed the maximum.';
         return;
@@ -1339,6 +1474,21 @@ document.addEventListener('click', async (event) => {
       message.textContent = 'Could not delete watchlist.';
     }
   }
+  if (action === 'add-criterion') {
+    if (state.criterionRows.length >= 100) {
+      $('#settings-message').textContent = 'A maximum of 100 metric criteria is supported.';
+      return;
+    }
+    const id = state.nextCriterionId++;
+    state.criterionRows.push(id);
+    $('#metric-criteria').insertAdjacentHTML('beforeend', metricCriterionRow(id, { metric: 'roe', operator: 'descriptive' }));
+    $(`#criterion-${id}-metric`)?.focus?.();
+  }
+  if (action === 'remove-criterion') {
+    const id = Number(button.dataset.id);
+    state.criterionRows = state.criterionRows.filter((row) => row !== id);
+    $(`#criterion-row-${id}`)?.remove();
+  }
   if (action === 'reset-settings') {
     ALERT_TYPES.forEach((type) => { const input = $('#alert-hide-' + type); if (input) input.checked = false; });
     ['5m', '15m', '60m', '1d'].forEach((tf) => { const input = $('#enabled-timeframe-' + tf); if (input) input.checked = true; });
@@ -1359,6 +1509,11 @@ document.addEventListener('click', async (event) => {
       weighted_score_min: '',
       opportunity_expiry_seconds: '',
       minimum_coverage: '',
+      small_max_crore: '',
+      mid_max_crore: '',
+      beta_benchmark: BETA_DEFAULTS.benchmark,
+      beta_lookback_days: BETA_DEFAULTS.lookback_days,
+      beta_min_observations: BETA_DEFAULTS.min_observations,
     };
     Object.entries(values).forEach(([k, v]) => {
       const input = $('#setting-' + k);
@@ -1371,6 +1526,8 @@ document.addEventListener('click', async (event) => {
       if (input) input.value = '';
     });
     $('#setting-mode').value = 'strict';
+    $('#metric-criteria').innerHTML = '';
+    state.criterionRows = [];
     $('#settings-message').textContent = 'Defaults loaded; save to apply.';
   }
   if (action === 'recompute-settings') {
@@ -1426,6 +1583,35 @@ document.addEventListener('click', async (event) => {
       return;
     }
 
+    const betaBenchmark = $('#setting-beta_benchmark').value.trim();
+    const betaLookback = parseOptionalNumber($('#setting-beta_lookback_days').value, { integer: true, min: 30, max: 1827 });
+    const betaSamples = parseOptionalNumber($('#setting-beta_min_observations').value, { integer: true, min: 2, max: 1305 });
+    if (!/^[A-Za-z0-9][A-Za-z0-9 ._&|:-]{0,119}$/.test(betaBenchmark) || !betaLookback.ok || !betaSamples.ok ||
+        betaLookback.value === null || betaSamples.value === null || betaSamples.value >= betaLookback.value) {
+      message.textContent = 'Enter a valid benchmark identifier and a minimum return count smaller than the lookback.';
+      return;
+    }
+    config.beta = { benchmark: betaBenchmark, lookback_days: betaLookback.value, min_observations: betaSamples.value };
+
+    const smallCap = parseOptionalNumber($('#setting-small_max_crore').value, { exclusiveMin: 0 });
+    const midCap = parseOptionalNumber($('#setting-mid_max_crore').value, { exclusiveMin: 0 });
+    const capUnset = smallCap.value === null && midCap.value === null;
+    if (!smallCap.ok || !midCap.ok || (!capUnset && (smallCap.value === null || midCap.value === null || smallCap.value >= midCap.value))) {
+      message.textContent = 'Enter positive, increasing market-cap cutoffs or leave both blank.';
+      return;
+    }
+    config.market_cap = capUnset ? null : { small_max_crore: smallCap.value, mid_max_crore: midCap.value };
+
+    const metricCriteria = [];
+    for (const id of state.criterionRows) {
+      const prefix = `#criterion-${id}-`;
+      const metric = $(prefix + 'metric').value;
+      const operator = $(prefix + 'operator').value;
+      const threshold = $(prefix + 'threshold').value;
+      const maximum = $(prefix + 'maximum').value;
+      metricCriteria.push({ metric, operator, threshold: threshold || null, maximum: maximum || null });
+    }
+
     Object.assign(config.screening, {
       roe_percent_gt: values.roe_percent_gt,
       roce_percent_gt: values.roce_percent_gt,
@@ -1437,6 +1623,7 @@ document.addEventListener('click', async (event) => {
       promoter_min_percent: promoOpt.value,
       institutional_min_percent: instOpt.value,
       weighted_score_min: weightedOpt.value,
+      metric_criteria: metricCriteria,
       mode: $('#setting-mode').value,
     });
     Object.assign(config, {
@@ -1464,6 +1651,7 @@ document.addEventListener('click', async (event) => {
     button.disabled = false;
     state.recomputeFeedback = '';
     if (response.ok) {
+      state.settings = JSON.parse(JSON.stringify(response.data?.config || config));
       const technicalStale = response.data?.projection_status?.technical_projection_status === 'RECOMPUTATION_REQUIRED';
       const needsRebuild = technicalStale || response.data?.projection_status?.opportunity_sync_status === 'RECOMPUTATION_REQUIRED';
       const slot = $('#projection-notice-slot');

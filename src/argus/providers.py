@@ -313,16 +313,49 @@ def normalize_upstox_income(payload: dict[str, Any], isin: str, *, data_mode: st
             raise ValueError
         output = []
         for category in data['income_statement']:
+            field = category['category']
+            if not isinstance(field, str) or not field.strip():
+                raise ValueError
             for observation in category['history']:
                 value = observation['value']
                 if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
                     raise ValueError
-                output.append({'isin': isin, 'field': category['category'], 'period': observation['period'],
+                period = observation['period']
+                if not isinstance(period, str) or not period.strip():
+                    raise ValueError
+                output.append({'isin': isin, 'field': field, 'period': period,
                                'value': value, 'basis': data['type'], 'frequency': data['time_period'],
                                'currency': 'INR', 'unit': 'crore', 'available_at': None, 'revision_id': None,
                                'availability_status': 'UNVERIFIED',
                                'provenance': {'provider': 'upstox', 'endpoint': 'income-statement',
                                               'data_mode': data_mode, 'source_document': _FUNDAMENTALS_DOC}})
+                if field in {'revenue', 'operating_profit', 'net_profit'}:
+                    output[-1]['canonical_field_hint'] = field
+        # Public income statement docs specify annual detail even when the
+        # requested summary frequency is quarterly. Preserve the labels and
+        # avoid assigning monetary units to per-share or ambiguous line items.
+        if not isinstance(data.get('full_statement', []), list):
+            raise ValueError
+        for detail in data.get('full_statement', []):
+            name = detail['particular']
+            if not isinstance(name, str) or not name.strip():
+                raise ValueError
+            for item in detail['history']:
+                period, value = item['period'], item['value']
+                if not isinstance(period, str) or not period.strip():
+                    raise ValueError
+                if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
+                    raise ValueError
+                output.append({
+                    'isin': isin, 'field': name, 'period': period, 'value': value,
+                    'basis': data['type'], 'frequency': 'yearly',
+                    'unit': 'currency_per_share' if name in ('EPS - Basic', 'EPS - Diluted') else 'crore',
+                    'currency': 'INR', 'available_at': None, 'revision_id': None,
+                    'availability_status': 'UNVERIFIED', 'state': 'UNVERIFIED',
+                    'semantics_verified': False, 'source_details': {'section': 'full_statement'},
+                    'provenance': {'provider': 'upstox', 'endpoint': 'income-statement',
+                                   'data_mode': data_mode, 'source_document': _FUNDAMENTALS_DOC},
+                })
         return output
     except (KeyError, TypeError, ValueError):
         raise ProviderError('INVALID_RESPONSE', 'Invalid income statement response') from None
@@ -352,7 +385,7 @@ def normalize_upstox_fundamental(payload: dict[str, Any], isin: str, endpoint: s
         data = payload['data']
         rows = []
 
-        def add(field, value, *, period=None, basis=None, frequency=None, unit=None, extra=None):
+        def add(field, value, *, period=None, basis=None, frequency=None, unit=None, extra=None, canonical_hint=None):
             if not isinstance(field, str) or not field.strip():
                 raise ValueError
             if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
@@ -369,6 +402,8 @@ def normalize_upstox_fundamental(payload: dict[str, Any], isin: str, endpoint: s
                           'source_document': docs[endpoint]}}
             if extra is not None:
                 record['source_details'] = extra
+            if canonical_hint is not None:
+                record['canonical_field_hint'] = canonical_hint
             rows.append(record)
 
         if endpoint in ('balance-sheet', 'cash-flow'):
@@ -379,22 +414,24 @@ def normalize_upstox_fundamental(payload: dict[str, Any], isin: str, endpoint: s
                 if not isinstance(data['history'], list): raise ValueError
                 for period in data['history']:
                     for field in ('total_asset', 'total_liability'):
-                        add(field, period[field], period=period['period'], basis=basis, frequency='yearly', unit='crore')
+                        add(field, period[field], period=period['period'], basis=basis, frequency='yearly', unit='crore',
+                            canonical_hint='total_assets' if field == 'total_asset' else None)
             else:
                 if not isinstance(data['cash_flow'], list): raise ValueError
                 for category in data['cash_flow']:
                     if not isinstance(category['history'], list): raise ValueError
                     for item in category['history']:
-                        add(category['category'], item['value'], period=item['period'], basis=basis, frequency='yearly', unit='crore')
-            # Detailed statement fields are kept under exact provider labels,
-            # not mapped to standardized accounting fields.
+                        add(category['category'], item['value'], period=item['period'], basis=basis, frequency='yearly', unit='crore',
+                            canonical_hint='operating_cash_flow' if category['category'] == 'operating' else None)
+            balance_hints = {'Current Assets': 'current_assets', 'Current Liabilities': 'current_liabilities'}
             details = data.get('full_statement', [])
             if not isinstance(details, list): raise ValueError
             for detail in details:
                 if not isinstance(detail['history'], list): raise ValueError
                 for item in detail['history']:
                     add(detail['particular'], item['value'], period=item['period'], basis=basis, frequency='yearly', unit='crore',
-                        extra={'section':'full_statement'})
+                        extra={'section':'full_statement'},
+                        canonical_hint=balance_hints.get(detail['particular']) if endpoint == 'balance-sheet' else None)
         elif endpoint == 'key-ratios':
             if not isinstance(data, list): raise ValueError
             for item in data:
@@ -408,7 +445,10 @@ def normalize_upstox_fundamental(payload: dict[str, Any], isin: str, endpoint: s
                         value=float(raw[:-1] if unit=='percent' else raw)
                     else:
                         raise ValueError
-                    add(field, value, frequency='current', unit=unit, extra={'value_kind':value_name,'raw_value':text})
+                    ratio_hints = {('P/E', 'company_value'): 'pe_reported', ('P/E', 'sector_value'): 'sector_pe',
+                                   ('P/B', 'company_value'): 'price_to_book_reported'}
+                    add(field, value, frequency='current', unit=unit, extra={'value_kind':value_name,'raw_value':text},
+                        canonical_hint=ratio_hints.get((field, value_name)))
         elif endpoint == 'share-holdings':
             if not isinstance(data, list): raise ValueError
             for item in data:
@@ -417,7 +457,10 @@ def normalize_upstox_fundamental(payload: dict[str, Any], isin: str, endpoint: s
                     value=entry['value']
                     if value is not None and (isinstance(value,bool) or not isinstance(value,(int,float)) or not 0 <= value <= 100):
                         raise ValueError
-                    add(item['category'],value,period=entry['period'],frequency='quarterly',unit='percent')
+                    holdings_hint = {'promoters': 'promoter_holding', 'fii': 'fii_holding',
+                                     'mutual_funds': 'mutual_fund_ownership'}.get(item['category'])
+                    add(item['category'],value,period=entry['period'],frequency='quarterly',unit='percent',
+                        extra={'denominator_type': 'total_outstanding_shares'}, canonical_hint=holdings_hint)
         else:
             if not isinstance(data,list): raise ValueError
             for item in data:
@@ -568,15 +611,22 @@ class UpstoxProvider(Provider):
             raise ProviderError('INVALID_RESPONSE','Invalid authorized feed endpoint') from None
         return AuthorizedFeedEndpoint(uri)
 
-    def get_fundamental(self, isin: str, endpoint: str = 'income-statement', *, basis: str = 'consolidated', frequency: str = 'yearly') -> Any:
+    def get_fundamental(self, isin: str, endpoint: str = 'income-statement', *, basis: str = 'consolidated',
+                        frequency: str = 'yearly', full_statement: bool = False) -> Any:
         if endpoint not in self._FUNDAMENTAL_ENDPOINTS:
             raise ProviderError('UNSUPPORTED', 'Fundamental endpoint not supported')
         if not isin or basis not in {'consolidated', 'standalone'} or frequency not in {'yearly', 'quarterly'}:
             raise ValueError('invalid fundamental request')
         if endpoint in {'balance-sheet', 'cash-flow'} and frequency != 'yearly':
             raise ProviderError('UNSUPPORTED', 'Documented endpoint does not provide a frequency request parameter')
+        if type(full_statement) is not bool:
+            raise ValueError('full_statement must be boolean')
+        if full_statement and endpoint not in {'income-statement', 'balance-sheet', 'cash-flow'}:
+            raise ProviderError('UNSUPPORTED', 'Documented endpoint does not provide detailed statements')
         query = ({'type': basis, 'time_period': frequency} if endpoint == 'income-statement'
                  else {'type': basis} if endpoint in {'balance-sheet', 'cash-flow'} else None)
+        if full_statement:
+            query['fs'] = 'true'
         payload = self._get(f'/v2/fundamentals/{quote(isin, safe="")}/{endpoint}', query)
         if endpoint == 'income-statement':
             rows = normalize_upstox_income(payload, isin, data_mode=self._data_mode)

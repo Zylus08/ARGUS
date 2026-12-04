@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import calendar
 from collections import defaultdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, localcontext
 import re
 
@@ -16,17 +16,51 @@ FINANCIAL_SECTORS = {'bank', 'banking', 'banks', 'nbfc', 'insurer', 'insurance'}
 FINANCIAL_UNSUPPORTED = {'roe', 'roce', 'operating_profit_margin', 'net_profit_margin',
                          'revenue_cagr', 'eps_growth', 'debt_to_equity',
                          'interest_coverage', 'operating_cash_flow', 'free_cash_flow', 'debt',
-                         'revenue_yoy', 'eps_cagr', 'cash_conversion', 'capital_expenditure'}
+                         'revenue_yoy', 'eps_cagr', 'cash_conversion', 'capital_expenditure',
+                         'current_ratio', 'quick_ratio', 'cash_ratio', 'roa', 'revenue_cagr_3y',
+                         'profit_cagr_3y', 'profit_cagr_5y', 'revenue_cagr_5y',
+                         'quarterly_revenue_growth', 'quarterly_profit_growth'}
 METRICS = ('roe', 'roce', 'operating_profit_margin', 'net_profit_margin', 'revenue_cagr',
            'eps_growth', 'operating_cash_flow', 'debt_to_equity', 'interest_coverage',
            'free_cash_flow', 'pe', 'peg', 'promoter_holding', 'institutional_ownership', 'debt',
            'revenue_yoy', 'eps_cagr', 'cash_conversion', 'capital_expenditure',
-           'fii_holding', 'dii_holding', 'mutual_fund_ownership', 'promoter_pledging')
+           'fii_holding', 'dii_holding', 'mutual_fund_ownership', 'promoter_pledging',
+           'market_cap', 'sector_pe', 'pe_relative_to_sector', 'price_to_book', 'dividend_yield',
+           'current_ratio', 'quick_ratio', 'cash_ratio', 'promoter_pledging_outstanding',
+           'revenue_cagr_3y', 'revenue_cagr_5y', 'profit_cagr_3y', 'profit_cagr_5y',
+           'quarterly_revenue_growth', 'quarterly_profit_growth', 'roa')
 _RATIOS = {'roe', 'roce', 'operating_profit_margin', 'net_profit_margin', 'revenue_cagr',
            'eps_growth', 'promoter_holding', 'institutional_ownership', 'revenue_yoy', 'eps_cagr',
-           'fii_holding', 'dii_holding', 'mutual_fund_ownership', 'promoter_pledging'}
-_CASH = {'operating_cash_flow', 'free_cash_flow', 'debt', 'capital_expenditure'}
-_OWNERSHIP = {'promoter_holding','institutional_ownership','fii_holding','dii_holding','mutual_fund_ownership','promoter_pledging'}
+           'fii_holding', 'dii_holding', 'mutual_fund_ownership', 'promoter_pledging',
+           'promoter_pledging_outstanding', 'dividend_yield', 'roa', 'revenue_cagr_3y',
+           'profit_cagr_3y', 'profit_cagr_5y', 'revenue_cagr_5y',
+           'quarterly_revenue_growth', 'quarterly_profit_growth'}
+_CASH = {'operating_cash_flow', 'free_cash_flow', 'debt', 'capital_expenditure', 'market_cap'}
+_OWNERSHIP = {'promoter_holding','institutional_ownership','fii_holding','dii_holding','mutual_fund_ownership',
+              'promoter_pledging','promoter_pledging_outstanding'}
+_LIQUIDITY = {'current_ratio', 'quick_ratio', 'cash_ratio'}
+_MARKET_VALUATION = {'pe', 'peg', 'market_cap', 'sector_pe', 'pe_relative_to_sector',
+                     'price_to_book', 'dividend_yield'}
+_CLIENT_METHODS = {
+    'market_cap': 'Total outstanding equity shares multiplied by the compatible per-share market price.',
+    'pe': 'Market price per share divided by trailing twelve-month diluted earnings per share.',
+    'pe_relative_to_sector': 'Stock P/E divided by a documented sector benchmark with comparable methodology and date.',
+    'price_to_book': 'Market price per share divided by compatible common book equity per share.',
+    'dividend_yield': 'Trailing twelve-month eligible cash dividends per share divided by market price per share times 100.',
+    'current_ratio': 'Current assets divided by current liabilities at the same reporting period.',
+    'quick_ratio': 'Cash and equivalents, short-term marketable investments and eligible receivables divided by current liabilities.',
+    'cash_ratio': 'Cash and equivalents and short-term marketable investments divided by current liabilities.',
+    'promoter_pledging': 'Pledged promoter shares divided by total promoter-held shares times 100.',
+    'promoter_pledging_outstanding': 'Pledged promoter shares divided by total outstanding equity shares times 100.',
+    'roa': 'Annual net profit divided by average opening and closing assets times 100.',
+}
+_OBSERVATION_METADATA = (
+    'non_overlapping_components', 'forecast_horizon', 'category_definition', 'denominator_type',
+    'source_endpoint', 'endpoint', 'observation_id', 'adjustment_basis', 'share_class',
+    'methodology', 'effective_at', 'sector', 'coverage_complete', 'period_start', 'market_cap_kind',
+    'fiscal_year_end_month', 'fiscal_year', 'quarter', 'flow_basis', 'reporting_basis', 'source_kind',
+    'publication_date', 'retrieved_at',
+)
 
 _FIELD_ALIASES = {
     'revenue': 'revenue',
@@ -92,6 +126,14 @@ _FIELD_ALIASES = {
     'mf_holding': 'mutual_fund_ownership',
     'promoter_pledging': 'promoter_pledging',
     'pledged_promoter_percent': 'promoter_pledging',
+    **{field: field for field in (
+        'market_cap_reported', 'outstanding_equity_shares', 'pe_reported', 'sector_pe',
+        'price_to_book_reported', 'book_value_per_share', 'dividend_yield_reported',
+        'ttm_cash_dividends_per_share', 'current_assets', 'cash_and_equivalents',
+        'short_term_marketable_investments', 'eligible_receivables', 'pledged_promoter_shares',
+        'promoter_held_shares', 'promoter_pledging_outstanding', 'interest_bearing_debt',
+    )},
+    'total_current_assets': 'current_assets',
 }
 
 _MONETARY_UNIT_ALIASES = {
@@ -294,8 +336,24 @@ def normalize_financial_observations(
         raw_period = row.get('period_end') if row.get('period_end') is not None else row.get('fiscal_period_end')
         fy_month = row.get('fiscal_year_end_month', 3)
         try:
+            if fy_month is not None and (type(fy_month) is not int or not 1 <= fy_month <= 12):
+                raise ValueError('fiscal_year_end_month must be an integer from 1 to 12')
             period_end = _parse_fiscal_period(raw_period, frequency=frequency, fiscal_year_end_month=fy_month)
-        except ValueError as exc:
+            period_start = _date(row['period_start']) if row.get('period_start') is not None else None
+            if period_start and period_start > period_end:
+                raise ValueError('period_start must not follow period_end')
+            fiscal_year = row.get('fiscal_year')
+            if fiscal_year is not None and (type(fiscal_year) is not int or not 1000 <= fiscal_year <= 9999):
+                raise ValueError('fiscal_year must be a four-digit end year')
+            quarter = row.get('quarter')
+            if quarter is not None and (type(quarter) is not int or not 1 <= quarter <= 4):
+                raise ValueError('quarter must be an integer from 1 to 4')
+            flow_basis = row.get('flow_basis')
+            if flow_basis is not None:
+                flow_basis = str(flow_basis).strip().casefold()
+                if flow_basis not in ('standalone', 'cumulative'):
+                    raise ValueError('flow_basis must be standalone or cumulative')
+        except (TypeError, ValueError) as exc:
             rejected.append({'row': row, 'reason': str(exc)})
             continue
 
@@ -406,12 +464,13 @@ def normalize_financial_observations(
         }
         if retrieved_iso is not None:
             normalized['retrieved_at'] = retrieved_iso
-        for optional_key in (
-            'non_overlapping_components', 'forecast_horizon', 'category_definition',
-            'denominator_type', 'source_endpoint', 'endpoint', 'observation_id',
-        ):
+        for optional_key in _OBSERVATION_METADATA:
             if optional_key in row and row[optional_key] is not None:
                 normalized[optional_key] = row[optional_key]
+        if period_start is not None:
+            normalized['period_start'] = period_start.isoformat()
+        if flow_basis is not None:
+            normalized['flow_basis'] = flow_basis
         observations.append(normalized)
 
     return {
@@ -475,17 +534,32 @@ class _Unavailable(Exception):
 
 
 def _result(name, state, *, value=None, period=None, unit=None, inputs=(), reason=''):
-    return {'metric': name, 'state': state, 'value': str(value) if value is not None else None,
-            'unit': unit or ('percent' if name in _RATIOS else 'currency' if name in _CASH else 'ratio'),
-            'period_end': period.isoformat() if period else None,
-            'inputs': [dict(field=o['field'], period_end=_date(o['period_end']).isoformat(),
-                            available_at=_timestamp(o['available_at']).isoformat(),
-                            revision=o.get('revision'), source=o.get('source'),
-                            source_field=o.get('source_field', o['field']),
-                            basis=o.get('basis'), currency=o.get('currency'), unit=o.get('unit'),
-                            frequency=o.get('frequency'),category_definition=o.get('category_definition'),
-                            denominator_type=o.get('denominator_type')) for o in inputs],
-            'reason': reason}
+    evidence = []
+    for row in inputs:
+        item = dict(field=row['field'], period_end=_date(row['period_end']).isoformat(),
+                    available_at=_timestamp(row['available_at']).isoformat(),
+                    revision=row.get('revision'), source=row.get('source'),
+                    source_field=row.get('source_field', row['field']),
+                    basis=row.get('basis'), currency=row.get('currency'), unit=row.get('unit'),
+                    frequency=row.get('frequency'), category_definition=row.get('category_definition'),
+                    denominator_type=row.get('denominator_type'))
+        for key in ('adjustment_basis', 'share_class', 'methodology', 'effective_at', 'sector',
+                    'coverage_complete', 'period_start', 'market_cap_kind', 'source_kind',
+                    'data_mode', 'retrieved_at', 'publication_date', 'forecast_horizon',
+                    'fiscal_year', 'quarter', 'flow_basis', 'reporting_basis', 'non_overlapping_components',
+                    'original_unit', 'original_value'):
+            if row.get(key) is not None:
+                item[key] = row[key]
+        evidence.append(item)
+    return {
+        'metric': name,
+        'state': state,
+        'value': str(value) if value is not None else None,
+        'unit': unit or ('percent' if name in _RATIOS else 'currency' if name in _CASH else 'ratio'),
+        'period_end': period.isoformat() if period else None,
+        'inputs': evidence,
+        'reason': reason,
+    }
 
 
 def _compatible(items, *, dimensions=('basis', 'currency', 'unit', 'frequency')):
@@ -517,7 +591,7 @@ def _select(observations, as_of):
             if period > available.date() and field != 'forecast_eps_growth_percent':
                 warnings.append(f'{field}: period ends after reported availability')
                 continue
-            if available > as_of:
+            if available > as_of or (item.get('ingested_at') and _timestamp(item['ingested_at']) > as_of):
                 continue
             groups[(field, period, frequency, item.get('basis'))].append((available, item))
         except (KeyError, ValueError, TypeError):
@@ -573,7 +647,8 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
         if item.get('state') == 'UNVERIFIED':
             raise _Unavailable('UNVERIFIED', f'{field} is marked unverified.')
         if item.get('state') != 'VALID':
-            raise _Unavailable('INVALID', f'{field} is not marked valid.')
+            state = item.get('state')
+            raise _Unavailable(state if state in _VALID_STATES else 'INVALID', f'{field} is not marked valid.')
         if item.get('semantics_verified') is not True or not item.get('source') or item.get('revision') is None:
             raise _Unavailable('UNVERIFIED', f'{field} semantics, source or revision is unverified.')
         try:
@@ -589,7 +664,11 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
 
     def previous(period, years=1):
         try:
-            return period.replace(year=period.year-years)
+            year = period.year - years
+            day = period.day
+            if day == calendar.monthrange(period.year, period.month)[1]:
+                day = calendar.monthrange(year, period.month)[1]
+            return period.replace(year=year, day=day)
         except ValueError:
             raise _Unavailable('INSUFFICIENT_HISTORY', 'Comparable fiscal endpoint not available.') from None
 
@@ -603,24 +682,107 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
             raise _Unavailable('INVALID', 'Denominator must be positive.')
         return multiplier * numerator / denominator
 
+    def market_price():
+        value, row = get('price_per_share', frequency='current')
+        if value <= 0 or row.get('unit') != 'currency_per_share' or not row.get('currency'):
+            raise _Unavailable('INVALID', 'Market price must be a positive amount per share with an explicit currency.')
+        return value, row
+
+    def compatible_shares(rows):
+        _compatible(rows, dimensions=('basis', 'adjustment_basis', 'share_class'))
+
+    def reported_ratio(field, *, allow_zero=False):
+        value, row = get(field, frequency='current')
+        if row.get('unit') != ('percent' if field == 'dividend_yield_reported' else 'ratio'):
+            raise _Unavailable('INCOMPATIBLE_BASIS', 'Reported ratio has incompatible units.')
+        if value < 0 or (value == 0 and not allow_zero):
+            raise _Unavailable('INVALID', 'Reported ratio must have a meaningful nonnegative value.')
+        if not isinstance(row.get('methodology'), str) or not row['methodology'].strip():
+            raise _Unavailable('UNVERIFIED', 'Reported ratio methodology is not established.')
+        if row.get('effective_at') is None:
+            raise _Unavailable('UNVERIFIED', 'Reported ratio effective timestamp is missing.')
+        try:
+            effective = _timestamp(row['effective_at'])
+            if effective > _timestamp(row['available_at']) or effective.date() != _date(row['period_end']):
+                raise ValueError
+        except (ValueError, TypeError):
+            raise _Unavailable('INVALID', 'Reported ratio effective timestamp is incompatible with its period.') from None
+        return value, row
+
+    def balance_period(fields):
+        dates = [(p, f) for field, p, f, scope in selected
+                 if field in fields and f in ('annual', 'quarterly') and scope == basis]
+        if not dates:
+            raise _Unavailable('MISSING', 'No eligible balance sheet period is available.')
+        return max(dates, key=lambda pair: (pair[0], pair[1] == 'quarterly'))
+
+    def book_per_share(price_row):
+        try:
+            book, book_row = get('book_value_per_share', frequency='current')
+        except _Unavailable as exc:
+            if exc.state != 'MISSING':
+                raise
+        else:
+            compatible_shares([price_row, book_row])
+            _compatible([price_row, book_row], dimensions=('currency', 'unit'))
+            if _date(book_row['period_end']) > _date(price_row['period_end']):
+                raise _Unavailable('INCOMPATIBLE_BASIS', 'Book value applies after the price date.')
+            return book, [book_row]
+        period, frequency = balance_period({'common_equity'})
+        equity, equity_row = get('common_equity', period, frequency)
+        shares, shares_row = get('outstanding_equity_shares', period, frequency)
+        if period > _date(price_row['period_end']):
+            raise _Unavailable('INCOMPATIBLE_BASIS', 'Book value applies after the price date.')
+        compatible_shares([price_row, equity_row, shares_row])
+        _compatible([price_row, equity_row], dimensions=('currency',))
+        units = _MONETARY_UNIT_ALIASES.get(str(equity_row.get('unit') or '').casefold())
+        if not units or shares_row.get('unit') != 'shares':
+            raise _Unavailable('INCOMPATIBLE_BASIS', 'Book value requires monetary equity and a count of common shares.')
+        return ratio(equity * units[1], shares), [equity_row, shares_row]
+
     def ownership_value(name, period=None):
-        value,row=get(name,period,frequency='quarterly')
+        if name in ('promoter_pledging', 'promoter_pledging_outstanding'):
+            denominator = 'promoter_shares' if name == 'promoter_pledging' else 'total_outstanding_shares'
+            denominator_field = 'promoter_held_shares' if name == 'promoter_pledging' else 'outstanding_equity_shares'
+            if period is None:
+                dates = [p for field, p, f, scope in selected
+                         if field in (name, 'pledged_promoter_shares') and f == 'quarterly' and scope == basis]
+                if dates:
+                    period = max(dates)
+            try:
+                value, row = get(name, period, frequency='quarterly')
+            except _Unavailable as exc:
+                if exc.state != 'MISSING' or (name, period, 'quarterly', basis) in selected:
+                    raise
+                pledged, pledged_row = get('pledged_promoter_shares', period, frequency='quarterly')
+                held, held_row = get(denominator_field, _date(pledged_row['period_end']), frequency='quarterly')
+                compatible_shares([pledged_row, held_row])
+                if any(r.get('unit') != 'shares' for r in (pledged_row, held_row)) or not 0 <= pledged <= held:
+                    raise _Unavailable('INVALID', 'Pledged shares must be a subset of the stated share count.')
+                return ratio(pledged, held, Decimal(100)), [pledged_row, held_row]
+        else:
+            value, row = get(name, period, frequency='quarterly')
+            denominator = 'total_outstanding_shares'
         if row.get('unit') != 'percent' or not 0 <= value <= 100:
             raise _Unavailable('INVALID', 'Ownership must be a percentage between 0 and 100.')
-        denominator = 'promoter_shares' if name == 'promoter_pledging' else 'total_outstanding_shares'
         if not row.get('category_definition') or row.get('denominator_type') != denominator:
             raise _Unavailable('UNVERIFIED', f'Ownership category and denominator ({denominator}) must be explicit.')
-        return value,[row]
+        return value, [row]
 
     def calculate(name, period):
         percent = Decimal(100)
-        if name in ('roe', 'roce'):
+        if name in ('roe', 'roce', 'roa'):
             prior = previous(period)
             if name == 'roe':
                 (income, eq_end), end_rows = inputs_for(('net_income_common', 'common_equity'), period)
                 eq_start, opening = get('common_equity', prior)
                 _compatible(end_rows + [opening])
                 return ratio(income, (eq_start + eq_end)/2, percent), end_rows + [opening]
+            if name == 'roa':
+                (income, assets_end), end_rows = inputs_for(('net_profit', 'total_assets'), period)
+                assets_start, opening = get('total_assets', prior)
+                _compatible(end_rows + [opening])
+                return ratio(income, (assets_start + assets_end)/2, percent), end_rows + [opening]
             (ebit, assets_end, liabilities_end), end_rows = inputs_for(('ebit','total_assets','current_liabilities'), period)
             (assets_start, liabilities_start), opening = inputs_for(('total_assets','current_liabilities'), prior)
             _compatible(end_rows + opening)
@@ -656,14 +818,21 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
         if name in ('debt_to_equity','debt'):
             fields=('short_term_borrowings','long_term_borrowings','current_maturities')
             if name == 'debt_to_equity': fields += ('total_equity',)
-            amounts,rows=inputs_for(fields,period)
-            short,long,current=amounts[:3]
-            if min(short,long,current) < 0:
-                raise _Unavailable('INVALID', 'Borrowing components must be nonnegative.')
-            if any(not o.get('non_overlapping_components') for o in rows[:3]):
-                raise _Unavailable('UNVERIFIED', 'Borrowing component overlap is unresolved.')
-            debt=short+long+current
-            return (ratio(debt,amounts[3]) if name=='debt_to_equity' else debt),rows
+            if ('interest_bearing_debt', period, 'annual', basis) in selected:
+                reported_fields = ('interest_bearing_debt', 'total_equity') if name == 'debt_to_equity' else ('interest_bearing_debt',)
+                amounts, rows = inputs_for(reported_fields, period)
+                debt = amounts[0]
+                if debt < 0:
+                    raise _Unavailable('INVALID', 'Interest-bearing debt must be nonnegative.')
+            else:
+                amounts, rows = inputs_for(fields, period)
+                short, long, current = amounts[:3]
+                if min(short, long, current) < 0:
+                    raise _Unavailable('INVALID', 'Borrowing components must be nonnegative.')
+                if any(o.get('non_overlapping_components') is not True for o in rows[:3]):
+                    raise _Unavailable('UNVERIFIED', 'Borrowing component overlap is unresolved.')
+                debt = short + long + current
+            return (ratio(debt, amounts[-1]) if name == 'debt_to_equity' else debt), rows
         if name == 'interest_coverage':
             (ebit,interest),rows=inputs_for(('ebit','interest_expense'),period)
             return ratio(ebit,interest),rows
@@ -673,10 +842,20 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
                 raise _Unavailable('INVALID', 'Capital expenditure outflow must be nonnegative.')
             return ocf-capex,rows
         if name == 'pe':
-            price,price_row=get('price_per_share',frequency='current')
-            eps,eps_row=get('diluted_ttm_eps',frequency='ttm')
+            try:
+                price, price_row = market_price()
+                eps, eps_row = get('diluted_ttm_eps', frequency='ttm')
+            except _Unavailable as exc:
+                if exc.state != 'MISSING':
+                    raise
+                value, row = reported_ratio('pe_reported')
+                return value, [row]
             _compatible([price_row,eps_row], dimensions=('basis','currency','unit'))
-            if price <= 0: raise _Unavailable('INVALID', 'Price must be positive.')
+            if any(row.get('adjustment_basis') or row.get('share_class') for row in (price_row, eps_row)):
+                compatible_shares([price_row, eps_row])
+            price_date, eps_date = (_date(row['period_end']) for row in (price_row, eps_row))
+            if not 0 <= (price_date - eps_date).days <= 366:
+                raise _Unavailable('INCOMPATIBLE_BASIS', 'TTM earnings period is incompatible with the market price date.')
             return ratio(price,eps),[price_row,eps_row]
         if name == 'peg':
             pe,pe_rows=calculate('pe',period)
@@ -684,7 +863,95 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
             if pe <= 0 or growth <= 0: raise _Unavailable('INVALID', 'PEG requires positive P/E and forecast growth.')
             if growth_row.get('unit') != 'percent' or not growth_row.get('forecast_horizon'):
                 raise _Unavailable('UNVERIFIED','Forecast growth unit or horizon is not established.')
+            if pe_rows[0]['field'] == 'pe_reported' and pe_rows[0]['methodology'] != 'ttm_diluted_eps':
+                raise _Unavailable('INCOMPATIBLE_BASIS', 'PEG requires a trailing diluted P/E and a disclosed forecast horizon.')
             return pe/growth,pe_rows+[growth_row]
+        if name in ('sector_pe', 'pe_relative_to_sector'):
+            benchmark, sector_row = reported_ratio('sector_pe')
+            sector_label = str(sector_row.get('sector') or '').strip().casefold()
+            if sector_label in ('', 'unknown', 'unverified') or sector_label != str(sector).strip().casefold():
+                raise _Unavailable('INCOMPATIBLE_BASIS', 'The documented benchmark must match the company sector.')
+            if name == 'sector_pe':
+                return benchmark, [sector_row]
+            stock, stock_rows = calculate('pe', period)
+            stock_method = stock_rows[0].get('methodology') if stock_rows[0]['field'] == 'pe_reported' else 'ttm_diluted_eps'
+            same_observation_date = _date(stock_rows[0]['period_end']) == _date(sector_row['period_end'])
+            if stock_method != sector_row['methodology'] or not same_observation_date:
+                raise _Unavailable('INCOMPATIBLE_BASIS', 'Stock and sector P/E must share methodology and observation date.')
+            if stock_rows[0]['field'] == 'pe_reported' and _timestamp(stock_rows[0]['effective_at']) != _timestamp(sector_row['effective_at']):
+                raise _Unavailable('INCOMPATIBLE_BASIS', 'Reported stock and sector P/E must share an effective instant.')
+            return ratio(stock, benchmark), stock_rows + [sector_row]
+        if name == 'market_cap':
+            try:
+                amount, row = get('market_cap_reported', frequency='current')
+            except _Unavailable as exc:
+                if exc.state != 'MISSING':
+                    raise
+            else:
+                monetary_unit = _MONETARY_UNIT_ALIASES.get(str(row.get('unit') or '').casefold())
+                if amount <= 0 or not monetary_unit or row.get('currency') != 'INR':
+                    raise _Unavailable('INVALID', 'Reported market cap must be a positive INR amount.')
+                if row.get('market_cap_kind') != 'total_equity':
+                    raise _Unavailable('UNVERIFIED', 'Reported amount must identify total equity market capitalisation.')
+                return amount * monetary_unit[1] / Decimal(10_000_000), [row]
+            price, price_row = market_price()
+            shares, shares_row = get('outstanding_equity_shares', _date(price_row['period_end']), frequency='current')
+            compatible_shares([price_row, shares_row])
+            if shares <= 0 or shares_row.get('unit') != 'shares' or price_row.get('currency') != 'INR':
+                raise _Unavailable('INVALID', 'Market cap requires positive outstanding shares and an INR share price.')
+            return price * shares / Decimal(10_000_000), [price_row, shares_row]
+        if name == 'price_to_book':
+            try:
+                price, price_row = market_price()
+                book, book_rows = book_per_share(price_row)
+            except _Unavailable as exc:
+                if exc.state != 'MISSING':
+                    raise
+                value, reported = reported_ratio('price_to_book_reported')
+                return value, [reported]
+            return ratio(price, book), [price_row] + book_rows
+        if name == 'dividend_yield':
+            try:
+                price, price_row = market_price()
+                dividend, dividend_row = get('ttm_cash_dividends_per_share', _date(price_row['period_end']), frequency='ttm')
+            except _Unavailable as exc:
+                if exc.state != 'MISSING':
+                    raise
+                value, reported = reported_ratio('dividend_yield_reported', allow_zero=True)
+                if reported['methodology'] != 'trailing_12_month_cash_dividends' or reported.get('coverage_complete') is not True:
+                    raise _Unavailable('UNVERIFIED', 'Reported yield requires verified trailing cash dividend coverage.')
+                return value, [reported]
+            compatible_shares([price_row, dividend_row])
+            _compatible([price_row, dividend_row], dimensions=('currency', 'unit'))
+            if dividend_row.get('coverage_complete') is not True:
+                raise _Unavailable('UNVERIFIED', 'Complete trailing cash dividend coverage is required.')
+            end = _date(dividend_row['period_end'])
+            if end.year < 2:
+                raise _Unavailable('INVALID', 'Dividend period does not support a trailing year.')
+            prior_day = min(end.day, calendar.monthrange(end.year - 1, end.month)[1])
+            expected_start = end.replace(year=end.year - 1, day=prior_day) + timedelta(days=1)
+            try:
+                if _date(dividend_row.get('period_start')) != expected_start:
+                    raise ValueError
+            except (TypeError, ValueError):
+                raise _Unavailable('UNVERIFIED', 'Dividend observation does not cover the trailing twelve months.') from None
+            if dividend < 0:
+                raise _Unavailable('INVALID', 'Cash dividends per share must be nonnegative.')
+            return ratio(dividend, price, percent), [price_row, dividend_row]
+        if name in _LIQUIDITY:
+            components = {
+                'current_ratio': ('current_assets',),
+                'quick_ratio': ('cash_and_equivalents', 'short_term_marketable_investments', 'eligible_receivables'),
+                'cash_ratio': ('cash_and_equivalents', 'short_term_marketable_investments'),
+            }[name]
+            relevant = set(components) | {'current_assets', 'current_liabilities'}
+            period, frequency = balance_period(relevant)
+            amounts, rows = inputs_for(components + ('current_liabilities',), period, frequency)
+            if any(value < 0 for value in amounts[:-1]):
+                raise _Unavailable('INVALID', 'Liquidity numerator components must be nonnegative.')
+            if len(components) > 1 and any(row.get('non_overlapping_components') is not True for row in rows[:-1]):
+                raise _Unavailable('UNVERIFIED', 'Liquid asset components must be verified as non-overlapping.')
+            return ratio(sum(amounts[:-1]), amounts[-1]), rows
         if name in _OWNERSHIP:
             return ownership_value(name)
         raise _Unavailable('UNSUPPORTED','Metric not supported.')
@@ -696,18 +963,59 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
             if name not in active_profile:
                 return _result(name,'UNSUPPORTED',period=period,reason=f'Metric {name} is not enabled in the configured sector profile.')
         try:
-            if period is None and name not in ({'pe','peg'} | _OWNERSHIP):
+            if period is None and name not in (_MARKET_VALUATION | _OWNERSHIP | _LIQUIDITY):
                 require_period()
             value,rows = calculate(name,period)
-            unit = (rows[0].get('unit') if name in _CASH else None)
-            effective_period = _date(rows[0]['period_end']) if name in ({'pe','peg'} | _OWNERSHIP) else period
-            return _result(name,'VALID',value=value,period=effective_period,unit=unit,inputs=rows)
+            unit = 'crore' if name == 'market_cap' else rows[0].get('unit') if name in _CASH else None
+            effective_period = _date(rows[0]['period_end']) if name in (_MARKET_VALUATION | _OWNERSHIP | _LIQUIDITY) else period
+            result = _result(name, 'VALID', value=value, period=effective_period, unit=unit, inputs=rows)
+            if name == 'market_cap':
+                result['value_inr'] = _format_decimal(value * Decimal(10_000_000))
+                result['market_cap_kind'] = 'total_equity'
+            if name in ('promoter_pledging', 'promoter_pledging_outstanding'):
+                result['denominator_type'] = 'promoter_shares' if name == 'promoter_pledging' else 'total_outstanding_shares'
+            if name in ('sector_pe', 'pe_relative_to_sector'):
+                result['benchmark'] = {key: rows[-1][key] for key in ('sector', 'effective_at', 'methodology', 'source')}
+            if name == 'peg':
+                result['methodology'] = 'Trailing diluted P/E divided by forecast EPS growth in percentage points.'
+                result['forecast_horizon'] = rows[-1]['forecast_horizon']
+            if name in _MARKET_VALUATION:
+                if rows[0]['field'].endswith('_reported') or name == 'sector_pe':
+                    result['calculation'] = 'REPORTED'
+                    result.setdefault('methodology', rows[0].get('methodology') or 'Reported total issuer market capitalisation.')
+                elif name != 'pe_relative_to_sector':
+                    result['calculation'] = 'DERIVED'
+            return result
         except _Unavailable as exc:
             return _result(name,exc.state,period=period,reason=str(exc))
-    metrics={name:build(name,latest) for name in METRICS}
+    from .financial_history import build_financial_history
+    history, growth_metrics = build_financial_history(
+        selected, decision=decision, basis=basis, get=get,
+        allow_debt=not financial or (active_profile is not None and 'debt' in active_profile),
+    )
+    metrics = {}
+    for name in METRICS:
+        if name in growth_metrics and (not financial or (active_profile is not None and name in active_profile)):
+            metrics[name] = growth_metrics[name]
+        else:
+            metrics[name] = build(name, latest)
+    for name, result in metrics.items():
+        inputs = result.get('inputs') or []
+        availability = [_timestamp(row['available_at']) for row in inputs if row.get('available_at')]
+        as_available = max(availability, default=None)
+        result.setdefault('available_at', as_available.isoformat() if as_available else None)
+        result.setdefault('computed_at', decision.isoformat())
+        result.setdefault('age_seconds', (decision - as_available).total_seconds() if as_available else None)
+        result.setdefault('basis', basis)
+        result.setdefault('currency', inputs[0].get('currency') if name in _CASH and inputs else None)
+        result.setdefault('coverage', 1 if result['state'] == 'VALID' else 0)
+        result.setdefault('sector_applicability', 'UNSUPPORTED' if result['state'] == 'UNSUPPORTED' else 'APPLICABLE')
+        result.setdefault('calculation', 'DERIVED' if result['state'] == 'VALID' else None)
+        if name in _CLIENT_METHODS:
+            result.setdefault('methodology', _CLIENT_METHODS[name])
     trend_fields=('revenue','net_profit','adjusted_diluted_eps','operating_cash_flow')
     trends={}
-    periods = [previous(latest,n) for n in range(4,-1,-1)] if latest else []
+    periods = [previous(latest, n) for n in range(min(4, latest.year - 1), -1, -1)] if latest else []
     for field in trend_fields:
         rows=[]
         for period in periods:
@@ -721,12 +1029,13 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
         trends[name]=[build(name,period) for period in periods]
     ownership_trends = {}
     for name in sorted(_OWNERSHIP):
-        dates = sorted(p for f, p, freq, scope in selected if f == name and freq == 'quarterly' and scope == basis)
+        fields = {name, 'pledged_promoter_shares'} if name in ('promoter_pledging', 'promoter_pledging_outstanding') else {name}
+        dates = sorted({p for f, p, freq, scope in selected if f in fields and freq == 'quarterly' and scope == basis})
         if dates:
             try:
                 cutoff = previous(dates[-1], 5)
             except _Unavailable:
-                cutoff = dates[-1].replace(year=dates[-1].year - 5, day=28)
+                cutoff = date.min
             dates = [period for period in dates if period > cutoff]
         rows = []
         for period in dates:
@@ -737,7 +1046,7 @@ def compute_metrics(observations, *, as_of, sector='unknown', basis='consolidate
                 rows.append(_result(name, exc.state, period=period, unit='percent', reason=str(exc)))
         ownership_trends[name] = rows
     return {'instrument_id':instrument_id,'as_of':decision.isoformat(),'sector':sector,'basis':basis,'latest_annual_period':latest.isoformat() if latest else None,
-            'metrics':metrics,'trends':trends,'ownership_trends':ownership_trends,'warnings':warnings,
+            'metrics':metrics,'trends':trends,'financial_history':history,'ownership_trends':ownership_trends,'warnings':warnings,
             'limitations':['Source field definitions and verified semantics must be established before ingestion.',
                            'No point-in-time claim where availability or revision history is incomplete.',
                            'Thresholds are provisional screening rules, not predicted returns.']}

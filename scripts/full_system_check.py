@@ -12,13 +12,14 @@ def main():
         with urlopen(base+path,timeout=30) as response: data=json.load(response)
         return data,round((time.perf_counter()-start)*1000,2)
     system,sys_ms=get('/api/v1/system/status')
+    coverage,_=get('/api/v1/data/coverage')
     fundamental,fund_ms=get('/api/v1/fundamental/scanner?limit=1')
     technical,tech_ms=get('/api/v1/technical/scanner?limit=1')
     combined,comb_ms=get('/api/v1/opportunities?limit=1')
     fund_search,_=get('/api/v1/fundamental/scanner?search=0499')
     tech_search,_=get('/api/v1/technical/scanner?search=0499')
     assert system['data_mode']=='SYNTHETIC'
-    assert system['counts']['instruments']==500 and system['counts']['candles']==402000
+    assert coverage['universe']['instrument_count']==500 and coverage['technical']['candle_count']==402000
     assert fundamental['total']==500 and technical['total']==2000
     assert fund_search['total']==1 and tech_search['total']==4
     body=json.dumps({'instrument_id':'SYN-FIN-0000','timeframe':'1d','holding_bars':5}).encode()
@@ -27,6 +28,7 @@ def main():
     assert backtest['source_mode']=='SYNTHETIC'
     result={'data_mode':'SYNTHETIC','system_counts':system['counts'],'fundamental_snapshots':fundamental['total'],
             'technical_contexts':technical['total'],'combined_records':combined['total'],
+            'issuer_count':coverage['universe']['instrument_count'],'issuer_candle_count':coverage['technical']['candle_count'],
             'sample_combined_result':combined['records'][0]['result'] if combined['records'] else None,
             'search_0499_fundamental':fund_search['total'],'search_0499_technical':tech_search['total'],
             'backtest_signals':backtest['signal_count'],'backtest_trades':backtest['trade_count'],

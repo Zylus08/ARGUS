@@ -1,8 +1,7 @@
 """Integrated synthetic adversarial workload across ARGUS domain, live, and product layers.
 
 Run as `python -m scripts.integrated_adversarial`.
-Existing source DB (`data/closure_demo_500.sqlite`) is read strictly read-only
-and backed up into temporary directories; no production or fixture files are mutated.
+Both workers start from the same newly seeded, explicitly synthetic database.
 """
 from __future__ import annotations
 
@@ -11,14 +10,17 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import hashlib
 import json
+from math import isclose
 import os
 from pathlib import Path
 import sqlite3
+from statistics import covariance, variance
 import subprocess
 import sys
 import tempfile
 from time import perf_counter, sleep
 from typing import Any
+from unittest.mock import patch
 
 from pydantic import ValidationError
 
@@ -27,16 +29,20 @@ from argus.alerts import acknowledge_alert_record, query_alerts
 from argus.artifacts import write_json
 from argus.config import AppConfig, FundamentalPolicies, RankingConfig
 from argus.domain import DataMode, DataProvenance, MarketEvent
-from argus.financial_fixtures import SYNTHETIC_SCREENING_POLICIES, synthetic_observations
+from argus.financial_fixtures import SYNTHETIC_SCREENING_POLICIES, synthetic_universe
 from argus.fundamental import compute_metrics, strict_screen
-from argus.fundamental_service import ingest_financial_observations
+from argus.fundamental_service import ingest_financial_observations, repair_financial_screening
 from argus.historical import validate_candle
 from argus.live import SuppliedProtobufDecoder, UpstoxV3Stream
 from argus.live_health import read_feed_health, verified_live_health
 from argus.live_service import LiveMarketService
-from argus.opportunities import evaluate_opportunities, sync_opportunities
+import argus.opportunities as opportunities_mod
+from argus.opportunities import evaluate_opportunities, invalidate_stale_opportunities, sync_opportunities
+from argus.market_risk import store_synthetic_benchmark
 from argus.pipeline import run_pipeline
-from argus.product import alerts as product_alerts, opportunities as product_opportunities
+from argus.product import alerts as product_alerts
+from argus.product import fundamentals as product_fundamentals
+from argus.product import opportunities as product_opportunities
 from argus.providers import AuthorizedFeedEndpoint, FixtureProvider
 from argus.scanner import TechnicalScanner
 from argus.schema import MarketDataFeed_pb2 as schema
@@ -49,16 +55,37 @@ from argus.temporal import audit_warmup, expected_intervals, fixture_calendar
 
 
 _TIMEFRAMES = ('5m', '15m', '60m', '1d')
+_WORKER_PHASE_TIMEOUT_SECONDS = 1800
+_FINANCIAL_PROFILE = 'fixture-liquidity-screen'
+_REVISED_INSTRUMENT = 'SYN-FIN-0010'
+_FINANCIAL_SCENARIOS = (
+    '28_financial_period_gap',
+    '29_quarterly_debt_unavailable',
+    '30_point_in_time_financial_restatement',
+    '31_sector_pe_revision',
+    '32_liquidity_revision',
+    '33_pledged_percentage_revision',
+    '34_beta_revision',
+    '35_configured_financial_eligibility',
+    '36_multi_scope_opportunity_synchronization',
+    '37_cross_scope_savepoint_rollback',
+    '38_persisted_financial_sync_failure',
+    '39_authorized_financial_repair_after_restart',
+)
 _HASHED_RECORD_KINDS = (
     'technical_state',
     'technical_history',
+    'financial_observations',
     'fundamental_snapshot',
     'fundamental_history',
+    'fundamental_version',
+    'financial_sync_required',
     'opportunity_state',
     'opportunity_history',
     'alert_event',
     'alert_ack',
     'settings',
+    'settings_meta',
     'settings_version',
     'settings_history',
 )
@@ -154,13 +181,13 @@ def _make_protobuf_frame(
 
 def _copy_readonly_db(source: Path, target: Path) -> None:
     """Create a writable backup copy of `source` without mutating `source`."""
-    ro_uri = f'file:{source.resolve().as_posix()}?mode=ro'
+    ro_uri = f'{source.resolve().as_uri()}?mode=ro'
     with closing(sqlite3.connect(ro_uri, uri=True)) as src, closing(sqlite3.connect(target)) as dst:
         src.backup(dst)
 
 
 def seed_synthetic_fixture(target: Path, *, instrument_count: int = 13) -> None:
-    """Seed a deterministic fixture matching `closure_demo_500.sqlite` structure."""
+    """Seed deterministic technical history and the labelled client financial fixture."""
     sessions_2024 = fixture_calendar(date(2024, 1, 1), date(2024, 12, 31))
     as_of = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
     config = AppConfig(
@@ -171,10 +198,7 @@ def seed_synthetic_fixture(target: Path, *, instrument_count: int = 13) -> None:
         freshness={'market_seconds': 259200, 'fundamentals_days': 120},
         fundamental_policies=FundamentalPolicies(**SYNTHETIC_SCREENING_POLICIES),
         ranking=RankingConfig(minimum_coverage=Decimal('0.9')),
-    )
-    variants = (
-        'complete', 'missing_cash_flow', 'recent_listing', 'bank', 'nbfc',
-        'insurer', 'negative_earnings', 'mixed_basis', 'unknown_availability', 'restated',
+        strategies=[{'name': _FINANCIAL_PROFILE, 'mode': 'fundamental', 'entry_timeframe': '1d', 'enabled': True}],
     )
     intervals_by_tf = {
         tf: expected_intervals(sessions_2024, tf, 'SYN-FIN-0000')[-201:]
@@ -186,13 +210,13 @@ def seed_synthetic_fixture(target: Path, *, instrument_count: int = 13) -> None:
         with db.transaction():
             for sess in sessions_2024:
                 db.put_record('market_session', sess.session_id, sess.model_dump(mode='json'))
+            store_synthetic_benchmark(db, sessions_2024)
             db.put_record('settings', 'current', config.model_dump(mode='json'))
             instrument_ids: list[str] = []
-            for idx in range(instrument_count):
-                iid = f'SYN-FIN-{idx:04d}'
+            for idx, fixture in enumerate(synthetic_universe(instrument_count)):
+                iid = fixture['id']
                 instrument_ids.append(iid)
-                variant = variants[idx % len(variants)]
-                sector = variant if variant in ('bank', 'nbfc', 'insurer') else 'industrial'
+                sector = fixture['sector']
                 db.put_instrument({
                     'id': iid,
                     'symbol': f'SYNFIN{idx:04d}',
@@ -206,7 +230,9 @@ def seed_synthetic_fixture(target: Path, *, instrument_count: int = 13) -> None:
                     'provider_key': f'NSE_EQ|{iid}',
                     'data_mode': 'SYNTHETIC',
                 })
-                obs = synthetic_observations(iid, variant)
+                obs = fixture['observations']
+                if iid == 'SYN-FIN-0012':
+                    obs = [row for row in obs if (row['frequency'], row['period_end']) != ('annual', '2023-03-31')]
                 db.put_record('financial_observations', iid, {
                     'instrument_id': iid,
                     'symbol': f'SYNFIN{idx:04d}',
@@ -952,8 +978,203 @@ def _run_phase_2_live_protobuf_and_recovery(
     }
 
 
+def _scoped_financial_opportunities(db):
+    return {
+        row['strategy_profile']: row
+        for (payload,) in db.db.execute(
+            "SELECT payload FROM records WHERE kind='opportunity_state' "
+            "AND json_extract(payload,'$.instrument_id')=? AND json_extract(payload,'$.mode')='fundamental'",
+            (_REVISED_INSTRUMENT,),
+        )
+        for row in (json.loads(payload),)
+    }
+
+
+def _client_financial_assertions(db, repo, target, outcomes, restatement_at):
+    def snapshot(instrument, as_of):
+        rows = product_fundamentals(target, instrument=instrument, evaluation_at=as_of)['records']
+        assert len(rows) == 1 and rows[0]['data_mode'] == 'SYNTHETIC'
+        return rows[0]
+
+    annual = snapshot('SYN-FIN-0012', restatement_at)['financial_history']['annual']
+    gap_periods = [period['label'] for period in annual['periods']]
+    assert gap_periods == ['FY2022', 'FY2023', 'FY2024']
+    assert all(annual['series'][field][1]['state'] == 'MISSING' for field in ('revenue', 'net_profit', 'debt'))
+    assert annual['series']['revenue'][2]['change']['state'] == 'MISSING'
+    outcomes['28_financial_period_gap'] = {'periods': gap_periods, 'missing': 'FY2023', 'change_over_gap': 'MISSING'}
+
+    quarters = snapshot('SYN-FIN-0000', restatement_at)['financial_history']['quarterly']
+    debt = quarters['series']['debt']
+    assert [period['label'] for period in quarters['periods']] == ['FY2024 Q4', 'FY2025 Q1', 'FY2025 Q2']
+    assert [row['state'] for row in debt] == ['VALID', 'MISSING', 'VALID']
+    assert [row['value'] for row in debt] == ['28', None, '30']
+    assert quarters['coverage']['valid_periods']['debt'] == 2
+    outcomes['29_quarterly_debt_unavailable'] = {'values': [row['value'] for row in debt], 'valid_periods': 2}
+
+    before = snapshot('SYN-FIN-0009', restatement_at - timedelta(microseconds=1))['financial_history']['annual']
+    after = snapshot('SYN-FIN-0009', restatement_at)['financial_history']['annual']
+    previous_profit = before['series']['net_profit'][-1]
+    restated_profit = after['series']['net_profit'][-1]
+    assert previous_profit['value'] == '44.06' and restated_profit['value'] == '-15'
+    assert after['series']['revenue'][-1]['value'] == '80'
+    assert restated_profit['available_at'] == restatement_at.isoformat()
+    assert restated_profit['inputs'][0]['revision'] == 'synthetic-restatement-2025-01-03'
+    outcomes['30_point_in_time_financial_restatement'] = {'profit_before': '44.06', 'profit_after': '-15'}
+
+    initial = snapshot(_REVISED_INSTRUMENT, restatement_at)['metrics']
+    stock_bar_row = db.db.execute(
+        "SELECT payload FROM candles WHERE instrument_id=? AND timeframe='1d' ORDER BY start DESC LIMIT 1",
+        (_REVISED_INSTRUMENT,),
+    ).fetchone()
+    stock_bar = json.loads(stock_bar_row[0])
+    assert stock_bar['close'] == 80
+    prices = db.db.execute(
+        "SELECT json_extract(bench.payload,'$.close'),json_extract(stock.payload,'$.close') "
+        "FROM candles stock JOIN candles bench ON bench.start=stock.start AND bench.timeframe='1d' "
+        "WHERE stock.timeframe='1d' AND stock.instrument_id=? AND bench.instrument_id='NIFTY 50' ORDER BY stock.start",
+        (_REVISED_INSTRUMENT,),
+    ).fetchall()
+    assert len(prices) == 201
+    benchmark_closes, stock_closes = map(list, zip(*prices))
+    bench_returns = [right / left - 1 for left, right in zip(benchmark_closes, benchmark_closes[1:])]
+
+    def reference_beta(final_price):
+        closes = [*stock_closes[:-1], final_price]
+        stock_returns = [right / left - 1 for left, right in zip(closes, closes[1:])]
+        return covariance(bench_returns, stock_returns) / variance(bench_returns)
+
+    correction_at = restatement_at + timedelta(seconds=15)
+    corrected = dict(stock_bar, revision=stock_bar['revision'] + 1, available_at=correction_at.isoformat(),
+                     open=92, high=92, low=92, close=92)
+    assert repo.process(corrected, as_of=correction_at)['status'] == 'REBUILT'
+    earlier_beta = snapshot(_REVISED_INSTRUMENT, correction_at - timedelta(microseconds=1))['metrics']['beta']
+    assert earlier_beta['value'] == initial['beta']['value']
+
+    obs = json.loads(db.db.execute("SELECT payload FROM records WHERE kind='financial_observations' AND id=?",
+                                  (_REVISED_INSTRUMENT,)).fetchone()[0])['observations']
+    metrics_at = restatement_at + timedelta(seconds=30)
+    originals = {item['field']: item for item in obs if item['period_end'] == '2024-03-31'}
+
+    def revised(field, value, revision, as_of):
+        return dict(originals[field], value=value, revision=revision, available_at=as_of.isoformat())
+
+    # Exercise an existing unnamed scope and a newly populated configured scope.
+    # Both active scopes must persist the revised company snapshot while
+    # preserving their existing opportunity identities.
+    sync_opportunities(db, as_of=restatement_at, mode='fundamental', instrument_id=_REVISED_INSTRUMENT)
+    sync_opportunities(db, as_of=restatement_at, mode='fundamental', profile=_FINANCIAL_PROFILE,
+                       instrument_id=_REVISED_INSTRUMENT)
+    prior_scopes = _scoped_financial_opportunities(db)
+    assert set(prior_scopes) == {None, _FINANCIAL_PROFILE}
+    assert all(Decimal(item['fundamental']['metrics']['current_ratio']['value']) == Decimal('1.5')
+               for item in prior_scopes.values())
+    updates = [revised(field, value, 'fixture-client-revision-2', metrics_at) for field, value in (
+        ('sector_pe', '25'), ('current_assets', '230'), ('eligible_receivables', '75'),
+        ('pledged_promoter_shares', '1704000'), ('promoter_pledging', '5'),
+    )]
+    result = ingest_financial_observations(db, _REVISED_INSTRUMENT, updates, as_of=metrics_at)
+    assert result['previous_verdict'] == result['verdict'] == 'PASS'
+    assert result['inserted'] == len(updates) and result['opportunity_sync_status'] == 'CURRENT'
+    current = snapshot(_REVISED_INSTRUMENT, metrics_at)['metrics']
+
+    def metric_values(*metrics):
+        values = {}
+        for name, old, new in metrics:
+            assert initial[name]['state'] == current[name]['state'] == 'VALID', (name, initial[name], current[name])
+            assert Decimal(initial[name]['value']) == Decimal(old)
+            assert Decimal(current[name]['value']) == Decimal(new)
+            assert current[name]['value'] == result['snapshot']['metrics'][name]['value']
+            values[name] = {'before': old, 'after': new}
+        return values
+
+    outcomes['31_sector_pe_revision'] = metric_values(('sector_pe', '20', '25'), ('pe_relative_to_sector', '0.5', '0.4'))
+    outcomes['32_liquidity_revision'] = metric_values(('current_ratio', '1.5', '2.3'), ('quick_ratio', '1.15', '1.35'))
+    outcomes['33_pledged_percentage_revision'] = metric_values(
+        ('promoter_pledging', '0', '5'), ('promoter_pledging_outstanding', '0', '2.4'),
+    )
+    beta_before, beta_after = initial['beta'], current['beta']
+    assert beta_before['state'] == beta_after['state'] == 'VALID', (beta_before, beta_after)
+    assert beta_before['observations'] == beta_after['observations'] == 200
+    assert isclose(float(beta_before['value']), reference_beta(80), rel_tol=1e-10)
+    assert isclose(float(beta_after['value']), reference_beta(92), rel_tol=1e-10)
+    assert beta_before['value'] != beta_after['value'] == result['snapshot']['metrics']['beta']['value']
+    assert beta_before['inputs'][0]['revision_digest'] != beta_after['inputs'][0]['revision_digest']
+    outcomes['34_beta_revision'] = {'benchmark': 'NIFTY 50', 'observations': 200,
+                                    'before': beta_before['value'], 'after': beta_after['value']}
+
+    scopes = _scoped_financial_opportunities(db)
+    assert set(scopes) == {None, _FINANCIAL_PROFILE}
+    assert all((item['result'], item['lifecycle']) == ('MATCH', 'EXPIRY_POLICY_UNSET') for item in scopes.values())
+    assert all(item['fundamental']['metrics']['current_ratio']['value'] == current['current_ratio']['value']
+               and item['id'] == prior_scopes[scope]['id'] for scope, item in scopes.items())
+    outcomes['36_multi_scope_opportunity_synchronization'] = {
+        'matching_scopes': ['fundamental', _FINANCIAL_PROFILE],
+        'configured_opportunity_id': scopes[_FINANCIAL_PROFILE]['id'],
+    }
+
+    # Retest synchronization from an invalidated projection. Fail a later real
+    # scope after earlier scopes updated opportunity state and history.
+    failure_at = restatement_at + timedelta(seconds=45)
+    invalidate_stale_opportunities(db, as_of=metrics_at, instrument_id=_REVISED_INSTRUMENT,
+                                   reason='Fixture projection invalidated before synchronization retry')
+    trial_counts = {}
+
+    def sync_until_profile(store, *, as_of, mode, profile, **kwargs):
+        if profile == _FINANCIAL_PROFILE:
+            visible = _scoped_financial_opportunities(store)
+            assert (visible[None]['result'], visible[None]['lifecycle']) == ('MATCH', 'EXPIRY_POLICY_UNSET')
+            assert visible[_FINANCIAL_PROFILE]['lifecycle'] == 'STALE'
+            for kind in ('opportunity_history', 'alert_event'):
+                trial_counts[kind] = store.db.execute(
+                    "SELECT COUNT(*) FROM records WHERE kind=? AND json_extract(payload,'$.instrument_id')=? "
+                    "AND (json_extract(payload,'$.as_of')=? OR json_extract(payload,'$.timestamp')=?)",
+                    (kind, _REVISED_INSTRUMENT, as_of.isoformat(), as_of.isoformat()),
+                ).fetchone()[0]
+        return sync_opportunities(store, as_of=as_of, mode=mode, profile=profile, **kwargs)
+
+    db.db.execute("CREATE TEMP TRIGGER fail_financial_scope BEFORE UPDATE ON records "
+                  "WHEN NEW.kind='opportunity_state' AND json_extract(NEW.payload,'$.strategy_profile')="
+                  "'fixture-liquidity-screen' AND json_extract(NEW.payload,'$.result')='MATCH' "
+                  "BEGIN SELECT RAISE(ABORT, 'Synthetic later-scope persistence failure'); END")
+    try:
+        with patch.object(opportunities_mod, 'sync_opportunities', side_effect=sync_until_profile):
+            failed = ingest_financial_observations(db, _REVISED_INSTRUMENT, [
+                revised('current_assets', '225', 'fixture-client-revision-3', failure_at),
+            ], as_of=failure_at)
+    finally:
+        db.db.execute('DROP TRIGGER fail_financial_scope')
+    assert trial_counts == {'opportunity_history': 1, 'alert_event': 0}, trial_counts
+    assert failed['inserted'] == 1 and failed['opportunity_sync_status'] == 'RECOMPUTATION_REQUIRED'
+    assert Decimal(snapshot(_REVISED_INSTRUMENT, failure_at)['metrics']['current_ratio']['value']) == Decimal('2.25')
+    stale = _scoped_financial_opportunities(db)
+    assert all((item['result'], item['lifecycle']) == ('INSUFFICIENT_DATA', 'STALE') for item in stale.values())
+    for kind in trial_counts:
+        assert not db.db.execute(
+            "SELECT 1 FROM records WHERE kind=? AND json_extract(payload,'$.instrument_id')=? "
+            "AND (json_extract(payload,'$.as_of')=? OR json_extract(payload,'$.timestamp')=?)",
+            (kind, _REVISED_INSTRUMENT, failure_at.isoformat(), failure_at.isoformat()),
+        ).fetchone(), kind
+    outcomes['37_cross_scope_savepoint_rollback'] = {'discarded_trial_writes': trial_counts, 'scopes_remained_stale': True}
+    required = db.db.execute("SELECT payload FROM records WHERE kind='financial_sync_required' AND id=?",
+                             (_REVISED_INSTRUMENT,)).fetchone()
+    assert required and json.loads(required[0])['as_of'] == failure_at.isoformat()
+    outcomes['38_persisted_financial_sync_failure'] = {
+        'marker_digest': hashlib.sha256(required[0].encode()).hexdigest(), 'accepted_ratio': '2.25',
+    }
+
+
 def _finish_workload(db, repo, target, contexts_count, outcomes, meta_after_save,
                      vol_emit, first_alert_id, opp_0009_count):
+    marker = db.db.execute("SELECT payload FROM records WHERE kind='financial_sync_required' AND id=?",
+                           (_REVISED_INSTRUMENT,)).fetchone()
+    failure_evidence = outcomes['38_persisted_financial_sync_failure']
+    assert marker is not None and hashlib.sha256(marker[0].encode()).hexdigest() == failure_evidence['marker_digest']
+    pending_snapshot = db.db.execute("SELECT payload FROM records WHERE kind='fundamental_snapshot' AND id=?",
+                                     (_REVISED_INSTRUMENT,)).fetchone()
+    ratio = json.loads(pending_snapshot[0])['metrics']['current_ratio']['value']
+    assert Decimal(ratio) == Decimal(failure_evidence['accepted_ratio'])
+    failure_evidence['accepted_revision_retained'] = True
+
     # Scenario 27 & 23b: Restart/resumption + recompute_technical rebuilds all contexts cleanly.
     meta_recompute = recompute_technical(db)
     assert meta_recompute['technical_projection_status'] == 'CURRENT'
@@ -1020,6 +1241,51 @@ def _finish_workload(db, repo, target, contexts_count, outcomes, meta_after_save
         'final_opportunities_total': final_opps['total'],
     }
 
+    try:
+        repair_financial_screening(db, _REVISED_INSTRUMENT, as_of=t_final_sync)
+    except (ValueError, PermissionError) as exc:
+        assert 'authoriz' in str(exc).casefold()
+    else:
+        raise AssertionError('Financial screening repair accepted without operator authorization')
+    assert db.db.execute("SELECT payload FROM records WHERE kind='financial_sync_required' AND id=?",
+                         (_REVISED_INSTRUMENT,)).fetchone() == marker
+    pending, _ = evaluate_opportunities(db, as_of=t_final_sync, mode='fundamental', profile=_FINANCIAL_PROFILE,
+                                        instrument_id=_REVISED_INSTRUMENT)
+    assert len(pending) == 1 and (pending[0]['result'], pending[0]['lifecycle']) == ('INSUFFICIENT_DATA', 'STALE')
+    repaired = repair_financial_screening(db, _REVISED_INSTRUMENT, as_of=t_final_sync, operator_authorized=True)
+    assert repaired['status'] == 'CURRENT' and repaired['synchronized_scopes'] == 3
+    assert repair_financial_screening(db, _REVISED_INSTRUMENT, as_of=t_final_sync,
+                                      operator_authorized=True)['status'] == 'NO_REPAIR_REQUIRED'
+    assert db.db.execute("SELECT 1 FROM records WHERE kind='financial_sync_required'").fetchone() is None
+    scopes = _scoped_financial_opportunities(db)
+    assert all((item['result'], item['lifecycle']) == ('MATCH', 'EXPIRY_POLICY_UNSET') for item in scopes.values())
+    assert scopes[_FINANCIAL_PROFILE]['id'] == pending[0]['id']
+    outcomes['39_authorized_financial_repair_after_restart'] = {'repaired_scopes': repaired['synchronized_scopes'],
+                                                               'opportunity_identity_preserved': True,
+                                                               'repeat': 'NO_REPAIR_REQUIRED'}
+
+    changed_at = t_final_sync + timedelta(minutes=1)
+    policy = AppConfig.model_validate_json(db.db.execute(
+        "SELECT payload FROM records WHERE kind='settings' AND id='current'",
+    ).fetchone()[0])
+    values = policy.model_dump(mode='json')
+    values['screening']['metric_criteria'] = [{'metric': 'current_ratio', 'operator': 'ge', 'threshold': '2.30'}]
+    configured = AppConfig.model_validate(values)
+    with _frozen_settings_clock(changed_at):
+        status = save_settings(db, configured)
+    assert status['technical_projection_status'] == status['opportunity_sync_status'] == 'CURRENT'
+    assert settings_history(db)['total'] == 2
+    changed = _scoped_financial_opportunities(db)
+    assert all(item['result'] == 'NO_MATCH' for item in changed.values())
+    assert changed[_FINANCIAL_PROFILE]['id'] == scopes[_FINANCIAL_PROFILE]['id']
+    assert all(item['configuration_fingerprint'] == configured.fingerprint() for item in changed.values())
+    criterion = next(row for row in changed[_FINANCIAL_PROFILE]['fundamental']['screen']['criteria']
+                     if row.get('metric') == 'current_ratio')
+    assert criterion['state'] == 'VALID' and criterion['passed'] is False
+    assert Decimal(criterion['value']) == Decimal('2.25') and Decimal(criterion['threshold']) == Decimal('2.30')
+    outcomes['35_configured_financial_eligibility'] = {'metric': 'current_ratio', 'observed': '2.25', 'minimum': '2.30',
+                                                       'before': 'MATCH', 'after': 'NO_MATCH'}
+
     digest = collect_db_digest(db)
     return {
         'contexts': contexts_count,
@@ -1036,7 +1302,7 @@ def run_workload(
     instrument_count: int = 500,
     checkpoint_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute the full 27-scenario integrated workload on `target`."""
+    """Execute all baseline and client-financial scenarios on `target`."""
     if source is not None:
         _copy_readonly_db(source, target)
     else:
@@ -1057,9 +1323,9 @@ def run_workload(
         t_setup_sync = datetime(2025, 1, 1, 0, 1, 0, tzinfo=timezone.utc)
 
         db = open_store()
-        assert db.count('instruments') >= instrument_count
+        assert db.db.execute("SELECT COUNT(*) FROM records WHERE kind='financial_observations'").fetchone()[0] == instrument_count
         contexts_count = db.db.execute("SELECT COUNT(*) FROM records WHERE kind='technical_state'").fetchone()[0]
-        assert contexts_count >= instrument_count * 4
+        assert contexts_count == instrument_count * len(_TIMEFRAMES)
 
         with db.transaction():
             for sess in sessions:
@@ -1070,13 +1336,14 @@ def run_workload(
                 'instruments': ['SYN-FIN-0000', 'SYN-FIN-0009'],
             })
 
-        for iid in ('SYN-FIN-0000', 'SYN-FIN-0009'):
+        initial_alert_count = db.db.execute("SELECT COUNT(*) FROM records WHERE kind='alert_event'").fetchone()[0]
+        for iid in ('SYN-FIN-0000', 'SYN-FIN-0009', _REVISED_INSTRUMENT):
             res_f = ingest_financial_observations(db, iid, [], as_of=t_setup_fund)
             assert res_f['verdict'] == 'PASS'
 
         initial_sync = sync_opportunities(db, as_of=t_setup_sync, mode='combined')
         assert initial_sync['emitted'] > 0
-        assert initial_sync['alerts_emitted'] > 0
+        assert db.db.execute("SELECT COUNT(*) FROM records WHERE kind='alert_event'").fetchone()[0] > initial_alert_count
         initial_matches = product_opportunities(
             target, mode='combined', result_filter='MATCH', limit=500, evaluation_at=t_setup_sync
         )
@@ -1157,7 +1424,8 @@ def run_workload(
         )['observations']
         restated_obs: list[dict[str, Any]] = []
         for field, new_val in (('net_profit', '-15'), ('net_income_common', '-15'), ('revenue', '80')):
-            orig = next(x for x in base_obs_0009 if x['field'] == field and x['period_end'] == '2024-03-31')
+            orig = next(x for x in base_obs_0009 if x['field'] == field and x['period_end'] == '2024-03-31'
+                        and x['frequency'] == 'annual')
             restated_obs.append(dict(
                 orig,
                 value=new_val,
@@ -1191,6 +1459,7 @@ def run_workload(
             'history_action': fund_outcome['history_action'],
             'retracted_opportunities': fund_outcome['retracted_opportunities'],
         }
+        _client_financial_assertions(db, repo, target, outcomes, t_fund_rev)
 
         # Alert acknowledgement persisted before interruption.
         first_alert_id = db.db.execute("SELECT id FROM records WHERE kind='alert_event' ORDER BY id LIMIT 1").fetchone()[0]
@@ -1306,7 +1575,7 @@ def run_with_process_interruption(source: Path | None, target: Path, checkpoint:
     log_path = checkpoint.with_suffix('.log')
     with log_path.open('w', encoding='utf-8') as log:
         process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT)
-        deadline = perf_counter() + 900
+        deadline = perf_counter() + _WORKER_PHASE_TIMEOUT_SECONDS
         try:
             while not checkpoint.exists():
                 if process.poll() is not None:
@@ -1317,6 +1586,7 @@ def run_with_process_interruption(source: Path | None, target: Path, checkpoint:
                 sleep(0.2)
             process.kill()
             process.wait(timeout=30)
+            assert process.returncode not in (None, 0), 'Worker did not terminate abnormally'
         finally:
             if process.poll() is None:
                 process.kill()
@@ -1325,44 +1595,53 @@ def run_with_process_interruption(source: Path | None, target: Path, checkpoint:
     completed = subprocess.run(
         [sys.executable, '-m', 'scripts.integrated_adversarial', '--resume-worker',
          str(target), str(checkpoint), str(result_path)],
-        capture_output=True, text=True, timeout=900,
+        capture_output=True, text=True, timeout=_WORKER_PHASE_TIMEOUT_SECONDS,
     )
     if completed.returncode:
         raise RuntimeError(f'resumption worker exited {completed.returncode}: {completed.stderr[-4000:]}')
-    return json.loads(result_path.read_text(encoding='utf-8'))
+    result = json.loads(result_path.read_text(encoding='utf-8'))
+    result['scenarios']['26_process_interruption'].update(worker_exit_code=process.returncode, fresh_resume_process=True)
+    return result
 
 
 def main() -> None:
     source_revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     source_tree_dirty = bool(subprocess.check_output(['git', 'status', '--porcelain'], text=True).strip())
-    source = Path('data/closure_demo_500.sqlite')
-    source_arg = source if source.exists() else None
     started = perf_counter()
 
-    with tempfile.TemporaryDirectory(prefix='argus-integrated-', dir='data') as directory:
+    fixture_directory = Path('data')
+    temp_parent = fixture_directory if fixture_directory.is_dir() else None
+    with tempfile.TemporaryDirectory(prefix='argus-integrated-', dir=temp_parent) as directory:
         temp_dir_path = Path(directory)
-        uninterrupted = run_workload(source_arg, temp_dir_path / 'uninterrupted.sqlite', interrupt=False)
+        source = temp_dir_path / 'financial-fixture.sqlite'
+        seed_synthetic_fixture(source, instrument_count=500)
+        print('Seeded 500 synthetic instruments and 2,000 technical contexts.', file=sys.stderr, flush=True)
+        uninterrupted = run_workload(source, temp_dir_path / 'uninterrupted.sqlite', interrupt=False)
+        print('Completed the uninterrupted reference. Starting the checkpoint worker.', file=sys.stderr, flush=True)
         interrupted = run_with_process_interruption(
-            source_arg, temp_dir_path / 'interrupted.sqlite', temp_dir_path / 'checkpoint.json'
+            source, temp_dir_path / 'interrupted.sqlite', temp_dir_path / 'checkpoint.json'
         )
 
     assert not temp_dir_path.exists()
+    assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == source_revision
     assert uninterrupted['digest'] == interrupted['digest']
-    assert uninterrupted['contexts'] == interrupted['contexts'] >= 2000
+    assert uninterrupted['contexts'] == interrupted['contexts'] == 2000
 
     # Compare all scenarios except the explicit interrupt flag in scenario 26.
     u_scenarios = {k: v for k, v in uninterrupted['scenarios'].items() if k != '26_process_interruption'}
     i_scenarios = {k: v for k, v in interrupted['scenarios'].items() if k != '26_process_interruption'}
     assert u_scenarios == i_scenarios
     assert sorted(uninterrupted['scenarios'].keys()) == sorted(interrupted['scenarios'].keys())
-    assert len(uninterrupted['scenarios']) == 27
+    assert len(uninterrupted['scenarios']) == 27 + len(_FINANCIAL_SCENARIOS)
+    assert set(_FINANCIAL_SCENARIOS).issubset(uninterrupted['scenarios'])
 
     result = {
         'status': 'PASS_FOR_TESTED_SYNTHETIC_SCENARIOS',
         'source_revision': source_revision,
         'source_tree_dirty_at_start': source_tree_dirty,
         'data_mode': 'SYNTHETIC',
-        'source_database': str(source) if source_arg else 'seeded_synthetic_500',
+        'instrument_count': 500,
+        'source_database': 'seeded_synthetic_500_with_client_financial_and_benchmark_fixtures',
         'uninterrupted': uninterrupted,
         'interrupted': interrupted,
         'equivalence': {
@@ -1401,6 +1680,7 @@ def main() -> None:
             '25_persistence_transaction_failure',
             '26_process_interruption',
             '27_restart_and_resumption',
+            *_FINANCIAL_SCENARIOS,
         ],
         'limitations': [
             'Synthetic fixture and offline protobuf frames; no authentic provider or exchange verification',

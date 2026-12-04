@@ -4,3 +4,79 @@
 .nav-link,.field,.button,.health-row,.summary-row,td{font-size:14px}
 .field input,.field select{font-size:14px}
 th{font-size:12px}
+
+.financial-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+  padding: 16px 18px;
+}
+.financial-chart {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  min-width: 0;
+  padding: 12px;
+}
+.financial-chart ul {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+.financial-chart li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.financial-chart li:last-child { border-bottom: 0; }
+.financial-chart .note { padding: 9px 0 0; }
+.chart-period { font-size: 13px; }
+.chart-state, .financial-chart details, .financial-bar-track { grid-column: 1 / -1; }
+.chart-state, .financial-chart details { color: var(--muted); font-size: 12px; }
+.financial-bar-track {
+  position: relative;
+  height: 8px;
+  border-radius: 2px;
+  background: #1e2b3d;
+  overflow: hidden;
+  --origin: 0%;
+}
+.financial-bar-track.signed-track { --origin: 50%; }
+.signed-track::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--origin);
+  border-left: 1px solid var(--muted);
+}
+.financial-bar {
+  position: absolute;
+  height: 100%;
+  left: var(--origin);
+  width: max(2px, var(--width));
+  max-width: calc(100% - var(--origin));
+  background: var(--accent);
+}
+.financial-bar.negative-bar {
+  left: auto;
+  right: calc(100% - var(--origin));
+  background: var(--red);
+}
+.metric-evidence { white-space: normal; min-width: 170px; }
+.financial-chart details div, .metric-evidence details div { margin-top: 5px; overflow-wrap: anywhere; }
+details summary { cursor: pointer; }
+.company-opportunities details + details { margin-top: 12px; }
+.company-opportunities details .table-wrap { margin: 8px 0; }
+.settings-section { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 14px; }
+.settings-section p { font-size: 13px; color: var(--muted); }
+.settings-section .settings-grid { margin: 10px 0; }
+.settings-section .settings-grid input, .settings-section .settings-grid select { min-width: 0; }
+.criterion-row {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr));
+}

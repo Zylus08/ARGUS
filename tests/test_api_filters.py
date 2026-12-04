@@ -1,5 +1,5 @@
 """HTTP tests for API filtering, sorting, pagination, coverage, quality, settings history, and sync."""
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import json
 
@@ -15,6 +15,62 @@ from argus.live_health import write_feed_health
 from argus.live_service import LiveMarketService
 from argus.settings import save_settings
 from argus.storage import Store
+
+
+def test_local_financial_import_and_registry_are_visible_in_the_screener(tmp_path):
+    db_path = tmp_path / 'operator-data.sqlite'
+    now = datetime.now(timezone.utc)
+    available_at = (now - timedelta(days=2)).isoformat()
+    fiscal_end = date(now.year, 3, 31)
+    if fiscal_end >= now.date() - timedelta(days=2):
+        fiscal_end = date(now.year - 1, 3, 31)
+    period_end = fiscal_end.isoformat()
+    with Store(db_path) as store, store.transaction():
+        store.put_instrument({'id': 'TST', 'symbol': 'TST', 'name': 'Test Issuer',
+                              'sector': 'industrial', 'data_mode': 'HISTORICAL_REPLAY'})
+        config = AppConfig.model_validate({'market_cap': {'small_max_crore': 500, 'mid_max_crore': 1000}})
+        store.put_record('settings', 'current', config.model_dump(mode='json'))
+
+    base = {'period_end': period_end, 'basis': 'consolidated', 'unit': 'crore', 'currency': 'INR',
+            'source': 'Operator test filing', 'revision': 'initial', 'semantics_verified': True,
+            'available_at': available_at, 'retrieved_at': now.isoformat()}
+    observations = [
+        {**base, 'field': 'market_cap_reported', 'value': '200', 'frequency': 'current', 'market_cap_kind': 'total_equity'},
+        {**base, 'field': 'revenue', 'value': '30', 'frequency': 'annual'},
+        {**base, 'field': 'current_liabilities', 'value': '8', 'frequency': 'annual'},
+        *[{**base, 'field': field, 'value': '4', 'frequency': 'annual', 'non_overlapping_components': True}
+          for field in ('cash_and_equivalents', 'short_term_marketable_investments', 'eligible_receivables')],
+    ]
+    with TestClient(create_app(db_path), base_url='http://localhost') as client:
+        path = '/api/v1/fundamental/import'
+        payload = {'instrument_id': 'TST', 'observations': observations, 'operator_authorized': True}
+        for authorization in (False, 1, 'true'):
+            assert client.post(path, json={**payload, 'operator_authorized': authorization}).status_code == 422
+        rejected = client.post(path, json={**payload, 'observations': [{**observations[0], 'token': 'do-not-echo'}]})
+        assert rejected.status_code == 422 and 'do-not-echo' not in rejected.text
+        assert client.post(path, json={**payload, 'instrument_id': 'ABSENT'}).status_code == 404
+        imported = client.post(path, json=payload)
+        assert imported.status_code == 200, imported.text
+        assert imported.json()['inserted'] == len(observations)
+        assert client.post(path, json=payload).json()['duplicates'] == len(observations)
+        registry = client.get('/api/v1/fundamental/metrics').json()
+        assert {group['id'] for group in registry['records']} == {f'FR-F{i:02}' for i in range(1, 21)}
+        assert registry['sectors'] == ['industrial']
+        assert registry['provider_capabilities'][0]['verification'] == 'DOCUMENTED_NOT_RUNTIME_VERIFIED'
+        scan = client.get('/api/v1/fundamental/scanner', params={
+            'metric': 'market_cap', 'metric_min': 150, 'metric_max': 250, 'metric_state': 'VALID',
+            'market_cap_category': 'SMALL', 'sector': 'industrial', 'coverage_min': 0.05, 'freshness': 'FRESH',
+        }).json()
+        assert scan['total'] == 1
+        assert Decimal(scan['records'][0]['metrics']['quick_ratio']['value']) == Decimal('1.5')
+        assert client.get('/api/v1/fundamental/scanner', params={'freshness': 'STALE'}).json()['total'] == 0
+        assert client.get('/api/v1/fundamental/scanner', params={'coverage_min': -0.1}).status_code == 422
+        detail = client.get('/api/v1/fundamental/instruments/TST').json()
+        assert detail['snapshot']['data_mode'] == 'HISTORICAL_REPLAY'
+        assert {row['source_kind'] for row in detail['financial_observations']['observations']} == {'OPERATOR_IMPORTED'}
+        repair = '/api/v1/fundamental/instruments/TST/repair'
+        assert client.post(repair, json={'operator_authorized': False}).status_code == 422
+        assert client.post(repair, json={'operator_authorized': True}).json()['status'] == 'NO_REPAIR_REQUIRED'
 
 
 def _seed_api_fixture(db_path):

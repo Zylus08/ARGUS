@@ -8,7 +8,7 @@ from typing import Any
 
 from argus.alerts import emit_alert
 from argus.config import AppConfig
-from argus.fundamental_service import screen_for_config
+from argus.fundamental_service import read_fundamental_snapshot
 from argus.fusion import evaluate
 from argus.live_health import verified_live_health
 from argus.settings import projection_status
@@ -39,29 +39,24 @@ def _upsert_opportunity(store: Store, opp_id: str, payload: dict[str, Any]) -> N
     )
 
 
-def evaluate_fundamentals_map(store: Store, *, now: datetime, config: AppConfig) -> dict[str, dict[str, Any]]:
+def evaluate_fundamentals_map(store: Store, *, now: datetime, config: AppConfig, instrument_id: str | None = None) -> dict[str, dict[str, Any]]:
     """Evaluate all non-future fundamental_snapshot rows against current config."""
-    rows = [
-        json.loads(x[0])
-        for x in store.db.execute("SELECT payload FROM records WHERE kind='fundamental_snapshot' ORDER BY id")
-    ]
+    rows = [json.loads(x[0]) for x in store.db.execute(
+        "SELECT payload FROM records WHERE kind='fundamental_snapshot' AND (? IS NULL OR id=?) ORDER BY id",
+        (instrument_id, instrument_id))]
     inst_sectors = {
         row[0]: json.loads(row[1]).get('sector')
         for row in store.db.execute('SELECT id, payload FROM instruments')
     }
     result: dict[str, dict[str, Any]] = {}
+    has_benchmark = store.db.execute('SELECT 1 FROM instruments WHERE id=?', (config.beta.benchmark,)).fetchone() is not None
     for row in rows:
-        if datetime.fromisoformat(row['as_of'].replace('Z', '+00:00')) > now:
-            continue
         iid = row['instrument_id']
         if not row.get('sector') and inst_sectors.get(iid):
             row['sector'] = inst_sectors[iid]
-        if 'metrics' in row and 'trends' in row:
-            dated = {**row, 'as_of': now.isoformat()}
-            row['screen'], row['ranking'] = screen_for_config(dated, config)
-            row['screen_evaluated_at'] = now.isoformat()
-            row['configuration_fingerprint'] = config.fingerprint()
-        result[iid] = row
+        snapshot = read_fundamental_snapshot(store, row, now, config, with_market_risk=has_benchmark)
+        if snapshot is not None:
+            result[iid] = snapshot
     return result
 
 
@@ -73,6 +68,7 @@ def evaluate_opportunities(
     profile: str | None = None,
     timeframe: str | None = None,
     search: str | None = None,
+    instrument_id: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Read-only evaluation of technical, fundamental, or combined opportunities at as_of."""
     if mode not in ('technical', 'fundamental', 'combined'):
@@ -81,12 +77,17 @@ def evaluate_opportunities(
 
     states = [
         json.loads(x[0])
-        for x in store.db.execute("SELECT payload FROM records WHERE kind='technical_state' ORDER BY id")
+        for x in store.db.execute("SELECT payload FROM records WHERE kind='technical_state' "
+                                  "AND (? IS NULL OR json_extract(payload,'$.instrument_id')=?) ORDER BY id",
+                                  (instrument_id, instrument_id))
     ]
     settings_row = store.db.execute("SELECT payload FROM records WHERE kind='settings' AND id='current'").fetchone()
     config = AppConfig.model_validate_json(settings_row[0]) if settings_row else AppConfig()
     projection = projection_status(store)
     gaps = {tuple(json.loads(x[0])) for x in store.db.execute("SELECT id FROM records WHERE kind='feed_gap'")}
+    pending_financial_sync = {row[0] for row in store.db.execute(
+        "SELECT id,payload FROM records WHERE kind='financial_sync_required'"
+    ) if _aware_utc(json.loads(row[1])['as_of']) <= now}
     live_healthy = verified_live_health(store, now, require_owner=True)
 
     selected = None
@@ -102,7 +103,7 @@ def evaluate_opportunities(
         effective_timeframe = selected.entry_timeframe
 
     by_context = {(s['instrument_id'], s['timeframe']): s for s in states}
-    fundamentals_by_id = evaluate_fundamentals_map(store, now=now, config=config)
+    fundamentals_by_id = evaluate_fundamentals_map(store, now=now, config=config, instrument_id=instrument_id)
 
     results: list[dict[str, Any]] = []
     search_cf = search.casefold() if search else None
@@ -118,6 +119,8 @@ def evaluate_opportunities(
                 'data_mode': f.get('data_mode', 'UNAVAILABLE'),
             }
             item = evaluate(None, screen, decision_at=now, mode='fundamental')
+            if iid in pending_financial_sync:
+                item.update(result='INSUFFICIENT_DATA', lifecycle='STALE')
             opp_id = _hash({'mode': effective_mode, 'profile': profile, 'instrument_id': iid})
             item['id'] = opp_id
             results.append({
@@ -126,6 +129,7 @@ def evaluate_opportunities(
                 'timeframe': None,
                 'fundamental': f,
                 'fundamental_verdict': (f.get('screen') or {}).get('verdict'),
+                'fundamental_observation_revision': f.get('observation_revision'),
                 'fundamental_required': True,
                 'strategy_profile': profile,
                 'configuration_fingerprint': config.fingerprint(),
@@ -304,6 +308,12 @@ def evaluate_opportunities(
                 })
                 item['explanation'] += '; lifecycle: UNAVAILABLE'
 
+            if state['instrument_id'] in pending_financial_sync and effective_mode == 'combined':
+                lifecycle = 'STALE'
+                item['result'] = 'INSUFFICIENT_DATA'
+                item['conditions'].append({'condition': 'financial_sync', 'state': 'UNAVAILABLE',
+                                           'reason': 'Persisted financial screening repair is required.'})
+
             matching_event = next(
                 (
                     e.get('event_id')
@@ -332,6 +342,7 @@ def evaluate_opportunities(
                 technical=signal,
                 fundamental=fundamental,
                 fundamental_verdict=(fundamental.get('screen') or {}).get('verdict') if fundamental else None,
+                fundamental_observation_revision=(fundamental or {}).get('observation_revision') if effective_mode == 'combined' else None,
                 fundamental_required=bool(selected.fundamental_required) if selected else (effective_mode == 'combined'),
                 lifecycle=lifecycle,
                 strategy_profile=profile,
@@ -358,6 +369,7 @@ def _state_signature(opp: dict[str, Any]) -> tuple[Any, ...]:
         opp.get('lifecycle'),
         opp.get('conditions'),
         opp.get('fundamental_verdict'),
+        opp.get('fundamental_observation_revision'),
         opp.get('configuration_fingerprint'),
     )
 
@@ -377,21 +389,25 @@ def sync_opportunities(
     as_of: datetime | str,
     mode: str = 'combined',
     profile: str | None = None,
+    instrument_id: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate opportunities, persist opportunity_state, write history diffs, and emit deduplicated alerts."""
     now = _aware_utc(as_of, 'as_of')
-    evaluated, meta = evaluate_opportunities(store, as_of=now, mode=mode, profile=profile)
+    evaluated, meta = evaluate_opportunities(store, as_of=now, mode=mode, profile=profile, instrument_id=instrument_id)
     resolved_mode = meta['mode']
     watchlists = _watchlist_map(store)
 
     prior_rows = [
         (row[0], json.loads(row[1]))
-        for row in store.db.execute("SELECT id, payload FROM records WHERE kind='opportunity_state' ORDER BY id")
+        for row in store.db.execute("SELECT id, payload FROM records WHERE kind='opportunity_state' "
+                                    "AND (? IS NULL OR json_extract(payload,'$.instrument_id')=?) ORDER BY id",
+                                    (instrument_id, instrument_id))
     ]
     prior_for_scope = {
         opp_id: payload
         for opp_id, payload in prior_rows
         if payload.get('mode') == resolved_mode and payload.get('strategy_profile') == profile
+        and (instrument_id is None or payload.get('id') == opp_id)
     }
     current_by_id = {item['id']: item for item in evaluated}
 
@@ -512,6 +528,8 @@ def sync_opportunities(
                         'new_result': item.get('result'),
                         'previous_lifecycle': None,
                         'new_lifecycle': new_lifecycle,
+                        'fundamental_observation_revision': item.get('fundamental_observation_revision'),
+                        'configuration_fingerprint': item.get('configuration_fingerprint'),
                         'as_of': now.isoformat(),
                         'cause': {'type': 'OPPORTUNITY_SYNC', 'as_of': now.isoformat(), 'mode': resolved_mode, 'profile': profile},
                     })
@@ -525,8 +543,13 @@ def sync_opportunities(
             new_lifecycle = persisted_payload.get('lifecycle')
             old_result = old.get('result')
             new_result = persisted_payload.get('result')
+            lost_match = (old_result == 'MATCH' or old_lifecycle == 'ACTIVE') and new_result == 'NO_MATCH'
 
-            if old_lifecycle != 'EXPIRED' and new_lifecycle == 'EXPIRED':
+            if lost_match and persisted_payload.get('fundamental_verdict') == 'FAIL':
+                action = 'RETRACT'
+                persisted_payload['lifecycle'] = 'RETRACTED'
+                retracted += 1
+            elif old_lifecycle != 'EXPIRED' and new_lifecycle == 'EXPIRED':
                 action = 'EXPIRE'
                 expired += 1
             elif old_lifecycle != 'STALE' and new_lifecycle == 'STALE':
@@ -535,7 +558,7 @@ def sync_opportunities(
             elif old_lifecycle != 'RETRACTED' and new_lifecycle == 'RETRACTED':
                 action = 'RETRACT'
                 retracted += 1
-            elif (old_result == 'MATCH' or old_lifecycle == 'ACTIVE') and new_result == 'NO_MATCH':
+            elif lost_match:
                 action = 'RETRACT'
                 persisted_payload['lifecycle'] = 'RETRACTED'
                 retracted += 1
@@ -554,6 +577,10 @@ def sync_opportunities(
                 'new_result': persisted_payload.get('result'),
                 'previous_lifecycle': old_lifecycle,
                 'new_lifecycle': persisted_payload.get('lifecycle'),
+                'previous_fundamental_observation_revision': old.get('fundamental_observation_revision'),
+                'fundamental_observation_revision': persisted_payload.get('fundamental_observation_revision'),
+                'previous_configuration_fingerprint': old.get('configuration_fingerprint'),
+                'configuration_fingerprint': persisted_payload.get('configuration_fingerprint'),
                 'as_of': now.isoformat(),
                 'cause': {'type': 'OPPORTUNITY_SYNC', 'as_of': now.isoformat(), 'mode': resolved_mode, 'profile': profile},
             })
@@ -588,6 +615,8 @@ def sync_opportunities(
                 'new_result': new_result,
                 'previous_lifecycle': old_lifecycle,
                 'new_lifecycle': 'RETRACTED',
+                'fundamental_observation_revision': old.get('fundamental_observation_revision'),
+                'configuration_fingerprint': old.get('configuration_fingerprint'),
                 'as_of': now.isoformat(),
                 'cause': {'type': 'SIGNAL_RETRACTED', 'as_of': now.isoformat(), 'mode': resolved_mode, 'profile': profile},
             })
@@ -614,17 +643,21 @@ def sync_opportunities(
     }
 
 
-def sync_configured_opportunities(store: Store, *, as_of, config: AppConfig) -> list[dict[str, Any]]:
+def sync_configured_opportunities(store: Store, *, as_of, config: AppConfig, instrument_id: str | None = None,
+                                  financial_only: bool = False) -> list[dict[str, Any]]:
     """Synchronize active scopes atomically; disabled profiles remain stale."""
     scopes = [('combined', None)]
     existing = {row[0] for row in store.db.execute(
         "SELECT json_extract(payload,'$.mode') FROM records WHERE kind='opportunity_state' "
         "AND json_extract(payload,'$.strategy_profile') IS NULL")}
-    scopes.extend((mode, None) for mode in ('technical', 'fundamental') if mode in existing)
-    scopes.extend((profile.mode, profile.name) for profile in config.strategies if profile.enabled)
+    modes = ('fundamental',) if financial_only else ('technical', 'fundamental')
+    scopes.extend((mode, None) for mode in modes if mode in existing)
+    scopes.extend((profile.mode, profile.name) for profile in config.strategies if profile.enabled and
+                  (not financial_only or profile.fundamental_required or profile.mode in ('combined', 'fundamental')))
     store.db.execute('SAVEPOINT argus_opportunity_sync')
     try:
-        result = [sync_opportunities(store, as_of=as_of, mode=mode, profile=profile)
+        target = {} if instrument_id is None else {'instrument_id': instrument_id}
+        result = [sync_opportunities(store, as_of=as_of, mode=mode, profile=profile, **target)
                   for mode, profile in scopes]
         store.db.execute('RELEASE SAVEPOINT argus_opportunity_sync')
         return result
@@ -639,12 +672,16 @@ def invalidate_stale_opportunities(
     *,
     as_of: datetime | str,
     reason: str = 'Settings or feed invalidated projections',
+    instrument_id: str | None = None,
+    financial_only: bool = False,
 ) -> dict[str, Any]:
     """Mark active persisted opportunity_state records STALE, record history, and emit STALE_DATA_WARNING."""
     now = _aware_utc(as_of, 'as_of')
     rows = [
         (row[0], json.loads(row[1]))
-        for row in store.db.execute("SELECT id, payload FROM records WHERE kind='opportunity_state' ORDER BY id")
+        for row in store.db.execute("SELECT id, payload FROM records WHERE kind='opportunity_state' "
+                                    "AND (? IS NULL OR json_extract(payload,'$.instrument_id')=?) ORDER BY id",
+                                    (instrument_id, instrument_id))
     ]
     invalidated = 0
     alerts_emitted = 0
@@ -652,6 +689,8 @@ def invalidate_stale_opportunities(
     def _run() -> None:
         nonlocal invalidated, alerts_emitted
         for opp_id, opp in rows:
+            if financial_only and opp.get('mode') not in ('combined', 'fundamental') and not opp.get('fundamental_required'):
+                continue
             old_lifecycle = opp.get('lifecycle', opp.get('lifecycle_status'))
             if old_lifecycle in ('STALE', 'EXPIRED', 'RETRACTED'):
                 continue
@@ -686,6 +725,8 @@ def invalidate_stale_opportunities(
                 'new_result': new_result,
                 'previous_lifecycle': old_lifecycle,
                 'new_lifecycle': 'STALE',
+                'fundamental_observation_revision': opp.get('fundamental_observation_revision'),
+                'configuration_fingerprint': opp.get('configuration_fingerprint'),
                 'as_of': now.isoformat(),
                 'cause': {'type': 'STALE_INVALIDATION', 'reason': reason, 'as_of': now.isoformat()},
             })

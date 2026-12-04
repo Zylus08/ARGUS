@@ -1,0 +1,986 @@
+{
+  "schema_version": 1,
+  "requirements_version": "2026-12-03",
+  "original_gate_matrix": "FINAL_ACCEPTANCE_GATES.json",
+  "status_basis": "Source traceability with targeted test references. Test references do not record a successful run. Final HTTP, browser and workload outcomes are tracked independently.",
+  "status_values": [
+    "IMPLEMENTED_AND_VERIFIED",
+    "IMPLEMENTED_PARTIALLY_VERIFIED",
+    "IMPLEMENTED_MISSING_PROVIDER_FIELDS",
+    "NOT_IMPLEMENTED",
+    "UNSUPPORTED_BY_CURRENT_PROVIDER",
+    "EXTERNAL_VERIFICATION_REQUIRED"
+  ],
+  "mandatory_groups": [
+    {
+      "id": "FR-F01",
+      "name": "Market capitalisation",
+      "metrics": [
+        "market_cap"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Total eligible equity shares × compatible price, or documented total market capitalisation.",
+      "source_fields": [
+        "market_cap_reported",
+        "outstanding_equity_shares",
+        "price_per_share"
+      ],
+      "provider_capability": "PARTIAL",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F01",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "issuer total equity market cap or eligible outstanding issuer shares",
+        "compatible price and outstanding-share dates, scope and adjustment basis"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_client_valuation.py::test_market_cap_free_float_value_is_not_total_equity_value"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F02",
+      "name": "Stock P/E",
+      "metrics": [
+        "pe"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Compatible price divided by positive EPS, with explicit earnings horizon.",
+      "source_fields": [
+        "pe_reported",
+        "price_per_share",
+        "diluted_ttm_eps"
+      ],
+      "provider_capability": "DOCUMENTED_DIRECT",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F02",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "reported P/E effective time and earnings methodology",
+        "compatible point-in-time diluted trailing twelve-month EPS for local derivation",
+        "corporate-action adjustment basis"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_client_valuation.py::test_valuation_rejects_nonmeaningful_inputs"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F03",
+      "name": "Sector P/E",
+      "metrics": [
+        "sector_pe",
+        "pe_relative_to_sector"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Dated sector benchmark with compatible methodology. Relative P/E is stock P/E divided by sector P/E.",
+      "source_fields": [
+        "sector_pe",
+        "pe"
+      ],
+      "provider_capability": "DOCUMENTED_DIRECT",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F03",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "benchmark sector linkage and methodology",
+        "effective time",
+        "compatible comparison with issuer P/E"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_client_valuation.py::test_valuation_uses_compatible_shares_earnings_financial_book_and_published_sector"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F04",
+      "name": "Price to book",
+      "metrics": [
+        "price_to_book"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Compatible price divided by positive common book value per share.",
+      "source_fields": [
+        "price_to_book_reported",
+        "price_per_share",
+        "book_value_per_share",
+        "common_equity",
+        "outstanding_equity_shares"
+      ],
+      "provider_capability": "DOCUMENTED_DIRECT",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F04",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "reported P/B effective time and common-book methodology",
+        "compatible common equity per share or common equity and share count for local derivation"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_client_valuation.py::test_documented_reported_ratios_require_usable_metadata_and_derived_book_is_compatible"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F05",
+      "name": "Dividend yield",
+      "metrics": [
+        "dividend_yield"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Complete trailing cash dividends per share divided by compatible price, expressed as a percentage.",
+      "source_fields": [
+        "dividend_yield_reported",
+        "ttm_cash_dividends_per_share",
+        "price_per_share"
+      ],
+      "provider_capability": "PARTIAL",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F05",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "authoritative complete trailing cash dividends per share window, including evidence for confirmed zero",
+        "consistent split and other corporate-action treatment"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_client_valuation.py::test_dividend_missing_incomplete_and_confirmed_zero_are_distinct"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F06",
+      "name": "Return on equity",
+      "metrics": [
+        "roe"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Net income attributable to common equity divided by average common equity.",
+      "source_fields": [
+        "net_income_common",
+        "common_equity"
+      ],
+      "provider_capability": "DOCUMENTED_DIRECT",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F06",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "reported denominator and effective time",
+        "net income attributable to common equity plus compatible opening and closing common equity for local derivation"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_fundamental.py::test_known_metrics_and_five_year_trends"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F07",
+      "name": "Return on capital employed",
+      "metrics": [
+        "roce"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "EBIT divided by average total assets less current liabilities.",
+      "source_fields": [
+        "ebit",
+        "total_assets",
+        "current_liabilities"
+      ],
+      "provider_capability": "DOCUMENTED_DIRECT",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F07",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "reported capital-employed definition and effective time",
+        "compatible attributable EBIT and opening and closing capital-employed inputs for local derivation"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_fundamental.py::test_known_metrics_and_five_year_trends"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F08",
+      "name": "Debt to equity",
+      "metrics": [
+        "debt_to_equity"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Interest-bearing financial debt divided by positive compatible common equity.",
+      "source_fields": [
+        "interest_bearing_debt",
+        "short_term_borrowings",
+        "long_term_borrowings",
+        "current_maturities",
+        "total_equity"
+      ],
+      "provider_capability": "PARTIAL",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F08",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "non-overlapping interest-bearing short-term borrowing, long-term borrowing and current maturities, or a defined interest-bearing total",
+        "compatible equity and monetary unit"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_fundamental.py::test_known_metrics_and_five_year_trends"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F09",
+      "name": "Three-year revenue",
+      "metrics": [
+        "annual.revenue"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Revenue for the three latest comparable fiscal-year slots.",
+      "source_fields": [
+        "revenue"
+      ],
+      "provider_capability": "DOCUMENTED_DIRECT",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F09",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "publication and revision timestamps",
+        "comparable consecutive fiscal periods, scope and unit"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_financial_history.py::test_consecutive_annual_periods_preserve_missing_profit_and_debt"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F10",
+      "name": "Three-year profit",
+      "metrics": [
+        "annual.net_profit"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Net profit for the three latest comparable fiscal-year slots.",
+      "source_fields": [
+        "net_profit"
+      ],
+      "provider_capability": "DOCUMENTED_DIRECT",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F10",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "publication and revision timestamps",
+        "comparable consecutive fiscal periods, scope and unit"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_financial_history.py::test_consecutive_annual_periods_preserve_missing_profit_and_debt"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F11",
+      "name": "Three-year debt",
+      "metrics": [
+        "annual.debt"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Interest-bearing debt at the three latest comparable fiscal-year ends.",
+      "source_fields": [
+        "interest_bearing_debt",
+        "short_term_borrowings",
+        "long_term_borrowings",
+        "current_maturities"
+      ],
+      "provider_capability": "PARTIAL",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F11",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "explicit annual interest-bearing total or comparable non-overlapping borrowing components",
+        "publication and revision timestamps"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_financial_history.py::test_consecutive_annual_periods_preserve_missing_profit_and_debt"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F12",
+      "name": "Three-quarter revenue",
+      "metrics": [
+        "quarterly.revenue"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Standalone revenue flows for the three latest comparable fiscal-quarter slots.",
+      "source_fields": [
+        "revenue"
+      ],
+      "provider_capability": "DOCUMENTED_DIRECT",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F12",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "quarter start/end and fiscal schedule",
+        "distinction between discrete quarter and cumulative flow",
+        "publication and revision timestamps"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_financial_history.py::test_quarter_gaps_and_cumulative_flows_keep_availability_and_revisions"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F13",
+      "name": "Three-quarter profit",
+      "metrics": [
+        "quarterly.net_profit"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Standalone net profit flows for the three latest comparable fiscal-quarter slots.",
+      "source_fields": [
+        "net_profit"
+      ],
+      "provider_capability": "DOCUMENTED_DIRECT",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F13",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "quarter start/end and fiscal schedule",
+        "distinction between discrete quarter and cumulative flow",
+        "publication and revision timestamps"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_financial_history.py::test_quarter_gaps_and_cumulative_flows_keep_availability_and_revisions"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F14",
+      "name": "Three-quarter debt",
+      "metrics": [
+        "quarterly.debt"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/financial_history.py",
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Interest-bearing debt at each of the three latest comparable quarter ends.",
+      "source_fields": [
+        "interest_bearing_debt",
+        "short_term_borrowings",
+        "long_term_borrowings",
+        "current_maturities"
+      ],
+      "provider_capability": "PARTIAL",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F14",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "quarter-end interest-bearing debt total or all comparable non-overlapping debt components",
+        "publication and revision timestamps"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_financial_history.py::test_quarterly_debt_is_one_balance_sheet_and_sector_policy_applies"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F15",
+      "name": "Interest coverage",
+      "metrics": [
+        "interest_coverage"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Comparable EBIT divided by positive interest expense.",
+      "source_fields": [
+        "ebit",
+        "interest_expense"
+      ],
+      "provider_capability": "PARTIAL",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F15",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "separate compatible EBIT and interest expense line items",
+        "publication and revision timestamps"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_fundamental.py::test_known_metrics_and_five_year_trends",
+        "tests/test_fundamental.py::test_invalid_denominators_nonpositive_cagr_and_incompatible_basis"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F16",
+      "name": "Liquidity",
+      "metrics": [
+        "current_ratio",
+        "quick_ratio"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Current assets or eligible quick assets divided by current liabilities.",
+      "source_fields": [
+        "current_assets",
+        "current_liabilities",
+        "cash_and_equivalents",
+        "short_term_marketable_investments",
+        "eligible_receivables"
+      ],
+      "provider_capability": "PARTIAL",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F16",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "separate non-overlapping cash and equivalents, short-term marketable investments, and eligible receivables for the quick ratio",
+        "publication and revision timestamps",
+        "sector applicability"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_client_valuation.py::test_liquidity_requires_same_period_components_and_financial_sector_policy"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F17",
+      "name": "PEG",
+      "metrics": [
+        "peg"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Compatible positive P/E divided by meaningful positive EPS growth in percentage points.",
+      "source_fields": [
+        "pe",
+        "forecast_eps_growth_percent"
+      ],
+      "provider_capability": "PARTIAL",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F17",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "compatible positive forecast EPS growth and explicit growth horizon",
+        "P/E methodology and availability"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_fundamental.py::test_known_metrics_and_five_year_trends"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F18",
+      "name": "Promoter holding",
+      "metrics": [
+        "promoter_holding"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Reported promoter-group ownership as a percentage of outstanding shares.",
+      "source_fields": [
+        "promoter_holding"
+      ],
+      "provider_capability": "DOCUMENTED_DIRECT",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F18",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "availability and revision timestamps",
+        "company-specific promoter-group definitions"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_fundamental.py::test_known_metrics_and_five_year_trends",
+        "tests/test_fundamental.py::test_ownership_requires_source_category_and_correct_denominator"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F19",
+      "name": "Promoter pledging",
+      "metrics": [
+        "promoter_pledging",
+        "promoter_pledging_outstanding"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/fundamental.py"
+      ],
+      "calculation": "Pledged promoter shares divided by promoter-held shares or total outstanding shares, reported separately.",
+      "source_fields": [
+        "promoter_pledging",
+        "promoter_pledging_outstanding",
+        "pledged_promoter_shares",
+        "promoter_held_shares",
+        "outstanding_equity_shares"
+      ],
+      "provider_capability": "PARTIAL",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F19",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "pledged promoter shares or verified percentages with identified denominators",
+        "same-period promoter-held shares and total outstanding shares",
+        "explicit coverage of zero pledged shares"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_client_valuation.py::test_pledge_denominators_use_the_same_quarter_without_inferring_zero"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    },
+    {
+      "id": "FR-F20",
+      "name": "Stock beta",
+      "metrics": [
+        "beta"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "implementation": [
+        "src/argus/market_risk.py",
+        "src/argus/fundamental_service.py"
+      ],
+      "calculation": "Covariance of aligned stock and benchmark daily simple returns divided by benchmark return variance.",
+      "source_fields": [
+        "stock_adjusted_close",
+        "benchmark_adjusted_close",
+        "market_session"
+      ],
+      "provider_capability": "PARTIAL",
+      "provider_evidence": "FUNDAMENTAL_PROVIDER_COVERAGE.json#FR-F20",
+      "authentic_status": "EXTERNAL_VERIFICATION_REQUIRED",
+      "authentic_requirements": [
+        "authorized stock and benchmark prices on the same official sessions",
+        "compatible validated adjustment and return bases",
+        "benchmark coverage and client-approved methodology"
+      ],
+      "api": [
+        "GET /api/v1/fundamental/scanner",
+        "GET /api/v1/fundamental/instruments/{instrument_id}"
+      ],
+      "frontend": [
+        "Fundamental Screener",
+        "Company Intelligence"
+      ],
+      "targeted_test_references": [
+        "tests/test_market_risk.py::test_beta_and_volatility_match_independent_sample_statistics",
+        "tests/test_market_risk.py::test_beta_does_not_bridge_missing_or_unpublished_benchmark_session"
+      ],
+      "remaining_local_verification": [
+        "Confirm canonical output and coverage via actual HTTP and browser.",
+        "Confirm revised and unavailable values during consolidated replay acceptance."
+      ]
+    }
+  ],
+  "supplementary_groups": [
+    {
+      "id": "FR-S01",
+      "name": "Revenue CAGR over three and five years",
+      "metrics": [
+        "revenue_cagr_3y",
+        "revenue_cagr_5y"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Require four or six comparable annual endpoints.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S02",
+      "name": "Profit CAGR over three and five years",
+      "metrics": [
+        "profit_cagr_3y",
+        "profit_cagr_5y"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Require positive comparable endpoints and compatible fiscal schedules.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S03",
+      "name": "EPS growth and CAGR",
+      "metrics": [
+        "eps_growth",
+        "eps_cagr"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Local growth uses eligible historical diluted EPS. PEG uses a separately identified growth horizon.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S04",
+      "name": "Operating profit margin",
+      "metrics": [
+        "operating_profit_margin"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Operating profit divided by positive compatible revenue.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S05",
+      "name": "Net profit margin",
+      "metrics": [
+        "net_profit_margin"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Net profit divided by positive compatible revenue.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S06",
+      "name": "Operating cash flow",
+      "metrics": [
+        "operating_cash_flow"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Read the applicable cash-flow statement observation with its original provenance.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S07",
+      "name": "Free cash flow",
+      "metrics": [
+        "free_cash_flow"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Operating cash flow minus separately observed capital expenditure outflow.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S08",
+      "name": "Institutional ownership including FII and DII",
+      "metrics": [
+        "institutional_ownership",
+        "fii_holding",
+        "dii_holding"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Track distinct categories with explicit definitions and denominator.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S09",
+      "name": "Promoter holding changes",
+      "metrics": [
+        "ownership_trends.promoter_holding"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Observed quarterly series is available. A separate verified change calculation is absent.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S10",
+      "name": "Institutional holding changes",
+      "metrics": [
+        "ownership_trends.institutional_ownership"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Observed quarterly series is available. A separate verified change calculation is absent.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S11",
+      "name": "EV/EBITDA",
+      "metrics": [
+        "ev_ebitda"
+      ],
+      "status": "NOT_IMPLEMENTED",
+      "scope": "Public Upstox key ratios include EV/EBITDA. The canonical calculation and evidence contract are pending.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S12",
+      "name": "Return on assets",
+      "metrics": [
+        "roa"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Net profit divided by average compatible total assets.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S13",
+      "name": "Piotroski F-score",
+      "metrics": [],
+      "status": "NOT_IMPLEMENTED",
+      "scope": "No validated nine-component result is available.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S14",
+      "name": "Dividend payout ratio",
+      "metrics": [],
+      "status": "NOT_IMPLEMENTED",
+      "scope": "No verified mapping of comparable payouts and earnings is available.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S15",
+      "name": "Cash conversion ratio",
+      "metrics": [
+        "cash_conversion"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Operating cash flow divided by positive compatible net profit.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S16",
+      "name": "Historical annualised volatility",
+      "metrics": [
+        "annualized_volatility"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Daily simple-return sample standard deviation annualised with the square root of 252.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "FR-S17",
+      "name": "52-week high and low",
+      "metrics": [
+        "52_week_high",
+        "52_week_low"
+      ],
+      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "scope": "Extrema from eligible adjusted daily highs and lows, with explicit interval coverage.",
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+    }
+  ]
+}

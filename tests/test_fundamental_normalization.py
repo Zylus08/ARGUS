@@ -232,7 +232,8 @@ def test_ingest_idempotency_pit_revisions_conflicts_and_opportunity_propagation(
         assert any(h['action'] == 'RETRACT' and h['opportunity_id'] == 'opp-combined-1' for h in opp_hist)
         assert any(a['event_type'] == 'RETRACTED_OPPORTUNITY' and a['opportunity_id'] == 'opp-combined-1' for a in alerts)
 
-        # Vice-versa: a subsequent restatement restoring positive earnings flips FAIL -> PASS and revises opportunity back.
+        # Restored financial eligibility cannot revive an opportunity without a
+        # current canonical technical projection for this legacy signal.
         recovery = [
             {
                 **restatement[0],
@@ -245,8 +246,8 @@ def test_ingest_idempotency_pit_revisions_conflicts_and_opportunity_propagation(
         assert res2['verdict'] == 'PASS'
         assert res2['revised_opportunities'] == 1
         comb2 = json.loads(store.db.execute("SELECT payload FROM records WHERE kind='opportunity_state' AND id='opp-combined-1'").fetchone()[0])
-        assert comb2['result'] == 'MATCH'
-        assert comb2['lifecycle'] == 'ACTIVE'
+        assert comb2['result'] == 'INSUFFICIENT_DATA'
+        assert comb2['lifecycle'] == 'RETRACTED'
         alerts2 = [json.loads(r[0]) for r in store.db.execute("SELECT payload FROM records WHERE kind='alert_event'")]
         assert any(a['event_type'] == 'REVISED' for a in alerts2)
 
