@@ -1,86 +1,64 @@
 {
-  "git_head_at_update": "0e81158d573a8c989edb9f213612b0f80f4d1d57",
-  "updated_at": "2026-12-04T06:05:23.746834+00:00",
+  "git_head_at_update": "d6c944bc684298d43c5e87c1b67c6a6392c72354",
+  "updated_at": "2026-12-04T06:36:44.765405+00:00",
   "acceptance_counts": {
-    "PASS": 80,
-    "PARTIAL": 4,
+    "PASS": 84,
     "BLOCKED": 10
   },
-  "outstanding_engineering_gates": [
-    {
-      "id": "A03",
-      "requirement": "One coherent canonical processing pipeline.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "I01",
-      "requirement": "Complete synthetic full-system workflow.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "J10",
-      "requirement": "Final Git and evidence integrity.",
-      "status": "PARTIAL"
-    },
-    {
-      "id": "K04",
-      "requirement": "Functional Upstox WebSocket/protobuf integration.",
-      "status": "PARTIAL"
-    }
-  ],
+  "outstanding_engineering_gates": [],
   "external_blockers": [
     {
       "id": "K01",
       "requirement": "Authentic official constituent reconciliation.",
-      "detail": "External evidence or client authorization unavailable."
+      "detail": "Official constituent files and verified provider mappings for the agreed issuer universe are required."
     },
     {
       "id": "K02",
       "requirement": "Authorized brokerage authentication.",
-      "detail": "External evidence or client authorization unavailable."
+      "detail": "The client/account holder must complete official Upstox OAuth and configure the resulting token in the operator environment."
     },
     {
       "id": "K03",
       "requirement": "Historical market coverage.",
-      "detail": "External evidence or client authorization unavailable."
+      "detail": "Authorized authentic historical candle coverage with approved retention, adjustments and point-in-time availability is required."
     },
     {
       "id": "K05",
       "requirement": "Authorized live feed verification.",
-      "detail": "External evidence or client authorization unavailable."
+      "detail": "Authorized Upstox V3 connectivity, reconnect and authentic historical reconciliation must be demonstrated."
     },
     {
       "id": "K06",
       "requirement": "Authentic volume and candle semantics verification.",
-      "detail": "External evidence or client authorization unavailable."
+      "detail": "Reconcile exchange calendar, volume and adjusted candle/finality semantics against authentic samples."
     },
     {
       "id": "K07",
       "requirement": "Authentic financial statement coverage.",
-      "detail": "External evidence or client authorization unavailable."
+      "detail": "Obtain entitled authentic filings and ownership observations with source, period, basis and publication/revision metadata."
     },
     {
       "id": "K08",
       "requirement": "Authentic fundamental metric computability.",
-      "detail": "External evidence or client authorization unavailable."
+      "detail": "Verify real inputs and metric coverage for all 20 client groups against authorized issuer and benchmark data."
     },
     {
       "id": "K09",
       "requirement": "Provider entitlement.",
-      "detail": "External evidence or client authorization unavailable."
+      "detail": "The account and product require applicable provider and data entitlements."
     },
     {
       "id": "K10",
       "requirement": "Written usage-rights clearance.",
-      "detail": "External evidence or client authorization unavailable."
+      "detail": "Written data rights must cover intended display, retention, derived screening results and export."
     },
     {
       "id": "K11",
       "requirement": "Client approval of scope and strategy settings.",
-      "detail": "External evidence or client authorization unavailable."
+      "detail": "Client sign-off on scope, strategy and all eligibility, freshness, expiry and sector policies is required."
     }
   ],
-  "current_work_package": "Consolidated offline certification",
+  "current_work_package": "Offline release verification complete",
   "completed_tasks": [
     "Persisted autonomous closure directive and verified baseline commit.",
     "Added atomic watchlist rename endpoint with conflict handling and restart persistence.",
@@ -117,7 +95,9 @@
     "Verified source 7eb81ef: 231 Python tests, 3 subtests, frontend build and HTTP smoke passed; metric filtering verified in browser.",
     "Closed twelve offline product, security, packaging and documentation gates against implemented behavior and browser/HTTP evidence.",
     "Verified existing stabilization commit 0e81158 and clean checkout with no interrupted workload database present.",
-    "Integrated mandatory company metrics, reporting history, risk, configured screening, operator import, and revision-driven opportunity synchronization."
+    "Integrated mandatory company metrics, reporting history, risk, configured screening, operator import, and revision-driven opportunity synchronization.",
+    "Committed source for the client addendum and integrated workflow at 5e276c22a129f6e75dd66bc973b8c7c09486a3ff. Started the 500-instrument, 2,000-context, 39-scenario run from a clean detached worktree.",
+    "Closed A03, I01, J10 and K04 on verified offline evidence. Reconciled the 94 original gates and all 20 mandatory December 3 groups."
   ],
   "actual_test_evidence": [
     "Baseline: 127 tests and 3 subtests passed in prior execution; see reports/FINAL/TEST_ACCOUNTING.json.",
@@ -148,8 +128,11 @@
     "Final 500-instrument workload is running against clean source 7f65fa3; result pending. Validation error reflected untrusted input and is being repaired.",
     "500-instrument workload passed on 7f65fa3 with clean source; 232 tests and 3 subtests passed after subsequent API-only security remediation.",
     "Stabilization regression on 0e81158: 246 passed, 3 subtests passed, one Starlette/httpx deprecation warning. Frontend build and smoke passed.",
-    "277 tests and 3 subtests passed, with one Starlette/httpx deprecation warning. Five original/reference tests passed. Frontend build and smoke and loopback HTTP smoke passed. The 13-instrument rehearsal passed 39 scenarios with actual worker termination and fresh-process restart."
+    "277 tests and 3 subtests passed, with one Starlette/httpx deprecation warning. Five original/reference tests passed. Frontend build and smoke and loopback HTTP smoke passed. The 13-instrument rehearsal passed 39 scenarios with actual worker termination and fresh-process restart.",
+    "Windows locked setup installed 32 pinned packages in a fresh environment. Both startup runs logged application shutdown completion. Restart reused the database and retained the watchlist. The clean-source wheel was built, installed and checked for frontend and official protobuf assets.",
+    "Clean source 5e276c2: 500 synthetic issuers, 2000 contexts, 39 scenarios, actual worker termination, fresh-process restart, canonical and per-kind hash equivalence, and temporary resource cleanup.",
+    "Clean source 5e276c2: 277 passing tests and 3 subtests, 5 reference tests, 500-issuer installed-wheel HTTP, 12 actual Chromium workflow groups, 12 installed-wheel API validation cases, and pinned Windows setup, restart and graceful shutdown."
   ],
-  "next_executable_task": "From a clean validated source commit, run .venv\\Scripts\\python.exe -m scripts.integrated_adversarial, then reconcile A03, I01, J10, K04 and the client addendum against the final artifact and browser evidence.",
+  "next_executable_task": "Authentic activation requires the account holder, provider and client to satisfy the documented external gates. See CLIENT_ACTIVATION_CHECKLIST.md and EXTERNAL_BLOCKERS.md.",
   "note": "git_head_at_update is the pre-existing HEAD observed when this file was written, not a claim about the commit containing this file. Inspect git status and rev-parse HEAD for the current checkout."
 }

@@ -33,17 +33,72 @@
     "synthetic_replay_opportunities.png",
     "uninterrupted_run/examples.json",
     "uninterrupted_run/streaming.json",
-    "final_candidate_verification.json"
+    "final_candidate_verification.json",
+    "CLIENT_REQUIREMENTS_2026_12_03.json",
+    "CLIENT_REQUIREMENTS_ACCEPTANCE.json",
+    "FUNDAMENTAL_METRIC_DICTIONARY.json",
+    "FUNDAMENTAL_PROVIDER_COVERAGE.json",
+    "browser_acceptance_5e276c2.json",
+    "financial_api_validation.json",
+    "company-complete-annual.png",
+    "company-complete-quarterly.png",
+    "company-missing-quarterly.png"
   ],
-  "dataset": "Synthetic database is local, ignored and reproducible via scripts/seed_demo.py",
+  "dataset": "Synthetic fixtures are reproducible with scripts/seed_demo.py and scripts/integrated_adversarial.py. Test databases are excluded from source history.",
   "artifacts": {
     "integrated_adversarial_results.json": {
-      "sha256": "c8fde342ee4149a2ae6f5f6e82ddf9e28342d7a1e9f04dd184d07a4ea385f465",
-      "source_revision": "7f65fa3f8131c8ef86c00865cd4abe7f60b31007",
-      "source_revision_note": "The runner recorded this clean source revision. Subsequent API-only error sanitization does not alter the workload; affected HTTP and full regression checks were rerun.",
-      "scope": "500 synthetic instruments, 2000 contexts, 27 scenarios, terminated worker and fresh-process restart; no authenticated provider verification."
+      "sha256": "30cb6f8164bc0df270174ed686d798e0d03267c2a04aeb97294ad0df35b34cc4",
+      "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+      "scope": "500 issuers, 2,000 technical contexts, 39 scenarios, killed checkpoint worker and fresh-process canonical/per-kind equivalence"
+    },
+    "integration_results.json": {
+      "sha256": "7668534b63e1f9cf7e55bb9e20fd5bcff99e1bb4710aaa04ea3ae18fa5d2b8d1",
+      "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+      "scope": "Actual 500-issuer HTTP checks from an installed wheel"
+    },
+    "TEST_ACCOUNTING.json": {
+      "sha256": "5cc43ea620440edf7efa603b89456cfefc0e1e7e0b71ac2aedc9dc736158a34c",
+      "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+      "scope": "Collected, executed and passing results with environment and wheel verification"
+    },
+    "final_candidate_verification.json": {
+      "sha256": "0bd1c8a1505d570f85f5532f3b6a96432d7a529e53b58822d996d7e6860d6529",
+      "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+      "scope": "Independent verdicts, gate counts and tested source"
+    },
+    "browser_acceptance_5e276c2.json": {
+      "sha256": "0f07bc6e71d4116c1593293fe5c507a1db248db3556bfdadcdb1d26003c8b2cf",
+      "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+      "scope": "Actual Chromium workflow, matching rendered metric values and source asset hashes"
+    },
+    "financial_api_validation.json": {
+      "sha256": "f168ab98b5912b32d75b6ff444a6f3a1408ad64606ea05efc797360028296404",
+      "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+      "scope": "Twelve additional financial validation checks through installed-wheel ASGI TestClient"
+    },
+    "company-complete-annual.png": {
+      "sha256": "b29fa7d80aa1be319364efd64290b52a5a3f1521044e6669b9b5bc0397ee750c",
+      "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+      "scope": "Actual Chromium screenshot showing complete annual financial history"
+    },
+    "company-complete-quarterly.png": {
+      "sha256": "d3882593224b61c0f29e30dafef71f316d90eade753a0e64d3ecef98f4740d56",
+      "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+      "scope": "Actual Chromium screenshot showing complete quarterly financial history"
+    },
+    "company-missing-quarterly.png": {
+      "sha256": "2922b963f44771c064209017d257a378b0c21c6380e7ecbd0044673327859f52",
+      "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+      "scope": "Actual Chromium screenshot showing a preserved missing quarterly debt observation"
+    },
+    "CLIENT_REQUIREMENTS_ACCEPTANCE.json": {
+      "sha256": "41002a68716fa6c8749afbc52f1f58568fccbe27e5ddf6a2fc7e8c5398ab4239",
+      "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+      "scope": "Individual offline and authentic evidence status for each mandatory group"
     }
   },
-  "revision_semantics": "A recorded source revision names the already-existing commit tested before evidence-only changes. The evidence commit may be a descendant; no file claims its own containing commit hash.",
-  "note": "Evidence covers only stated runs. A null source revision means the run did not record it, not that the current HEAD was tested."
+  "revision_semantics": "The recorded source revision names the already-existing clean application checkout tested before evidence commits. The final Git commit is a descendant and is intentionally not embedded in its own files.",
+  "note": "Each artifact records the stated workload scope. Older evidence remains in Git and in retained reference reports.",
+  "tested_source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+  "hash_semantics": "SHA-256 covers exact binary image bytes and UTF-8 text with normalized LF line endings."
 }

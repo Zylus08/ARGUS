@@ -2,7 +2,7 @@
   "schema_version": 1,
   "requirements_version": "2026-12-03",
   "original_gate_matrix": "FINAL_ACCEPTANCE_GATES.json",
-  "status_basis": "Source traceability with targeted test references. Test references do not record a successful run. Final HTTP, browser and workload outcomes are tracked independently.",
+  "status_basis": "Offline source-pinned arithmetic, actual HTTP and Chromium verified all 20 groups. The 39-scenario workload verified revision, persistence, recovery and repair behavior with synthetic inputs. Authentic coverage remains separately tracked.",
   "status_values": [
     "IMPLEMENTED_AND_VERIFIED",
     "IMPLEMENTED_PARTIALLY_VERIFIED",
@@ -18,7 +18,7 @@
       "metrics": [
         "market_cap"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -46,10 +46,12 @@
       "targeted_test_references": [
         "tests/test_client_valuation.py::test_market_cap_free_float_value_is_not_total_equity_value"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F02",
@@ -57,7 +59,7 @@
       "metrics": [
         "pe"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -86,10 +88,12 @@
       "targeted_test_references": [
         "tests/test_client_valuation.py::test_valuation_rejects_nonmeaningful_inputs"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F03",
@@ -98,7 +102,7 @@
         "sector_pe",
         "pe_relative_to_sector"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -126,9 +130,13 @@
       "targeted_test_references": [
         "tests/test_client_valuation.py::test_valuation_uses_compatible_shares_earnings_financial_book_and_published_sector"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": [
+        "31_sector_pe_revision"
       ]
     },
     {
@@ -137,7 +145,7 @@
       "metrics": [
         "price_to_book"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -167,10 +175,12 @@
       "targeted_test_references": [
         "tests/test_client_valuation.py::test_documented_reported_ratios_require_usable_metadata_and_derived_book_is_compatible"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F05",
@@ -178,7 +188,7 @@
       "metrics": [
         "dividend_yield"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -206,10 +216,12 @@
       "targeted_test_references": [
         "tests/test_client_valuation.py::test_dividend_missing_incomplete_and_confirmed_zero_are_distinct"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F06",
@@ -217,7 +229,7 @@
       "metrics": [
         "roe"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -244,10 +256,12 @@
       "targeted_test_references": [
         "tests/test_fundamental.py::test_known_metrics_and_five_year_trends"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F07",
@@ -255,7 +269,7 @@
       "metrics": [
         "roce"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -283,10 +297,12 @@
       "targeted_test_references": [
         "tests/test_fundamental.py::test_known_metrics_and_five_year_trends"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F08",
@@ -294,7 +310,7 @@
       "metrics": [
         "debt_to_equity"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -324,10 +340,12 @@
       "targeted_test_references": [
         "tests/test_fundamental.py::test_known_metrics_and_five_year_trends"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F09",
@@ -335,7 +353,7 @@
       "metrics": [
         "annual.revenue"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/financial_history.py",
         "src/argus/fundamental.py"
@@ -362,9 +380,14 @@
       "targeted_test_references": [
         "tests/test_financial_history.py::test_consecutive_annual_periods_preserve_missing_profit_and_debt"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": [
+        "28_financial_period_gap",
+        "30_point_in_time_financial_restatement"
       ]
     },
     {
@@ -373,7 +396,7 @@
       "metrics": [
         "annual.net_profit"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/financial_history.py",
         "src/argus/fundamental.py"
@@ -400,9 +423,14 @@
       "targeted_test_references": [
         "tests/test_financial_history.py::test_consecutive_annual_periods_preserve_missing_profit_and_debt"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": [
+        "28_financial_period_gap",
+        "30_point_in_time_financial_restatement"
       ]
     },
     {
@@ -411,7 +439,7 @@
       "metrics": [
         "annual.debt"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/financial_history.py",
         "src/argus/fundamental.py"
@@ -441,9 +469,13 @@
       "targeted_test_references": [
         "tests/test_financial_history.py::test_consecutive_annual_periods_preserve_missing_profit_and_debt"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": [
+        "28_financial_period_gap"
       ]
     },
     {
@@ -452,7 +484,7 @@
       "metrics": [
         "quarterly.revenue"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/financial_history.py",
         "src/argus/fundamental.py"
@@ -480,10 +512,12 @@
       "targeted_test_references": [
         "tests/test_financial_history.py::test_quarter_gaps_and_cumulative_flows_keep_availability_and_revisions"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F13",
@@ -491,7 +525,7 @@
       "metrics": [
         "quarterly.net_profit"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/financial_history.py",
         "src/argus/fundamental.py"
@@ -519,10 +553,12 @@
       "targeted_test_references": [
         "tests/test_financial_history.py::test_quarter_gaps_and_cumulative_flows_keep_availability_and_revisions"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F14",
@@ -530,7 +566,7 @@
       "metrics": [
         "quarterly.debt"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/financial_history.py",
         "src/argus/fundamental.py"
@@ -560,9 +596,13 @@
       "targeted_test_references": [
         "tests/test_financial_history.py::test_quarterly_debt_is_one_balance_sheet_and_sector_policy_applies"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": [
+        "29_quarterly_debt_unavailable"
       ]
     },
     {
@@ -571,7 +611,7 @@
       "metrics": [
         "interest_coverage"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -599,10 +639,12 @@
         "tests/test_fundamental.py::test_known_metrics_and_five_year_trends",
         "tests/test_fundamental.py::test_invalid_denominators_nonpositive_cagr_and_incompatible_basis"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F16",
@@ -611,7 +653,7 @@
         "current_ratio",
         "quick_ratio"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -642,9 +684,13 @@
       "targeted_test_references": [
         "tests/test_client_valuation.py::test_liquidity_requires_same_period_components_and_financial_sector_policy"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": [
+        "32_liquidity_revision"
       ]
     },
     {
@@ -653,7 +699,7 @@
       "metrics": [
         "peg"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -680,10 +726,12 @@
       "targeted_test_references": [
         "tests/test_fundamental.py::test_known_metrics_and_five_year_trends"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F18",
@@ -691,7 +739,7 @@
       "metrics": [
         "promoter_holding"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -718,10 +766,12 @@
         "tests/test_fundamental.py::test_known_metrics_and_five_year_trends",
         "tests/test_fundamental.py::test_ownership_requires_source_category_and_correct_denominator"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
-      ]
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": []
     },
     {
       "id": "FR-F19",
@@ -730,7 +780,7 @@
         "promoter_pledging",
         "promoter_pledging_outstanding"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/fundamental.py"
       ],
@@ -761,9 +811,13 @@
       "targeted_test_references": [
         "tests/test_client_valuation.py::test_pledge_denominators_use_the_same_quarter_without_inferring_zero"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": [
+        "33_pledged_percentage_revision"
       ]
     },
     {
@@ -772,7 +826,7 @@
       "metrics": [
         "beta"
       ],
-      "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
+      "status": "IMPLEMENTED_AND_VERIFIED",
       "implementation": [
         "src/argus/market_risk.py",
         "src/argus/fundamental_service.py"
@@ -803,9 +857,13 @@
         "tests/test_market_risk.py::test_beta_and_volatility_match_independent_sample_statistics",
         "tests/test_market_risk.py::test_beta_does_not_bridge_missing_or_unpublished_benchmark_session"
       ],
-      "remaining_local_verification": [
-        "Confirm canonical output and coverage via actual HTTP and browser.",
-        "Confirm revised and unavailable values during consolidated replay acceptance."
+      "remaining_local_verification": [],
+      "verified_evidence": [
+        "TEST_ACCOUNTING.json",
+        "browser_acceptance_5e276c2.json"
+      ],
+      "integrated_scenarios": [
+        "34_beta_revision"
       ]
     }
   ],
@@ -819,7 +877,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Require four or six comparable annual endpoints.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S02",
@@ -830,7 +889,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Require positive comparable endpoints and compatible fiscal schedules.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S03",
@@ -841,7 +901,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Local growth uses eligible historical diluted EPS. PEG uses a separately identified growth horizon.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S04",
@@ -851,7 +912,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Operating profit divided by positive compatible revenue.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S05",
@@ -861,7 +923,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Net profit divided by positive compatible revenue.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S06",
@@ -871,7 +934,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Read the applicable cash-flow statement observation with its original provenance.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S07",
@@ -881,7 +945,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Operating cash flow minus separately observed capital expenditure outflow.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S08",
@@ -893,7 +958,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Track distinct categories with explicit definitions and denominator.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S09",
@@ -903,7 +969,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Observed quarterly series is available. A separate verified change calculation is absent.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "PARTIALLY_IMPLEMENTED"
     },
     {
       "id": "FR-S10",
@@ -913,7 +980,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Observed quarterly series is available. A separate verified change calculation is absent.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "PARTIALLY_IMPLEMENTED"
     },
     {
       "id": "FR-S11",
@@ -923,7 +991,8 @@
       ],
       "status": "NOT_IMPLEMENTED",
       "scope": "Public Upstox key ratios include EV/EBITDA. The canonical calculation and evidence contract are pending.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "DEFERRED_OPTIONAL"
     },
     {
       "id": "FR-S12",
@@ -933,7 +1002,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Net profit divided by average compatible total assets.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S13",
@@ -941,7 +1011,8 @@
       "metrics": [],
       "status": "NOT_IMPLEMENTED",
       "scope": "No validated nine-component result is available.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "DEFERRED_OPTIONAL"
     },
     {
       "id": "FR-S14",
@@ -949,7 +1020,8 @@
       "metrics": [],
       "status": "NOT_IMPLEMENTED",
       "scope": "No verified mapping of comparable payouts and earnings is available.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "DEFERRED_OPTIONAL"
     },
     {
       "id": "FR-S15",
@@ -959,7 +1031,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Operating cash flow divided by positive compatible net profit.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S16",
@@ -969,7 +1042,8 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Daily simple-return sample standard deviation annualised with the square root of 252.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     },
     {
       "id": "FR-S17",
@@ -980,7 +1054,13 @@
       ],
       "status": "IMPLEMENTED_PARTIALLY_VERIFIED",
       "scope": "Extrema from eligible adjusted daily highs and lows, with explicit interval coverage.",
-      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED"
+      "authentic_coverage": "EXTERNAL_VERIFICATION_REQUIRED",
+      "release_classification": "VERIFIED_OFFLINE"
     }
-  ]
+  ],
+  "tested_source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+  "counts": {
+    "mandatory_offline_verified": 20,
+    "authentic_coverage_externally_unverified": 20
+  }
 }

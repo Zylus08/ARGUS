@@ -74,7 +74,7 @@ Three commits ahead of origin/main.
 
 Verify actual repository state.
 
-Current acceptance matrix:
+Acceptance baseline when this directive was written. See the [current gate matrix](reports/FINAL/FINAL_ACCEPTANCE_GATES.json) and [execution state](reports/FINAL/EXECUTION_STATE.json) for later verification.
 
 - PASS: 48.
 - PARTIAL: 36.
@@ -83,19 +83,19 @@ Current acceptance matrix:
 
 Total: 94 gates.
 
-Current engineering verdict:
+Initial engineering verdict:
 
 INCOMPLETE.
 
-Current offline product verdict:
+Initial offline product verdict:
 
 PARTIALLY VERIFIED.
 
-Current provider verdict:
+Initial provider verdict:
 
 PARTIALLY IMPLEMENTED.
 
-Current authentic deployment verdict:
+Initial authentic deployment verdict:
 
 NOT READY.
 

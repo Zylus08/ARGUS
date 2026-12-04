@@ -1,9 +1,10 @@
 {
   "scope": "Reconciled against the same 94 acceptance gates. PASS is limited to documented offline evidence; authentic activation remains unverified.",
   "counts": {
-    "PASS": 80,
-    "PARTIAL": 4,
-    "BLOCKED": 10
+    "PASS": 84,
+    "PARTIAL": 0,
+    "BLOCKED": 10,
+    "FAIL": 0
   },
   "gates": [
     {
@@ -21,8 +22,8 @@
     {
       "id": "A03",
       "requirement": "One coherent canonical processing pipeline.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Implemented or exercised in part; full requirement is not established."
+      "status": "PASS",
+      "evidence_or_limitation": "The 39-scenario synthetic workload exercised mapped V3 protobuf events, canonical candles, gap recovery, financial revisions and persisted projections. Installed-wheel HTTP served the same 500-issuer seed. See integrated_adversarial_results.json and integration_results.json."
     },
     {
       "id": "A04",
@@ -387,8 +388,8 @@
     {
       "id": "I01",
       "requirement": "Complete synthetic full-system workflow.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "reports/FINAL/closure_demo_http.json: 500 synthetic instruments with positive, negative and insufficient outcomes. Not all requested workflow and fault cases were combined."
+      "status": "PASS",
+      "evidence_or_limitation": "One 500-issuer, 2,000-context workload passed all original 27 scenarios and 12 added financial scenarios with actual worker termination, fresh-process resumption, matching canonical and per-kind hashes and temporary resource cleanup. See integrated_adversarial_results.json."
     },
     {
       "id": "I02",
@@ -501,74 +502,75 @@
     {
       "id": "J10",
       "requirement": "Final Git and evidence integrity.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "See final Git status; existing history retained; no remote changes"
+      "status": "PASS",
+      "evidence_or_limitation": "The complete offline checks pin clean application source 5e276c2. A descendant contains release evidence. Git object integrity and source ancestry were verified. See EVIDENCE_MANIFEST.json and TEST_ACCOUNTING.json."
     },
     {
       "id": "K01",
       "requirement": "Authentic official constituent reconciliation.",
       "status": "BLOCKED",
-      "evidence_or_limitation": "External evidence or client authorization unavailable."
+      "evidence_or_limitation": "Official constituent files and verified provider mappings for the agreed issuer universe are required."
     },
     {
       "id": "K02",
       "requirement": "Authorized brokerage authentication.",
       "status": "BLOCKED",
-      "evidence_or_limitation": "External evidence or client authorization unavailable."
+      "evidence_or_limitation": "The client/account holder must complete official Upstox OAuth and configure the resulting token in the operator environment."
     },
     {
       "id": "K03",
       "requirement": "Historical market coverage.",
       "status": "BLOCKED",
-      "evidence_or_limitation": "External evidence or client authorization unavailable."
+      "evidence_or_limitation": "Authorized authentic historical candle coverage with approved retention, adjustments and point-in-time availability is required."
     },
     {
       "id": "K04",
       "requirement": "Functional Upstox WebSocket/protobuf integration.",
-      "status": "PARTIAL",
-      "evidence_or_limitation": "Official protobuf decoder, canonical normalization, mapped service lifecycle and bounded recovery are exercised with injected fixtures. Authenticated provider operation and complete production recovery remain unverified."
+      "status": "PASS",
+      "evidence_or_limitation": "Official V3 protobuf decoding, service-owned mapping, health, disconnect, resubscription, validated canonical backfill and scanner synchronization passed the offline provider and integrated tests. Account-holder OAuth, authentic connectivity and runtime semantics remain separately gated by K02, K05 and K06. See PROVIDER_CAPABILITY_STATUS.json and integrated_adversarial_results.json."
     },
     {
       "id": "K05",
       "requirement": "Authorized live feed verification.",
       "status": "BLOCKED",
-      "evidence_or_limitation": "External evidence or client authorization unavailable."
+      "evidence_or_limitation": "Authorized Upstox V3 connectivity, reconnect and authentic historical reconciliation must be demonstrated."
     },
     {
       "id": "K06",
       "requirement": "Authentic volume and candle semantics verification.",
       "status": "BLOCKED",
-      "evidence_or_limitation": "External evidence or client authorization unavailable."
+      "evidence_or_limitation": "Reconcile exchange calendar, volume and adjusted candle/finality semantics against authentic samples."
     },
     {
       "id": "K07",
       "requirement": "Authentic financial statement coverage.",
       "status": "BLOCKED",
-      "evidence_or_limitation": "External evidence or client authorization unavailable."
+      "evidence_or_limitation": "Obtain entitled authentic filings and ownership observations with source, period, basis and publication/revision metadata."
     },
     {
       "id": "K08",
       "requirement": "Authentic fundamental metric computability.",
       "status": "BLOCKED",
-      "evidence_or_limitation": "External evidence or client authorization unavailable."
+      "evidence_or_limitation": "Verify real inputs and metric coverage for all 20 client groups against authorized issuer and benchmark data."
     },
     {
       "id": "K09",
       "requirement": "Provider entitlement.",
       "status": "BLOCKED",
-      "evidence_or_limitation": "External evidence or client authorization unavailable."
+      "evidence_or_limitation": "The account and product require applicable provider and data entitlements."
     },
     {
       "id": "K10",
       "requirement": "Written usage-rights clearance.",
       "status": "BLOCKED",
-      "evidence_or_limitation": "External evidence or client authorization unavailable."
+      "evidence_or_limitation": "Written data rights must cover intended display, retention, derived screening results and export."
     },
     {
       "id": "K11",
       "requirement": "Client approval of scope and strategy settings.",
       "status": "BLOCKED",
-      "evidence_or_limitation": "External evidence or client authorization unavailable."
+      "evidence_or_limitation": "Client sign-off on scope, strategy and all eligibility, freshness, expiry and sector policies is required."
     }
-  ]
+  ],
+  "tested_source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff"
 }

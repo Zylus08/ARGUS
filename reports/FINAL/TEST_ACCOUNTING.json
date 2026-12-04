@@ -1,10 +1,64 @@
 {
-  "python": "127 passed, 3 subtests passed, 1 deprecation warning",
-  "command": "data\\verify_venv\\Scripts\\python.exe -m pytest -q",
-  "frontend": "npm run build and npm test passed",
-  "http": "500-instrument synthetic replay and 80-context settings rebuild verified over loopback HTTP",
-  "browser": "actual synthetic replay toggle and resulting opportunity table verified; screenshot synthetic_replay_opportunities.png; full browser matrix incomplete",
-  "provider": "official schema offline roundtrip and fake transport; no authenticated provider calls",
-  "dependency_audit": "prior audit of Windows/Python 3.12 baseline reported no known vulnerabilities; optional live packages not included in that prior audit",
-  "packaging": "isolated wheel build passed; installed-wheel end-to-end check pending"
+  "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+  "environment": "Windows, Python 3.12.8 and the 32 pinned packages in requirements-lock-win-py312.txt",
+  "python_regression": {
+    "command": "python -m pytest -q",
+    "passed": 277,
+    "subtests_passed": 3,
+    "warnings": 1,
+    "warning": "Starlette TestClient deprecation for httpx",
+    "elapsed_seconds": 107.5,
+    "collected": 277,
+    "executed": 277,
+    "failed": 0,
+    "skipped": 0,
+    "deselected": 0,
+    "blocked": 0
+  },
+  "reference_tests": {
+    "command": "python -m pytest -q prototypes/test_technical.py tests/test_m12_reference.py",
+    "passed": 5
+  },
+  "focused_provider_security_packaging": {
+    "passed": 47,
+    "subtests_passed": 3,
+    "warnings": 1,
+    "included_in_python_regression": true
+  },
+  "frontend": {
+    "npm --prefix frontend run build": "PASS",
+    "npm --prefix frontend test": "PASS"
+  },
+  "http": {
+    "loopback_smoke": "PASS",
+    "installed_wheel_500_issuer": "integration_results.json"
+  },
+  "packaging": {
+    "locked_fresh_install": "PASS",
+    "pip_check": "PASS",
+    "isolated_installed_wheel": "PASS",
+    "wheel_sha256": "9f07a1ddac4886a5c825516fab327f3db547f3c2f8cc6433ea8d89156a291284",
+    "windows_startup_restart_shutdown": "PASS",
+    "restart_check": "Persisted watchlist remained in the existing synthetic database"
+  },
+  "browser": {
+    "artifact": "browser_acceptance_5e276c2.json",
+    "workflows_passed": 12,
+    "unexpected_failures": 0,
+    "unexpected_exceptions": 0
+  },
+  "financial_api_validation": {
+    "artifact": "financial_api_validation.json",
+    "cases_passed": 12,
+    "execution": "installed wheel through FastAPI TestClient"
+  },
+  "focused_financial_and_beta": {
+    "passed": 56,
+    "included_in_python_regression": true
+  },
+  "adversarial": {
+    "artifact": "integrated_adversarial_results.json",
+    "scenarios_passed": 39,
+    "unaccounted_failures": 0
+  }
 }

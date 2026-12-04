@@ -1,7 +1,22 @@
 {
-  "schema": "official public V3 snapshot and generated bindings; offline encode/decode tested",
-  "transport": "authorized URL and optional WebSocket boundary; fake transport tests only",
-  "missing": "complete canonical event normalization, operational gap recovery and authentic runtime validation",
-  "data_rights": "unverified",
-  "orders": "not implemented"
+  "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+  "provider": "Upstox",
+  "schema": "Official public V3 protobuf snapshot and generated bindings; offline encode/decode and variant tests passed.",
+  "transport": "Service-owned authorization, connection, resubscription, health and shutdown exercised through injected offline transports.",
+  "canonical_pipeline": "Maps eligible sampled observations and validates injected authoritative completed backfill before recovery and technical/combined projection synchronization.",
+  "verification": "OFFLINE_CONTRACT_VERIFIED",
+  "evidence": [
+    "tests/test_live_service.py",
+    "tests/test_live_cli.py",
+    "tests/test_providers.py",
+    "TEST_ACCOUNTING.json",
+    "integrated_adversarial_results.json"
+  ],
+  "financial_provider_coverage": "FUNDAMENTAL_PROVIDER_COVERAGE.json",
+  "external_requirements": [
+    "Account-holder OAuth and entitlement",
+    "Authentic V3 connectivity and provider semantics",
+    "Authentic historical, calendar and financial coverage",
+    "Written permission for intended data use"
+  ]
 }

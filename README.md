@@ -1,6 +1,6 @@
 # ARGUS
 
-ARGUS is a private, local stock-intelligence application under development. The included demonstration uses **synthetic fixtures**, not Indian market observations. Authentic constituent mapping, live/historical provider access, financial coverage and usage rights remain unverified. The product is not certified for deployment or investment use; screening rules are not predictions or guarantees.
+ARGUS is a private, local stock-intelligence application. The demonstration uses **synthetic fixtures**. Authentic constituent mapping, historical and live provider access, financial coverage, and usage rights require external verification. See the [release verification](reports/FINAL/FINAL_EXECUTIVE_REPORT.md) and [operator activation checklist](reports/FINAL/CLIENT_ACTIVATION_CHECKLIST.md).
 
 ## Windows quick start
 

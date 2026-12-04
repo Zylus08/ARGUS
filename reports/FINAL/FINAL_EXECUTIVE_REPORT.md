@@ -1,25 +1,34 @@
-# ARGUS engineering evidence
+# ARGUS offline release verification
 
+**OFFLINE PRODUCT VERIFIED; AUTHENTIC DEPLOYMENT BLOCKED**
 
-## 2026-12-03 evidence update
+The original acceptance matrix moved from 80 PASS, 4 PARTIAL and 10 BLOCKED to **84 PASS, 0 PARTIAL, 10 BLOCKED and 0 FAIL**. Gates A03, I01, J10 and K04 closed on local evidence. The December 3 addendum has **20 of 20 mandatory groups verified offline**. Application source `5e276c22a129f6e75dd66bc973b8c7c09486a3ff` was tested from a clean checkout. Later evidence commits record that revision.
 
-The current matrix is 80 PASS, 4 PARTIAL and 10 BLOCKED. The 500-instrument workload passed on clean source revision `7f65fa3f8131c8ef86c00865cd4abe7f60b31007` with 2,000 contexts and matching interrupted/uninterrupted hashes. Later API error-redaction changes passed 232 tests and three subtests, with one dependency deprecation warning. Automatic live opportunity synchronization is still being completed; this workload will be repeated if that change affects its tested path. See `final_candidate_verification.json` and `EVIDENCE_MANIFEST.json` for revision-specific scope. This paragraph supersedes the older counts and test totals below.
+## Release verdicts
 
-The same 94-gate matrix is now 68 PASS, 16 PARTIAL and 10 BLOCKED. The 500-instrument synthetic integrated workload completed 27 scenario checks and produced matching interrupted/uninterrupted persisted-state hashes across 2,000 contexts. Its interrupted worker is killed after publishing a committed checkpoint, and a fresh process resumes the database and completes the assertions. See `integrated_adversarial_results.json`.
+| Area | Verdict |
+| --- | --- |
+| Original engineering | Complete for offline acceptance |
+| December 3 engineering | All twenty mandatory financial and risk groups verified offline |
+| Offline application | Verified through local HTTP, Chromium and installed-wheel checks |
+| Provider implementation | Service-owned Upstox V3 pipeline and recovery verified offline |
+| Authentic fundamental data | Blocked on entitlement, financial coverage, publication and revision evidence |
+| Authentic historical data | Blocked on authorized coverage, market calendar, volume and adjustment validation |
+| Authentic live-market use | Blocked on account-holder OAuth, authentic connectivity and recovery validation |
+| Authorized deployment | Blocked on written usage rights, client policy approval and authentic verification |
 
-A generation-specific cross-process ownership lock now makes authenticated-live projections stale immediately after owner death or before fallible gap persistence. Actual provider authorization, exchange semantics, entitlements and rights remain unverified. Historical candle availability is no earlier than retrieval. The Python suite passed 198 tests and 3 subtests with one deprecation warning; the original three M0 reference tests and frontend build and smoke tests also passed. The overview's calendar status and screening counts were verified in a browser against backend data.
+## Financial intelligence
 
-This update supersedes older performance and capability descriptions below where they conflict; the product and authentic deployment are not yet release-ready.
-**Engineering: INCOMPLETE. Offline product: PARTIALLY VERIFIED. Provider: PARTIALLY IMPLEMENTED. Authentic deployment: NOT READY.** No client acceptance or investment-use claim is supported.
+The company view and screener expose the 20 groups with point-in-time observations, validity and provenance. Six annual and quarterly series retain fiscal dates and missing slots for revenue, net profit and interest-bearing debt. Market-cap classification and eligibility criteria use saved policies. Sector-relative P/E requires comparable dates and methodology. Quick ratio uses documented non-overlapping components. Promoter pledge calculations retain separate promoter-held and outstanding-share denominators. Beta uses aligned adjusted daily returns and a configurable benchmark, lookback and minimum observation count.
 
-A provisional synthetic demonstration now produces 100 fundamental PASS, 50 FAIL, 200 INSUFFICIENT and 150 UNSUPPORTED results across 500 issuers. At the explicit fixture replay time, HTTP returned 136 combined MATCH, 68 NO_MATCH and 464 INSUFFICIENT_DATA records. Present-time fixture results remain stale. This is not authentic market data or an approved strategy. See `closure_demo_http.json` and `FINANCIAL_FIXTURE_EVIDENCE.json`.
+Chromium verified all 20 groups for a complete synthetic issuer, with 17 scalar values matching HTTP and 18 valid fiscal history points. A separate issuer preserved a missing quarterly debt value in both the API and chart. The addendum records supplementary scope and deferred optional calculations. [Client acceptance](CLIENT_REQUIREMENTS_ACCEPTANCE.json) · [Metric dictionary](FUNDAMENTAL_METRIC_DICTIONARY.json) · [Browser acceptance](browser_acceptance_5e276c2.json)
 
-Supported RVOL and expiry settings rebuild technical projections when a matching persisted session calendar is available. A real HTTP change rebuilt 80 contexts in 3.49 seconds; on failure or unsupported profiles projections remain stale. Further strategy and recomputation requirements remain incomplete.
+## Canonical pipeline and restart
 
-In a separate 500-instrument synthetic aggregation test, 16,000 aggregator pushes produced 7,000 bars across four timeframes and two sessions, independently checked against their underlying trade fixtures. A separate correction workload changed 12 contexts and produced 24 retractions; interrupted and uninterrupted runs matched across persisted projections and history. These do not replace the requested single fully integrated adversarial workload.
+The 500-issuer, 2,000-context workload passed all 39 independently asserted scenarios in 1605.474 seconds. It covered the original 27 scenarios and 12 added financial scenarios. The checkpoint worker terminated with exit code `1`. A fresh process reopened the committed state, completed recovery and repair, and matched the uninterrupted reference across canonical and per-kind hashes. Temporary workload resources were cleaned. The canonical SHA-256 is `d3ddeb69b889ee2a13f1cd4faa2a6b38dbb75cc3ae415b9130596ad455ba7698`. [Integrated workload](integrated_adversarial_results.json)
 
-The official Upstox V3 schema snapshot and generated bindings were tested offline alongside a fake WebSocket transport. Canonical event normalization, operational recovery and authorized runtime testing remain incomplete. Entitlement, authentic market and financial coverage, usage rights and client-approved policy are unresolved.
+The provider tests exercised official V3 protobuf fixtures with injected transports, normalized sampled observations, durable feed health, resubscription, authoritative completed-bar recovery, technical-state reconstruction and combined opportunity synchronization. Authentic provider credentials, production feed semantics and live recovery remain externally gated. [Provider implementation](PROVIDER_CAPABILITY_STATUS.json) · [Authentic activation requirements](EXTERNAL_BLOCKERS.md)
 
-The complete Python suite passed 127 tests and 3 subtests, with one dependency deprecation warning. Frontend build and smoke tests passed. Actual browser replay verification is captured in `synthetic_replay_opportunities.png`; the full browser acceptance matrix remains incomplete. The isolated wheel build passed.
+## Regression, HTTP, browser and packaging
 
-The 94-gate matrix and open work are in `FINAL_ACCEPTANCE_GATES.json` and `CLOSURE_LEDGER.json`. The earlier report is preserved in Git history.
+The Python suite passed 277 tests and three subtests, with one Starlette TestClient deprecation warning. Five mathematical and reference tests passed separately. Frontend build and smoke passed. The installed wheel served 500 issuers and 2,000 contexts over loopback. Chromium passed 12 workflow groups without unexpected network or browser errors. The pinned Windows install, isolated wheel install, fresh startup, existing-database restart and graceful shutdown passed. [Test accounting](TEST_ACCOUNTING.json) · [Installed-wheel HTTP](integration_results.json) · [Security review](SECURITY_REVIEW.md) · [Evidence manifest](EVIDENCE_MANIFEST.json)

@@ -13,8 +13,9 @@
       "action": "verify ingestion, projection and packaging through one supported workflow",
       "acceptance_test": "verify ingestion, projection and packaging through one supported workflow",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "The 39-scenario synthetic workload exercised mapped V3 protobuf events, canonical candles, gap recovery, financial revisions and persisted projections. Installed-wheel HTTP served the same 500-issuer seed. See integrated_adversarial_results.json and integration_results.json.",
+      "status": "CLOSED_OFFLINE",
+      "tested_source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff"
     },
     {
       "id": "A04",
@@ -377,8 +378,9 @@
       "action": "run the specified end-to-end workload and compare full state and history",
       "acceptance_test": "run the specified end-to-end workload and compare full state and history",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": "reports/FINAL/closure_demo_http.json: 500 synthetic instruments with positive, negative and insufficient outcomes. Not all requested workflow and fault cases were combined.",
-      "status": "OPEN"
+      "closure_evidence": "One 500-issuer, 2,000-context workload passed all original 27 scenarios and 12 added financial scenarios with actual worker termination, fresh-process resumption, matching canonical and per-kind hashes and temporary resource cleanup. See integrated_adversarial_results.json.",
+      "status": "CLOSED_OFFLINE",
+      "tested_source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff"
     },
     {
       "id": "I05",
@@ -503,8 +505,9 @@
       "action": "run targeted security and reproducible installation checks",
       "acceptance_test": "run targeted security and reproducible installation checks",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": null,
-      "status": "OPEN"
+      "closure_evidence": "The complete offline checks pin clean application source 5e276c2. A descendant contains release evidence. Git object integrity and source ancestry were verified. See EVIDENCE_MANIFEST.json and TEST_ACCOUNTING.json.",
+      "status": "CLOSED_OFFLINE",
+      "tested_source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff"
     },
     {
       "id": "K01",
@@ -517,7 +520,7 @@
       "action": "obtain written approval and verify authentic feed and coverage",
       "acceptance_test": "obtain written approval and verify authentic feed and coverage",
       "dependencies": "provider authorization, data entitlement and/or client policy",
-      "closure_evidence": null,
+      "closure_evidence": "Official constituent files and verified provider mappings for the agreed issuer universe are required.",
       "status": "OPEN"
     },
     {
@@ -531,7 +534,7 @@
       "action": "obtain written approval and verify authentic feed and coverage",
       "acceptance_test": "obtain written approval and verify authentic feed and coverage",
       "dependencies": "provider authorization, data entitlement and/or client policy",
-      "closure_evidence": null,
+      "closure_evidence": "The client/account holder must complete official Upstox OAuth and configure the resulting token in the operator environment.",
       "status": "OPEN"
     },
     {
@@ -545,7 +548,7 @@
       "action": "obtain written approval and verify authentic feed and coverage",
       "acceptance_test": "obtain written approval and verify authentic feed and coverage",
       "dependencies": "provider authorization, data entitlement and/or client policy",
-      "closure_evidence": null,
+      "closure_evidence": "Authorized authentic historical candle coverage with approved retention, adjustments and point-in-time availability is required.",
       "status": "OPEN"
     },
     {
@@ -556,11 +559,12 @@
       "classification": "ENGINEERING",
       "missing": "authorized provider access, rights and client policies; Functional Upstox WebSocket/protobuf integration.",
       "files": "src/argus/providers.py; src/argus/live.py",
-      "action": "obtain written approval and verify authentic feed and coverage",
-      "acceptance_test": "obtain written approval and verify authentic feed and coverage",
+      "action": "Verify the service-owned Upstox V3 canonical pipeline and recovery with official protobuf bindings and injected authoritative responses.",
+      "acceptance_test": "Exercise normalization, lifecycle, resubscription, backfill, scanner invalidation, recovery and resynchronization offline.",
       "dependencies": "local implementation and deterministic fixtures",
-      "closure_evidence": "Official schema snapshot and generated decoder, authorized URL boundary and fake WebSocket lifecycle tested; canonical event normalization, live gap recovery and authentic operation remain unverified or incomplete.",
-      "status": "OPEN"
+      "closure_evidence": "Official V3 protobuf decoding, service-owned mapping, health, disconnect, resubscription, validated canonical backfill and scanner synchronization passed the offline provider and integrated tests. Account-holder OAuth, authentic connectivity and runtime semantics remain separately gated by K02, K05 and K06. See PROVIDER_CAPABILITY_STATUS.json and integrated_adversarial_results.json.",
+      "status": "CLOSED_OFFLINE",
+      "tested_source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff"
     },
     {
       "id": "K05",
@@ -573,7 +577,7 @@
       "action": "obtain written approval and verify authentic feed and coverage",
       "acceptance_test": "obtain written approval and verify authentic feed and coverage",
       "dependencies": "provider authorization, data entitlement and/or client policy",
-      "closure_evidence": null,
+      "closure_evidence": "Authorized Upstox V3 connectivity, reconnect and authentic historical reconciliation must be demonstrated.",
       "status": "OPEN"
     },
     {
@@ -587,7 +591,7 @@
       "action": "obtain written approval and verify authentic feed and coverage",
       "acceptance_test": "obtain written approval and verify authentic feed and coverage",
       "dependencies": "provider authorization, data entitlement and/or client policy",
-      "closure_evidence": null,
+      "closure_evidence": "Reconcile exchange calendar, volume and adjusted candle/finality semantics against authentic samples.",
       "status": "OPEN"
     },
     {
@@ -601,7 +605,7 @@
       "action": "obtain written approval and verify authentic feed and coverage",
       "acceptance_test": "obtain written approval and verify authentic feed and coverage",
       "dependencies": "provider authorization, data entitlement and/or client policy",
-      "closure_evidence": null,
+      "closure_evidence": "Obtain entitled authentic filings and ownership observations with source, period, basis and publication/revision metadata.",
       "status": "OPEN"
     },
     {
@@ -615,7 +619,7 @@
       "action": "obtain written approval and verify authentic feed and coverage",
       "acceptance_test": "obtain written approval and verify authentic feed and coverage",
       "dependencies": "provider authorization, data entitlement and/or client policy",
-      "closure_evidence": null,
+      "closure_evidence": "Verify real inputs and metric coverage for all 20 client groups against authorized issuer and benchmark data.",
       "status": "OPEN"
     },
     {
@@ -629,7 +633,7 @@
       "action": "obtain written approval and verify authentic feed and coverage",
       "acceptance_test": "obtain written approval and verify authentic feed and coverage",
       "dependencies": "provider authorization, data entitlement and/or client policy",
-      "closure_evidence": null,
+      "closure_evidence": "The account and product require applicable provider and data entitlements.",
       "status": "OPEN"
     },
     {
@@ -643,7 +647,7 @@
       "action": "obtain written approval and verify authentic feed and coverage",
       "acceptance_test": "obtain written approval and verify authentic feed and coverage",
       "dependencies": "provider authorization, data entitlement and/or client policy",
-      "closure_evidence": null,
+      "closure_evidence": "Written data rights must cover intended display, retention, derived screening results and export.",
       "status": "OPEN"
     },
     {
@@ -657,7 +661,7 @@
       "action": "obtain written approval and verify authentic feed and coverage",
       "acceptance_test": "obtain written approval and verify authentic feed and coverage",
       "dependencies": "provider authorization, data entitlement and/or client policy",
-      "closure_evidence": null,
+      "closure_evidence": "Client sign-off on scope, strategy and all eligibility, freshness, expiry and sector policies is required.",
       "status": "OPEN"
     }
   ]

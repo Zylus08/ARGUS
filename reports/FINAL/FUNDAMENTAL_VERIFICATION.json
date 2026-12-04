@@ -1355,5 +1355,52 @@
     "Fixtures and assumptions are synthetic and not client-approved.",
     "No authentic financial data, company coverage, provider access or prediction validity is asserted.",
     "Ranking uses proposed fixed weights and supplied coverage floor, not calibrated probabilities."
-  ]
+  ],
+  "client_addendum_verification": {
+    "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+    "data_mode": "SYNTHETIC",
+    "mandatory_groups": [
+      "FR-F01",
+      "FR-F02",
+      "FR-F03",
+      "FR-F04",
+      "FR-F05",
+      "FR-F06",
+      "FR-F07",
+      "FR-F08",
+      "FR-F09",
+      "FR-F10",
+      "FR-F11",
+      "FR-F12",
+      "FR-F13",
+      "FR-F14",
+      "FR-F15",
+      "FR-F16",
+      "FR-F17",
+      "FR-F18",
+      "FR-F19",
+      "FR-F20"
+    ],
+    "complete_issuer": "SYN-FIN-0001",
+    "browser_valid_scalar_values": 17,
+    "browser_valid_annual_and_quarterly_points": 18,
+    "explicit_missing_slot": {
+      "id": "SYN-FIN-0000",
+      "series": "quarterly.debt",
+      "points": [
+        {
+          "label": "FY2025 Q1",
+          "state": "MISSING",
+          "value": null
+        }
+      ]
+    },
+    "evidence": [
+      "CLIENT_REQUIREMENTS_ACCEPTANCE.json",
+      "browser_acceptance_5e276c2.json",
+      "TEST_ACCOUNTING.json",
+      "integrated_adversarial_results.json"
+    ],
+    "authentic_data_verification": "EXTERNAL_VERIFICATION_REQUIRED"
+  }
 }

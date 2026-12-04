@@ -1,42 +1,51 @@
 {
   "status": "PASS_FOR_TESTED_SYNTHETIC_SCENARIOS",
-  "source_revision": "7f65fa3f8131c8ef86c00865cd4abe7f60b31007",
+  "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
   "source_tree_dirty_at_start": false,
   "data_mode": "SYNTHETIC",
-  "source_database": "data\\closure_demo_500.sqlite",
+  "instrument_count": 500,
+  "source_database": "seeded_synthetic_500_with_client_financial_and_benchmark_fixtures",
   "uninterrupted": {
     "contexts": 2000,
     "digest": {
-      "canonical_hash": "d1bcf7da8a1957f943f271e5fd5567e1f6486b00c8438cc1af508fead3118d41",
+      "canonical_hash": "d3ddeb69b889ee2a13f1cd4faa2a6b38dbb75cc3ae415b9130596ad455ba7698",
       "counts": {
         "technical_state": 2000,
-        "technical_history": 4698,
+        "technical_history": 4700,
+        "financial_observations": 500,
         "fundamental_snapshot": 500,
-        "fundamental_history": 503,
-        "opportunity_state": 1334,
-        "opportunity_history": 2135,
-        "alert_event": 2147,
+        "fundamental_history": 506,
+        "fundamental_version": 506,
+        "financial_sync_required": 0,
+        "opportunity_state": 2334,
+        "opportunity_history": 5010,
+        "alert_event": 3147,
         "alert_ack": 1,
         "settings": 1,
-        "settings_version": 2,
-        "settings_history": 1,
-        "candles": 402011,
-        "revised_candles": 5
+        "settings_meta": 1,
+        "settings_version": 3,
+        "settings_history": 2,
+        "candles": 402274,
+        "revised_candles": 6
       },
       "hashes": {
-        "technical_state": "a8d3ae2403dbf1aa324825bde815f3625ee244c8173248ce8c089701562a3cbc",
-        "technical_history": "219788ddd3489c7bd09fc6362df080a19c461620e9969e33bcdcd448926823e4",
-        "fundamental_snapshot": "442bb0c90bdfda4646a92bc3c15e4e07bd5bf9ea60e69d65d5c75d8644f132ce",
-        "fundamental_history": "2a4ec45da027d2a96a856fcadba4c3e02bbc5d6c7c54c288c12147d247940790",
-        "opportunity_state": "04c3497eaf21fc919057800be235d196c1feca3769e06ebe17a4214cc411cf8a",
-        "opportunity_history": "0ee6baa38ccd7b89f62ecd0c06457ec1855402cd291235c88d2d6a5791268783",
-        "alert_event": "b34c6a5243f4d1a8f1a1de254522f4b482ea891c7f670efc2e24267002c2c47f",
+        "technical_state": "11014409c1e774fe9b104e73f55d916d79ac6af9d2209b6a693e8567b1062bbe",
+        "technical_history": "ff4d325f3229f0b7ba60dcc31fdabc38cb551720f6f5e543bc3e0576059a5176",
+        "financial_observations": "0a061b02c24311540b0b7c651be910f0f4d96dabc9f2f3d26dd74a7b0f637e20",
+        "fundamental_snapshot": "38ec94175be3a959509c09e7c5b331582687c990a89b0488ab5037f1c1d719bc",
+        "fundamental_history": "3180fa98a1f130643fe17b924ad027c221f9348f6eadecf4f5b183a6cc075e27",
+        "fundamental_version": "d4fded535fc3c2ba7f76256f1d6e4667857a0a9f620a8d180c4e4aaf6a3d436a",
+        "financial_sync_required": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "opportunity_state": "dd1a767daa1540eb3bda42a1c8c32150b9cbaecfcfc80fc8214ef3e0d1c0bdd3",
+        "opportunity_history": "8f0d9c6c82fb27f9cf0cbf6e07158b227a69d7711d26a28b366b9103832ce9db",
+        "alert_event": "37312f48e0c022a3f4b45990dd8f767bc7498d2e739b2ad7cbfdd7bc24774c9d",
         "alert_ack": "7d6c56a257d0fddc37636e6bebaf0ee36fd2615a638a2975175a5be179dd1682",
-        "settings": "fc581cc2d9860c520288eee7a80ae5045fa6c572f004072ac7f80131eb35b451",
-        "settings_version": "2b3a154856f0e119ba288ce347af75c791eefe54bc336c6166820fbd1fb6968d",
-        "settings_history": "b9e10cd0868c79ba75d3e343ce4f1a9d3da4f6f83390ae1a0e8f391f3f999f7f",
-        "candles": "f1bc0ef18d2c24e695199e2d38db65dced482e54b5e55a031ae83a9be90918d3",
-        "revised_candles": "458dd2f1dac9de4bbd501327b8c515186d2c2f9509bde7426368e142c633bb22"
+        "settings": "b9bf4ca023630a9c89de59895cde95582a1efbf2002180e8259055938bb9b850",
+        "settings_meta": "691f47317448e9b478d1b6784b527dc5de4e9584cf13c79d37eae68596fe24e6",
+        "settings_version": "12aa3614ffce9eb267d66200946f1361be84906850f92a029ceed9f5f41e3b33",
+        "settings_history": "33ea6839853accb64552cf25ea9740daef7b444ca82c4f1d8d0135c41c0045b5",
+        "candles": "f6448b92696ee7a9a06d06b774cedf72a981de1a5b883f4c178719cd9ebb7453",
+        "revised_candles": "f9327297bcf296e1914b6827b67f74f18a11f7c7751977e47b53a48bafaf0e22"
       }
     },
     "scenarios": {
@@ -130,7 +139,83 @@
       },
       "20_fundamental_reevaluation": {
         "history_action": "RETRACT",
-        "retracted_opportunities": 4
+        "retracted_opportunities": 5
+      },
+      "28_financial_period_gap": {
+        "periods": [
+          "FY2022",
+          "FY2023",
+          "FY2024"
+        ],
+        "missing": "FY2023",
+        "change_over_gap": "MISSING"
+      },
+      "29_quarterly_debt_unavailable": {
+        "values": [
+          "28",
+          null,
+          "30"
+        ],
+        "valid_periods": 2
+      },
+      "30_point_in_time_financial_restatement": {
+        "profit_before": "44.06",
+        "profit_after": "-15"
+      },
+      "31_sector_pe_revision": {
+        "sector_pe": {
+          "before": "20",
+          "after": "25"
+        },
+        "pe_relative_to_sector": {
+          "before": "0.5",
+          "after": "0.4"
+        }
+      },
+      "32_liquidity_revision": {
+        "current_ratio": {
+          "before": "1.5",
+          "after": "2.3"
+        },
+        "quick_ratio": {
+          "before": "1.15",
+          "after": "1.35"
+        }
+      },
+      "33_pledged_percentage_revision": {
+        "promoter_pledging": {
+          "before": "0",
+          "after": "5"
+        },
+        "promoter_pledging_outstanding": {
+          "before": "0",
+          "after": "2.4"
+        }
+      },
+      "34_beta_revision": {
+        "benchmark": "NIFTY 50",
+        "observations": 200,
+        "before": "-0.4349234726897912672817941833939967",
+        "after": "-0.1863957740099105431207689357402843"
+      },
+      "36_multi_scope_opportunity_synchronization": {
+        "matching_scopes": [
+          "fundamental",
+          "fixture-liquidity-screen"
+        ],
+        "configured_opportunity_id": "daf8175c083764dd9aa44410250cce2679db9844bba388864b1d8f049d27bc2c"
+      },
+      "37_cross_scope_savepoint_rollback": {
+        "discarded_trial_writes": {
+          "opportunity_history": 1,
+          "alert_event": 0
+        },
+        "scopes_remained_stale": true
+      },
+      "38_persisted_financial_sync_failure": {
+        "marker_digest": "49614bb9de6d018bfcb45409453f3db1e01be6376375e3f3e2605a4c4744a3a2",
+        "accepted_ratio": "2.25",
+        "accepted_revision_retained": true
       },
       "25_persistence_transaction_failure": {
         "rolled_back": true,
@@ -150,53 +235,73 @@
         "recomputed_contexts": 2000
       },
       "21_combined_opportunity_invalidation": {
-        "syn_fin_0009_retracted": 4,
+        "syn_fin_0009_retracted": 5,
         "syn_fin_0000_60m_retracted": 2
       },
       "22_opportunity_retraction": {
-        "opportunity_history_retracts": 669,
-        "retracted_alerts_total": 1343,
+        "opportunity_history_retracts": 670,
+        "retracted_alerts_total": 1344,
         "dedup_repeat_alerts_emitted": 0
       },
       "27_restart_and_resumption": {
         "resumed": true,
         "final_opportunities_total": 665
+      },
+      "39_authorized_financial_repair_after_restart": {
+        "repaired_scopes": 3,
+        "opportunity_identity_preserved": true,
+        "repeat": "NO_REPAIR_REQUIRED"
+      },
+      "35_configured_financial_eligibility": {
+        "metric": "current_ratio",
+        "observed": "2.25",
+        "minimum": "2.30",
+        "before": "MATCH",
+        "after": "NO_MATCH"
       }
     }
   },
   "interrupted": {
     "contexts": 2000,
     "digest": {
-      "canonical_hash": "d1bcf7da8a1957f943f271e5fd5567e1f6486b00c8438cc1af508fead3118d41",
+      "canonical_hash": "d3ddeb69b889ee2a13f1cd4faa2a6b38dbb75cc3ae415b9130596ad455ba7698",
       "counts": {
         "technical_state": 2000,
-        "technical_history": 4698,
+        "technical_history": 4700,
+        "financial_observations": 500,
         "fundamental_snapshot": 500,
-        "fundamental_history": 503,
-        "opportunity_state": 1334,
-        "opportunity_history": 2135,
-        "alert_event": 2147,
+        "fundamental_history": 506,
+        "fundamental_version": 506,
+        "financial_sync_required": 0,
+        "opportunity_state": 2334,
+        "opportunity_history": 5010,
+        "alert_event": 3147,
         "alert_ack": 1,
         "settings": 1,
-        "settings_version": 2,
-        "settings_history": 1,
-        "candles": 402011,
-        "revised_candles": 5
+        "settings_meta": 1,
+        "settings_version": 3,
+        "settings_history": 2,
+        "candles": 402274,
+        "revised_candles": 6
       },
       "hashes": {
-        "technical_state": "a8d3ae2403dbf1aa324825bde815f3625ee244c8173248ce8c089701562a3cbc",
-        "technical_history": "219788ddd3489c7bd09fc6362df080a19c461620e9969e33bcdcd448926823e4",
-        "fundamental_snapshot": "442bb0c90bdfda4646a92bc3c15e4e07bd5bf9ea60e69d65d5c75d8644f132ce",
-        "fundamental_history": "2a4ec45da027d2a96a856fcadba4c3e02bbc5d6c7c54c288c12147d247940790",
-        "opportunity_state": "04c3497eaf21fc919057800be235d196c1feca3769e06ebe17a4214cc411cf8a",
-        "opportunity_history": "0ee6baa38ccd7b89f62ecd0c06457ec1855402cd291235c88d2d6a5791268783",
-        "alert_event": "b34c6a5243f4d1a8f1a1de254522f4b482ea891c7f670efc2e24267002c2c47f",
+        "technical_state": "11014409c1e774fe9b104e73f55d916d79ac6af9d2209b6a693e8567b1062bbe",
+        "technical_history": "ff4d325f3229f0b7ba60dcc31fdabc38cb551720f6f5e543bc3e0576059a5176",
+        "financial_observations": "0a061b02c24311540b0b7c651be910f0f4d96dabc9f2f3d26dd74a7b0f637e20",
+        "fundamental_snapshot": "38ec94175be3a959509c09e7c5b331582687c990a89b0488ab5037f1c1d719bc",
+        "fundamental_history": "3180fa98a1f130643fe17b924ad027c221f9348f6eadecf4f5b183a6cc075e27",
+        "fundamental_version": "d4fded535fc3c2ba7f76256f1d6e4667857a0a9f620a8d180c4e4aaf6a3d436a",
+        "financial_sync_required": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "opportunity_state": "dd1a767daa1540eb3bda42a1c8c32150b9cbaecfcfc80fc8214ef3e0d1c0bdd3",
+        "opportunity_history": "8f0d9c6c82fb27f9cf0cbf6e07158b227a69d7711d26a28b366b9103832ce9db",
+        "alert_event": "37312f48e0c022a3f4b45990dd8f767bc7498d2e739b2ad7cbfdd7bc24774c9d",
         "alert_ack": "7d6c56a257d0fddc37636e6bebaf0ee36fd2615a638a2975175a5be179dd1682",
-        "settings": "fc581cc2d9860c520288eee7a80ae5045fa6c572f004072ac7f80131eb35b451",
-        "settings_version": "2b3a154856f0e119ba288ce347af75c791eefe54bc336c6166820fbd1fb6968d",
-        "settings_history": "b9e10cd0868c79ba75d3e343ce4f1a9d3da4f6f83390ae1a0e8f391f3f999f7f",
-        "candles": "f1bc0ef18d2c24e695199e2d38db65dced482e54b5e55a031ae83a9be90918d3",
-        "revised_candles": "458dd2f1dac9de4bbd501327b8c515186d2c2f9509bde7426368e142c633bb22"
+        "settings": "b9bf4ca023630a9c89de59895cde95582a1efbf2002180e8259055938bb9b850",
+        "settings_meta": "691f47317448e9b478d1b6784b527dc5de4e9584cf13c79d37eae68596fe24e6",
+        "settings_version": "12aa3614ffce9eb267d66200946f1361be84906850f92a029ceed9f5f41e3b33",
+        "settings_history": "33ea6839853accb64552cf25ea9740daef7b444ca82c4f1d8d0135c41c0045b5",
+        "candles": "f6448b92696ee7a9a06d06b774cedf72a981de1a5b883f4c178719cd9ebb7453",
+        "revised_candles": "f9327297bcf296e1914b6827b67f74f18a11f7c7751977e47b53a48bafaf0e22"
       }
     },
     "scenarios": {
@@ -290,7 +395,83 @@
       },
       "20_fundamental_reevaluation": {
         "history_action": "RETRACT",
-        "retracted_opportunities": 4
+        "retracted_opportunities": 5
+      },
+      "28_financial_period_gap": {
+        "periods": [
+          "FY2022",
+          "FY2023",
+          "FY2024"
+        ],
+        "missing": "FY2023",
+        "change_over_gap": "MISSING"
+      },
+      "29_quarterly_debt_unavailable": {
+        "values": [
+          "28",
+          null,
+          "30"
+        ],
+        "valid_periods": 2
+      },
+      "30_point_in_time_financial_restatement": {
+        "profit_before": "44.06",
+        "profit_after": "-15"
+      },
+      "31_sector_pe_revision": {
+        "sector_pe": {
+          "before": "20",
+          "after": "25"
+        },
+        "pe_relative_to_sector": {
+          "before": "0.5",
+          "after": "0.4"
+        }
+      },
+      "32_liquidity_revision": {
+        "current_ratio": {
+          "before": "1.5",
+          "after": "2.3"
+        },
+        "quick_ratio": {
+          "before": "1.15",
+          "after": "1.35"
+        }
+      },
+      "33_pledged_percentage_revision": {
+        "promoter_pledging": {
+          "before": "0",
+          "after": "5"
+        },
+        "promoter_pledging_outstanding": {
+          "before": "0",
+          "after": "2.4"
+        }
+      },
+      "34_beta_revision": {
+        "benchmark": "NIFTY 50",
+        "observations": 200,
+        "before": "-0.4349234726897912672817941833939967",
+        "after": "-0.1863957740099105431207689357402843"
+      },
+      "36_multi_scope_opportunity_synchronization": {
+        "matching_scopes": [
+          "fundamental",
+          "fixture-liquidity-screen"
+        ],
+        "configured_opportunity_id": "daf8175c083764dd9aa44410250cce2679db9844bba388864b1d8f049d27bc2c"
+      },
+      "37_cross_scope_savepoint_rollback": {
+        "discarded_trial_writes": {
+          "opportunity_history": 1,
+          "alert_event": 0
+        },
+        "scopes_remained_stale": true
+      },
+      "38_persisted_financial_sync_failure": {
+        "marker_digest": "49614bb9de6d018bfcb45409453f3db1e01be6376375e3f3e2605a4c4744a3a2",
+        "accepted_ratio": "2.25",
+        "accepted_revision_retained": true
       },
       "25_persistence_transaction_failure": {
         "rolled_back": true,
@@ -302,7 +483,9 @@
       },
       "26_process_interruption": {
         "interrupted": true,
-        "state_preserved": true
+        "state_preserved": true,
+        "worker_exit_code": 1,
+        "fresh_resume_process": true
       },
       "23_configuration_change": {
         "after_save_status": "RECOMPUTATION_REQUIRED",
@@ -310,17 +493,29 @@
         "recomputed_contexts": 2000
       },
       "21_combined_opportunity_invalidation": {
-        "syn_fin_0009_retracted": 4,
+        "syn_fin_0009_retracted": 5,
         "syn_fin_0000_60m_retracted": 2
       },
       "22_opportunity_retraction": {
-        "opportunity_history_retracts": 669,
-        "retracted_alerts_total": 1343,
+        "opportunity_history_retracts": 670,
+        "retracted_alerts_total": 1344,
         "dedup_repeat_alerts_emitted": 0
       },
       "27_restart_and_resumption": {
         "resumed": true,
         "final_opportunities_total": 665
+      },
+      "39_authorized_financial_repair_after_restart": {
+        "repaired_scopes": 3,
+        "opportunity_identity_preserved": true,
+        "repeat": "NO_REPAIR_REQUIRED"
+      },
+      "35_configured_financial_eligibility": {
+        "metric": "current_ratio",
+        "observed": "2.25",
+        "minimum": "2.30",
+        "before": "MATCH",
+        "after": "NO_MATCH"
       }
     }
   },
@@ -331,7 +526,7 @@
     "scenario_outcomes_match": true,
     "temp_dir_cleaned": true
   },
-  "elapsed_seconds": 439.313,
+  "elapsed_seconds": 1605.474,
   "scenarios_covered": [
     "01_duplicate_market_event",
     "02_duplicate_completed_candle",
@@ -359,7 +554,19 @@
     "24_failed_configuration_update",
     "25_persistence_transaction_failure",
     "26_process_interruption",
-    "27_restart_and_resumption"
+    "27_restart_and_resumption",
+    "28_financial_period_gap",
+    "29_quarterly_debt_unavailable",
+    "30_point_in_time_financial_restatement",
+    "31_sector_pe_revision",
+    "32_liquidity_revision",
+    "33_pledged_percentage_revision",
+    "34_beta_revision",
+    "35_configured_financial_eligibility",
+    "36_multi_scope_opportunity_synchronization",
+    "37_cross_scope_savepoint_rollback",
+    "38_persisted_financial_sync_failure",
+    "39_authorized_financial_repair_after_restart"
   ],
   "limitations": [
     "Synthetic fixture and offline protobuf frames; no authentic provider or exchange verification",

@@ -174,5 +174,28 @@
       "no authentic provider, calendar, historical coverage or feed verification",
       "current-time first page only checked for matches"
     ]
+  },
+  "installed_wheel_http": {
+    "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+    "issuers": 500,
+    "contexts": 2000,
+    "http_ms": {
+      "system": 1745.26,
+      "fundamental": 4403.5,
+      "technical": 157.98,
+      "combined": 4834.55
+    },
+    "evidence": "integration_results.json",
+    "scope": "Local HTTP round trips for a single synthetic fixture run"
+  },
+  "consolidated_adversarial": {
+    "artifact": "integrated_adversarial_results.json",
+    "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+    "instruments": 500,
+    "contexts": 2000,
+    "scenarios": 39,
+    "elapsed_seconds": 1605.474,
+    "canonical_hash": "d3ddeb69b889ee2a13f1cd4faa2a6b38dbb75cc3ae415b9130596ad455ba7698",
+    "fresh_process_verified": true
   }
 }

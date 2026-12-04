@@ -1,31 +1,36 @@
 {
   "data_mode": "SYNTHETIC",
   "system_counts": {
-    "instruments": 500,
+    "instruments": 501,
     "snapshots": 1,
     "memberships": 500,
     "mappings": 500,
-    "candles": 402000,
-    "records": 6340
+    "candles": 402262,
+    "records": 6707
   },
   "fundamental_snapshots": 500,
   "technical_contexts": 2000,
   "combined_records": 668,
+  "issuer_count": 500,
+  "issuer_candle_count": 402000,
   "sample_combined_result": "INSUFFICIENT_DATA",
   "search_0499_fundamental": 1,
   "search_0499_technical": 4,
   "backtest_signals": 1,
   "backtest_trades": 0,
   "http_ms": {
-    "system": 1951.34,
-    "fundamental": 888.21,
-    "technical": 146.19,
-    "combined": 715.16
+    "system": 1745.26,
+    "fundamental": 4403.5,
+    "technical": 157.98,
+    "combined": 4834.55
   },
   "limitations": [
     "one local synthetic run",
     "client policies and expiry unset",
     "not live market or exchange latency",
     "fixture calendar unverified; no authorized provider data"
-  ]
+  ],
+  "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+  "execution": "Pinned ARGUS wheel, actual loopback HTTP, cloned deterministic certification seed",
+  "resource_cleanup": "Uvicorn application shutdown completed after HTTP checks"
 }

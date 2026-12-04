@@ -10,6 +10,10 @@
 - **SQLite injection resistance**: Parameterized SQLite queries across instrument, technical, fundamental, opportunity, and alert endpoints were tested with SQL injection payloads (`'; DROP TABLE instruments; --`, `' OR 1=1 --`, `"; DELETE FROM records; --`) and did not execute injected SQL or corrupt stored tables.
 - **Dependency audit (`pip_audit`)**: Running `pip_audit` in the verification environment (`verify_venv`) found 0 known vulnerabilities across all ARGUS runtime, dev, and optional-live dependencies (`fastapi==0.165.0`, `pydantic==2.14.4`, `starlette==1.10.0`, `uvicorn==0.55.0`, `protobuf==6.33.6`, `websockets==15.0.1`, `httpx==0.29.0`, `pytest==9.2.0`, `ruff==0.17.6`, `mypy==1.20.2`), and 12 known advisories on the environment's `pip==24.3.1` installer tool itself. Running `pip_audit -r requirements-lock-win-py312.txt` reported `No known vulnerabilities found`.
 
+## Final candidate financial validation
+
+On source `5e276c22a129f6e75dd66bc973b8c7c09486a3ff`, twelve installed-wheel ASGI validation checks verified sentinel redaction in numeric metric filters and malformed timestamps, explicit timezones, invalid coverage and beta bounds, invalid market-cap and screening policies, invalid strategy timeframes, malformed imports, future fiscal periods, repair authorization, and cross-origin import rejection. Rejected requests left persisted settings unchanged. The separate installed-wheel loopback and actual Chromium runs exercised networked application workflows and the Chromium settings validation path. [Financial validation cases](financial_api_validation.json) · [Browser acceptance](browser_acceptance_5e276c2.json) · [Regression and packaging](TEST_ACCOUNTING.json)
+
 ## Residual risks & unverified areas
 
 - Loopback `Host`/`Origin` checks are CSRF/local-rebinding mitigations, not multi-user authentication; do not expose the local service to untrusted local users or external networks.

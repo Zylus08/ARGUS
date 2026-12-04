@@ -1,0 +1,23 @@
+{
+  "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+  "status": "PASS",
+  "tested_at_utc": "2026-12-04T06:21:22.769467+00:00",
+  "mode": "installed wheel through FastAPI TestClient",
+  "cases": {
+    "metric_filter_secret_redacted": 422,
+    "malformed_historical_timestamp_redacted": 422,
+    "timezone_required": 422,
+    "invalid_coverage": 422,
+    "invalid_beta": 422,
+    "invalid_cap_policy": 422,
+    "invalid_metric_bounds": 422,
+    "invalid_strategy_timeframe": 422,
+    "malformed_import_redacted": 422,
+    "invalid_reporting_period": 422,
+    "repair_authorization_required": 422,
+    "cross_origin_financial_import_rejected": 403
+  },
+  "settings_unchanged": true,
+  "synthetic_sentinels_redacted": true,
+  "temporary_database_cleaned": true
+}

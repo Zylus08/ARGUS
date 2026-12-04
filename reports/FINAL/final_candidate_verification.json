@@ -1,50 +1,53 @@
 {
-  "source_revision": "b819551f6478630e555123b802465b8860ae7193",
+  "source_revision": "5e276c22a129f6e75dd66bc973b8c7c09486a3ff",
+  "starting_revision": "0e81158d573a8c989edb9f213612b0f80f4d1d57",
   "mode": "SYNTHETIC",
-  "python_regression": {
-    "warnings": 1,
-    "passed": 232,
-    "subtests": 3
+  "release_classification": "OFFLINE PRODUCT VERIFIED; AUTHENTIC DEPLOYMENT BLOCKED",
+  "verdicts": {
+    "original_engineering": "COMPLETE_OFFLINE",
+    "december_3_client_engineering": "20_OF_20_MANDATORY_GROUPS_VERIFIED_OFFLINE",
+    "offline_application": "VERIFIED",
+    "provider_implementation": "OFFLINE_CONTRACT_VERIFIED",
+    "authentic_fundamental_data": "BLOCKED",
+    "authentic_historical_data": "BLOCKED",
+    "authentic_live_market": "BLOCKED",
+    "authorized_deployment": "BLOCKED"
   },
-  "m0_reference_tests": 3,
-  "frontend_build": "PASS",
-  "frontend_smoke": "PASS",
-  "http_smoke": "PASS",
-  "security_packaging_cli_tests": 22,
-  "browser": {
-    "workflows": [
-      "synthetic disclosure",
-      "overview",
-      "technical bullish and bearish filters",
-      "scanner filters, explanation, sorting, direct watchlist inclusion",
-      "watchlist create, add, remove, rename, delete",
-      "company metrics, ownership, criteria and financial trends",
-      "strategy profile create, apply and delete",
-      "timeframe disable and restore",
-      "weighted missing threshold",
-      "alert acknowledgement",
-      "historical replay toggle",
-      "backtest",
-      "provider health",
-      "disconnect fallback",
-      "financial metric and data-state filtering",
-      "weighted and strict settings",
-      "alert visibility hide and restore",
-      "bounded polling and unsaved filter protection",
-      "HTTP validation feedback"
-    ],
-    "pages": 11,
-    "limitations": [
-      "Browser assertions used local synthetic databases; authenticated provider behavior was not exercised.",
-      "Individual workflows were exercised across several browser sessions, not as one continuously recorded script."
-    ]
+  "original_gate_counts": {
+    "PASS": 84,
+    "PARTIAL": 0,
+    "BLOCKED": 10,
+    "FAIL": 0
   },
-  "adversarial": "integrated_adversarial_results.json",
-  "external_limitations": [
-    "No authenticated market feed or provider entitlement verified.",
-    "No authentic financial coverage, exchange calendar or volume semantics verified.",
-    "Usage rights and client policy approval remain external."
+  "gates_closed_this_execution": [
+    "A03",
+    "I01",
+    "J10",
+    "K04"
   ],
-  "adversarial_source_revision": "7f65fa3f8131c8ef86c00865cd4abe7f60b31007",
-  "source_difference_note": "After the workload, only API error-response redaction and its tests changed. The synthetic workload does not import the API; affected HTTP security, browser and full regression checks were rerun."
+  "remaining_external_gates": [
+    "K01",
+    "K02",
+    "K03",
+    "K05",
+    "K06",
+    "K07",
+    "K08",
+    "K09",
+    "K10",
+    "K11"
+  ],
+  "regression_artifact": "TEST_ACCOUNTING.json",
+  "http_artifact": "integration_results.json",
+  "browser_artifact": "browser_acceptance_5e276c2.json",
+  "adversarial": {
+    "artifact": "integrated_adversarial_results.json",
+    "elapsed_seconds": 1605.474,
+    "canonical_hash": "d3ddeb69b889ee2a13f1cd4faa2a6b38dbb75cc3ae415b9130596ad455ba7698",
+    "scenarios": 39,
+    "worker_exit_code": 1,
+    "all_equivalence_assertions_passed": true
+  },
+  "external_activation_requirements": "CLIENT_ACTIVATION_CHECKLIST.md",
+  "revision_semantics": "The tested source revision predates the evidence commits. Source verification excludes evidence-only descendants."
 }
